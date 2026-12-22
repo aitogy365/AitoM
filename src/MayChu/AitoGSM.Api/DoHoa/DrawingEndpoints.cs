@@ -162,7 +162,7 @@ public static class DrawingEndpoints
                 return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.SourceType, d.ItemCount, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.UnitToMetre });
             }
             finally { try { File.Delete(tmp); } catch (IOException) { /* bỏ qua */ } }
-        }).DisableAntiforgery();
+        }).AuditWrite("drawing.upload", "drawing").DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(101L * 1024 * 1024)); // RS-06 + RS-17: tệp ≤ MaxBytes (100 MB) + phần form – Kestrel mặc định chỉ ≈ 28,6 MB
 
         // sửa tên / loại / hệ tọa độ / nắn ảnh 2 điểm
         g.MapPut("/{drawingId:guid}", async (HttpContext http, Guid projectId, Guid drawingId, DrawingMetaIn r, AitoDbContext db, GcCatalog catalog, CancellationToken ct) =>
@@ -183,7 +183,7 @@ public static class DrawingEndpoints
             }
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.CrsId, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.Group, d.Code, d.LineId, d.ChainageM });
-        });
+        }).AuditWrite("drawing.update", "drawing"); // RS-06
 
         // GD-v3 7.4 «Lưu và gửi duyệt»: thuộc tính bản vẽ sửa trên màn hình Đồ họa thành bản CHỜ DUYỆT – người thứ hai duyệt mới áp vào bản vẽ
         // (TwoPersonRule: hệ thống chỉ 1 quản trị thì cho tự duyệt, có nhật ký). Kiểm tra hợp lệ ngay khi gửi (trên bản sao) để không duyệt phải bản lỗi.
@@ -283,7 +283,7 @@ public static class DrawingEndpoints
                     warning = shift > 0.05 ? $"Khung bản vẽ mới lệch {shift:P0} so với bản cũ – kiểm tra vị trí cảm biến và vẽ thêm (vẫn giữ nguyên tọa độ cũ)." : null });
             }
             finally { try { File.Delete(tmp); } catch (IOException) { /* bỏ qua */ } }
-        }).DisableAntiforgery();
+        }).AuditWrite("drawing.replace", "drawing").DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(101L * 1024 * 1024)); // RS-06 + RS-17: tệp ≤ MaxBytes (100 MB) + phần form – Kestrel mặc định chỉ ≈ 28,6 MB
 
         // DH-1: đường cắt TỰ SINH trên Tổng mặt bằng – mỗi mặt cắt ngang có tuyến + lý trình → đoạn vuông góc tuyến (bấm được → mở mặt cắt)
         g.MapGet("/{drawingId:guid}/section-lines", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, CancellationToken ct) =>
@@ -319,7 +319,7 @@ public static class DrawingEndpoints
             d.Markup = text;
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
-        });
+        }).AuditWrite("drawing.markup", "drawing"); // RS-06
 
         // DH-3 (bộ bản vẽ – 7.5): in PDF CẢ BỘ – mỗi tờ một trang khổ ngang + khung tên; tên/mã/loại lấy từ hồ sơ bản vẽ (không tin giao diện). Mọi người xem được dự án đều in được.
         g.MapPost("/print-pdf", async (HttpContext http, Guid projectId, PrintSetIn r, AitoDbContext db, AccessService audit, TimeProvider clock, CancellationToken ct) =>
@@ -393,13 +393,13 @@ public static class DrawingEndpoints
             pl.X = Math.Round(r.X, 3); pl.Y = Math.Round(r.Y, 3); pl.UpdatedAt = clock.GetUtcNow(); pl.UpdatedBy = http.User.AccountId().ToString();
             await db.SaveChangesAsync(ct);
             return Results.Ok(new { pl.X, pl.Y });
-        });
+        }).AuditWrite("drawing.placement.set", "drawing"); // RS-06
         g.MapDelete("/{drawingId:guid}/placements/{pointId:guid}", async (HttpContext http, Guid projectId, Guid drawingId, Guid pointId, AitoDbContext db, CancellationToken ct) =>
         {
             if (await WriteAsync(http, projectId) is { } f) return f;
             await db.DrawingPlacements.Where(x => x.DrawingId == drawingId && x.PointId == pointId).ExecuteDeleteAsync(ct);
             return Results.NoContent();
-        });
+        }).AuditWrite("drawing.placement.remove", "drawing"); // RS-06
 
         // cảm biến trên bản vẽ: đặt tay (ưu tiên) → hồ sơ tọa độ (mặt bằng); kèm danh sách điểm chưa đặt
         g.MapGet("/{drawingId:guid}/sensors", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, GcCatalog catalog, TimeProvider clock, CancellationToken ct) =>
@@ -462,7 +462,7 @@ public static class DrawingEndpoints
             db.MonitoringLines.Add(l);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/v1/projects/{projectId}/monitoring-lines/{l.LineId}", new { l.LineId, l.Code });
-        });
+        }).AuditWrite("monitoring_line.create", "monitoring_line"); // RS-06
         lg.MapPut("/{lineId:guid}", async (HttpContext http, Guid projectId, Guid lineId, MonitoringLineIn r, AitoDbContext db, CancellationToken ct) =>
         {
             if (await WriteAsync(http, projectId) is { } f) return f;
@@ -478,7 +478,7 @@ public static class DrawingEndpoints
             if (r.PlanDrawingId is { } pd) l.PlanDrawingId = pd;
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
-        });
+        }).AuditWrite("monitoring_line.update", "monitoring_line"); // RS-06
         lg.MapDelete("/{lineId:guid}", async (HttpContext http, Guid projectId, Guid lineId, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             if (await WriteAsync(http, projectId) is { } f) return f;
@@ -488,7 +488,7 @@ public static class DrawingEndpoints
             foreach (var d in await db.Drawings.Where(x => x.LineId == lineId).ToListAsync(ct)) d.LineId = null; // mặt cắt giữ nguyên, chỉ bỏ gắn tuyến
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
-        });
+        }).AuditWrite("monitoring_line.delete", "monitoring_line"); // RS-06
 
         return app;
     }

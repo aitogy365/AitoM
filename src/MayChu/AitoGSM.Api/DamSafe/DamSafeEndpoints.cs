@@ -99,7 +99,7 @@ public static class DamSafeEndpoints
                 db.DamConfigs.Add(nr); await db.SaveChangesAsync(ct);
                 return Ok(new { revision = nr.Revision });
             });
-        });
+        }).AuditWrite("damsafe.config", "dam"); // RS-06
         g.MapGet("/projects/{projectId:guid}/damsafe/measurements", async (HttpContext http, Guid projectId, AitoDbContext db, CancellationToken ct) =>
         {
             if (await Read(http, projectId) is { } d) return d;
@@ -128,7 +128,7 @@ public static class DamSafeEndpoints
                 db.ForecastJobs.Add(job); await db.SaveChangesAsync(ct);
                 return Ok(new { job.JobId, job.Status });
             });
-        });
+        }).AuditWrite("damsafe.run", "dam"); // RS-06
         g.MapGet("/projects/{projectId:guid}/damsafe/jobs/{jobId:guid}", async (HttpContext http, Guid projectId, Guid jobId, AitoDbContext db, CancellationToken ct) =>
         {
             if (await Read(http, projectId) is { } d) return d;
@@ -201,7 +201,7 @@ public static class DamSafeEndpoints
         {
             if (await Admin(http) is { } d) return d; // QĐ Q2: khách hàng chỉ xem
             return await Guard(http, async () => { var e = await ev.ActAsync(projectId, eventId, r, await ActorName(http, db, ct), ct); return Ok(new { e.EventId, e.Status }); });
-        });
+        }).AuditWrite("damsafe.event.action", "damsafe_event"); // RS-06
 
         // ------------------------------------------------ nhật ký ca, kiểm tra hiện trường, tệp
         g.MapGet("/projects/{projectId:guid}/damsafe/dams/{damId:guid}/fieldlogs", async (HttpContext http, Guid projectId, Guid damId, AitoDbContext db, CancellationToken ct) =>
@@ -224,7 +224,7 @@ public static class DamSafeEndpoints
                 db.FieldLogs.Add(f); await db.SaveChangesAsync(ct);
                 return Ok(new { f.EntryId });
             });
-        });
+        }).AuditWrite("damsafe.fieldlog.create", "dam"); // RS-06
         g.MapPost("/projects/{projectId:guid}/damsafe/attachments", async (HttpContext http, Guid projectId, Guid? eventId, Guid? entryId, IFormFile file, AitoDbContext db, TimeProvider clock,
             CancellationToken ct) =>
         {
@@ -237,7 +237,7 @@ public static class DamSafeEndpoints
                 ContentType = file.ContentType, Bytes = bytes, Sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), UploadedBy = await ActorName(http, db, ct), At = clock.GetUtcNow() };
             db.DsAttachments.Add(a); await db.SaveChangesAsync(ct);
             return Ok(new { a.AttachmentId, a.Sha256 });
-        }).DisableAntiforgery();
+        }).AuditWrite("damsafe.attachment.create", "damsafe_attachment").DisableAntiforgery(); // RS-06
         g.MapGet("/projects/{projectId:guid}/damsafe/attachments/{id:guid}", async (HttpContext http, Guid projectId, Guid id, AitoDbContext db, CancellationToken ct) =>
         {
             if (await Read(http, projectId) is { } d) return d;
@@ -261,7 +261,7 @@ public static class DamSafeEndpoints
                 IsBackup = r.IsBackup, Enabled = r.Enabled, CreatedBy = await ActorName(http, db, ct), CreatedAt = clock.GetUtcNow() };
             db.NotifyChannels.Add(c); await db.SaveChangesAsync(ct);
             return Ok(c);
-        });
+        }).AuditWrite("damsafe.channel.create", "notify_channel"); // RS-06
         g.MapDelete("/projects/{projectId:guid}/damsafe/channels/{id:guid}", async (HttpContext http, Guid projectId, Guid id, AitoDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
@@ -269,7 +269,7 @@ public static class DamSafeEndpoints
             if (c is null) return ApiProblem.NotFound(http);
             c.DeletedAt = clock.GetUtcNow(); await db.SaveChangesAsync(ct);
             return Ok(new { id });
-        });
+        }).AuditWrite("damsafe.channel.delete", "notify_channel"); // RS-06
         g.MapPost("/projects/{projectId:guid}/damsafe/channels/test", async (HttpContext http, Guid projectId, Guid damId, AitoDbContext db, DamSafeEvents ev, DamSafeData data,
             DamSafeNotifier notifier, CancellationToken ct) =>
         {
@@ -285,7 +285,7 @@ public static class DamSafeEndpoints
                 var del = await db.NotifyDeliveries.AsNoTracking().Where(x => x.EventId == e.EventId).Select(x => new { x.Kind, x.Status, x.Error }).ToListAsync(ct);
                 return Ok(new { sent = n, deliveries = del });
             });
-        });
+        }).AuditWrite("damsafe.channel.test", "notify_channel"); // RS-06
 
         // ------------------------------------------------ OC-API-05/06 báo cáo
         g.MapPost("/projects/{projectId:guid}/damsafe/reports", async (HttpContext http, Guid projectId, DamSafeReports.Request r, DamSafeReports rep, AitoDbContext db, CancellationToken ct) =>
@@ -296,7 +296,7 @@ public static class DamSafeEndpoints
                 var x = await rep.GenerateAsync(projectId, r, await ActorName(http, db, ct), ct);
                 return Ok(new { x.ReportId, x.Version, x.Scope, x.Layer, x.Format, x.Sha256, x.GeneratedAt });
             });
-        });
+        }).DenyDemo(); // RS-05: tài khoản demo (mật khẩu công khai) chỉ xem
         g.MapGet("/projects/{projectId:guid}/damsafe/dams/{damId:guid}/reports", async (HttpContext http, Guid projectId, Guid damId, AitoDbContext db, CancellationToken ct) =>
         {
             if (await Read(http, projectId) is { } d) return d;

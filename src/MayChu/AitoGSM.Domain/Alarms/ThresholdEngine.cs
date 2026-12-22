@@ -59,7 +59,11 @@ public sealed record AlarmInput(
     string ReadingKey, int ResultVersion, DateTimeOffset MeasuredAt, DateTimeOffset ReceivedAt, double? Value, string? Unit,
     string Quality, bool TimestampTrusted, Guid? CalibrationId, Guid? ZeroId);
 
-public sealed record Verdict(string State, int Rank, string? Level, double? Compared, double? Limit, string? Comparator, double? Exceedance, string Reason);
+public sealed record Verdict(string State, int Rank, string? Level, double? Compared, double? Limit, string? Comparator, double? Exceedance, string Reason)
+{
+    /// <summary>RS-03: đại lượng đã so của TỪNG cấp (rank → giá trị; null = cấp đó chưa tính được). Dùng cho điều kiện hồi phục của cấp đang mở.</summary>
+    public IReadOnlyDictionary<int, double?>? Quantities { get; init; }
+}
 
 public static class ThresholdEngine
 {
@@ -145,6 +149,7 @@ public static class ThresholdEngine
 
         Verdict? top = null;
         string? insufficient = null;
+        var quantities = new Dictionary<int, double?>();
         foreach (var l in levels.OrderByDescending(l => l.Rank))
         {
             double? cmp = l.Kind switch
@@ -157,6 +162,7 @@ public static class ThresholdEngine
                 ThresholdKinds.Reservoir => reservoirLevel is { } h && ReservoirExpected(l.ReservoirCurve, h) is { } ex ? v - ex : null,
                 _ => null,
             };
+            quantities[l.Rank] = cmp;
             if (cmp is not { } c)
             {
                 insufficient ??= l.Kind == ThresholdKinds.Reservoir ? "Chưa có số đo mực nước hồ hợp lệ gần thời điểm đo"
@@ -173,9 +179,9 @@ public static class ThresholdEngine
                 }
             if (top is not null) break;
         }
-        if (top is not null) return top;
+        if (top is not null) return top with { Quantities = quantities };
         if (insufficient is not null && levels.All(l => l.Kind != ThresholdKinds.Absolute)) return Insufficient(insufficient);
-        return new(AlarmStates.Normal, 0, null, v, null, null, null, "Không vượt ngưỡng (không đồng nghĩa công trình an toàn)");
+        return new(AlarmStates.Normal, 0, null, v, null, null, null, "Không vượt ngưỡng (không đồng nghĩa công trình an toàn)") { Quantities = quantities };
     }
 
     /// <summary>
@@ -223,11 +229,18 @@ public static class ThresholdEngine
         return sxx <= 0 ? null : sxy / sxx;
     }
 
-    /// <summary>Điều kiện hồi phục của cấp đang mở: có Clear (vùng trễ) thì phải thỏa Clear; không có thì chỉ cần không còn vượt cấp đó.</summary>
-    public static bool ClearSatisfied(ThresholdLevel open, Verdict v) =>
-        v.State == AlarmStates.Normal || (v.State == AlarmStates.Active && v.Rank < open.Rank)
-            ? open.Clear is null || (v.Compared is { } c && Compare(open.Clear.Comparator, c, open.Clear.Limit))
-            : false;
+    /// <summary>
+    /// Điều kiện hồi phục của cấp đang mở: có Clear (vùng trễ) thì phải thỏa Clear; không có thì chỉ cần không còn vượt cấp đó.
+    /// RS-03: so với đại lượng của CHÍNH cấp đang mở (tốc độ / chênh baseline / chênh theo mực nước hồ), không phải giá trị tuyệt đối hay đại lượng
+    /// của cấp khác; cấp đang mở chưa tính được (thiếu số liệu) → không hồi phục (ALM-SRS-36).
+    /// </summary>
+    public static bool ClearSatisfied(ThresholdLevel open, Verdict v)
+    {
+        if (!(v.State == AlarmStates.Normal || (v.State == AlarmStates.Active && v.Rank < open.Rank))) return false;
+        double? q = v.Quantities is { } d ? d.GetValueOrDefault(open.Rank) : v.Compared;
+        if (q is not { } c) return false;
+        return open.Clear is null || Compare(open.Clear.Comparator, c, open.Clear.Limit);
+    }
 
     private static Verdict Insufficient(string reason) => new(AlarmStates.InsufficientData, 0, null, null, null, null, null, reason);
 }
@@ -291,6 +304,15 @@ public static class EpisodeTracker
             return s.RunStart.TryGetValue(l.Rank, out var st) && (now - st).TotalMinutes >= md;
         }
 
+        // RS-02: bản quy tắc mới không còn cấp đang mở (bỏ cấp / đổi số cấp) → đồng bộ ngay về cấp theo quy tắc mới.
+        // Không có vùng trễ của cấp đã bỏ để chờ; trước đây levels.Single(...) ném lỗi làm đứng cả bộ đánh giá.
+        if (s.OpenRank > 0 && !levels.Any(l => l.Rank == s.OpenRank))
+        {
+            s.ClearCount = 0;
+            var sync = new Transition(s.OpenRank, rank);
+            s.OpenRank = rank;
+            return sync.FromRank == sync.ToRank ? null : sync;
+        }
         if (rank > s.OpenRank)
         {
             s.ClearCount = 0;

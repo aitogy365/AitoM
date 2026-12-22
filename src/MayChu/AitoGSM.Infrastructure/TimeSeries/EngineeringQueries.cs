@@ -59,12 +59,21 @@ public sealed class EngineeringQueries(ClickHouseClient ch, TimeProvider? clock 
         var arrival = $"project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND persisted_at > {"{a:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{b:DateTime64(3, 'UTC')}"}";
         var p = P(project, measurement, afterPersisted, settledBefore, limit);
         p["param_lo"] = ArrivalWindow.Lo(settledBefore);
+        // RS-08: KHÔNG cắt giữa một nhóm cùng persisted_at (một INSERT – QM-08 gom tới 50 000 dòng – có chung persisted_at). Trước: LIMIT n cắt giữa nhóm,
+        // lớp gọi đặt watermark = persisted_at lớn nhất của lô → phần dư của nhóm không bao giờ được đọc. Nay lấy các nhóm (theo thứ tự) có vị trí BẮT ĐẦU < n:
+        // nhóm đầu luôn đọc trọn (kể cả > n dòng), lô dừng ở ranh giới nhóm.
+        var bound = ArrivalWindow.Bound(table, arrival);
         return Rows<EngineInputRow>($"""
             SELECT toString(sample_id) AS sample_id, measured_at, raw_kind, raw_number, quality_source, persisted_at
             FROM {table}
             WHERE {arrival}
-              AND {ArrivalWindow.Bound(table, arrival)}
-            ORDER BY persisted_at, sample_id LIMIT 1 BY sample_id LIMIT {"{n:UInt32}"} FORMAT JSONEachRow
+              AND {bound}
+              AND persisted_at <= (
+                SELECT max(t) FROM (
+                  SELECT persisted_at AS t, count() AS c, sum(count()) OVER (ORDER BY persisted_at ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cum
+                  FROM {table} WHERE {arrival} AND {bound} GROUP BY persisted_at)
+                WHERE cum - c < {"{n:UInt32}"})
+            ORDER BY persisted_at, sample_id LIMIT 1 BY sample_id FORMAT JSONEachRow
             """, p, ct);
     }
 

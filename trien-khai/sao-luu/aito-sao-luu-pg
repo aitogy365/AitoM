@@ -2,11 +2,14 @@
 # AitoGSM – sao lưu PostgreSQL môi trường kiểm thử (QĐ-ENV-R02, OI-26).
 # Định dạng pg_dump custom (-Fc), giữ 7 ngày trên VPS; máy phát triển kéo về hằng ngày.
 set -euo pipefail
-D=/var/backups/aitomonitoring/pg
+MT=${AITO_MOI_TRUONG:-kiem-thu}   # RS-25: kiem-thu | chinh-thuc – dự án compose aitomonitoring-$MT, thư mục /opt/aitomonitoring/$MT
+case "$MT" in kiem-thu|chinh-thuc) ;; *) echo "AITO_MOI_TRUONG không hợp lệ: $MT (kiem-thu | chinh-thuc)" >&2; exit 2 ;; esac
+SL=/var/backups/aitomonitoring; [ "$MT" = kiem-thu ] || SL=$SL/$MT   # sao lưu: môi trường kiểm thử giữ đường cũ
+D=$SL/pg
 install -d -m 750 -o root -g aitodeploy "$D"
 T=$(date +%Y%m%d-%H%M%S)
 F="$D/aitomonitoring-$T.dump"
-cd /opt/aitomonitoring/kiem-thu
+cd /opt/aitomonitoring/$MT
 docker compose exec -T postgis sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' </dev/null > "$F.tmp"
 [ -s "$F.tmp" ] || { echo "LỖI: tệp sao lưu rỗng" >&2; rm -f "$F.tmp"; exit 1; }
 mv "$F.tmp" "$F"

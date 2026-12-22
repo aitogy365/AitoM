@@ -3,6 +3,7 @@
 #   command: ["postgres", "-c", "config_file=/var/lib/postgresql/data/postgresql.conf", "-c", "include=/etc/postgresql/aito.conf"]
 # hoặc ALTER SYSTEM từng dòng. shared_buffers / wal_level / archive_mode cần KHỞI ĐỘNG LẠI PG (cửa sổ bảo trì).
 # Kèm giới hạn RAM container trong compose:  postgis: { mem_limit: 1280m }
+# RS-13 (22/12/2026): phần BỘ NHỚ (shared_buffers…jit) + mem_limit đã áp trong cả hai compose bằng -c; các phần còn lại vẫn là gợi ý.
 # Tài liệu: tai-lieu/quy-mo/QM-14-LUU-TRU-DAI-HAN.md mục 5.
 
 # --- bộ nhớ

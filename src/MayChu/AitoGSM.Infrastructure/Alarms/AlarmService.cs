@@ -121,18 +121,25 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                 }
                 else
                 {
-                    var mine = AlarmQueue.DropCutGroup(g.Where(r => Utc(r.Ts) > st.Watermark).ToList(), r => Utc(r.Ts), cut).ToList();
+                    // RS-08: như nhánh ENG – lô bị cắt bỏ nhóm (thời điểm lưu, thời điểm đo) cuối, con trỏ dừng ở số đo cuối giữ lại; một INSERT gửi bù
+                    // lớn hơn lô (cùng persisted_at) đi tiếp ở lượt sau. Trước: «cả lô một nhóm thì giữ cả lô» rồi dời mốc qua nhóm → phần dư bị bỏ.
+                    var cur = CursorOf(st);
+                    var plan = AlarmQueue.PlanBacklog(g.Where(r => AlarmQueue.After(Utc(r.Ts), Utc(r.MeasuredAt), st.Watermark.UtcDateTime, cur)).ToList(),
+                        r => Utc(r.Ts), r => Utc(r.MeasuredAt), cut);
+                    var mine = plan.Process.ToList();
                     if (mine.Count == 0) { db.ChangeTracker.Clear(); continue; }
-                    DateTime? next = mine.Max(r => Utc(r.Ts));
                     var todo = mine;
+                    QueueCursor? next = plan.Next;
                     if (specs.TryGetValue(g.Key, out var spec))
                     {
                         var mp = await PlanMarksAsync(st, spec, mine, upTo, ct);
                         todo = [.. mp.Selected];
-                        next = MarkSelection.NextWatermark(mine, r => Utc(r.Ts), mp.HoldFromPersisted);
+                        // mốc còn chờ (giá trị tại mốc): dừng ngay trước số đo đầu tiên phải chờ, bỏ con trỏ; không chờ → con trỏ như trên
+                        if (mp.HoldFromPersisted is not null)
+                            next = MarkSelection.NextWatermark(mine, r => Utc(r.Ts), mp.HoldFromPersisted) is { } nw ? new QueueCursor(nw, null) : null;
                     }
                     if (todo.Count > 0) total += await ProcessAsync(st, src, todo, poll, now, ct);
-                    if (next is { } nw) st.Watermark = new DateTimeOffset(Utc(nw)); // null: mọi số đo mới thuộc mốc còn chờ → lượt sau xét lại
+                    if (next is { } nx) SetCursor(st, nx); // null: mọi số đo mới thuộc mốc còn chờ → lượt sau xét lại
                 }
                 st.UpdatedAt = now;
                 await db.SaveChangesAsync(ct);
@@ -204,8 +211,29 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         {
             var measuredAt = new DateTimeOffset(Utc(r.MeasuredAt));
             var rule = rules.LastOrDefault(x => x.EffectiveFrom <= measuredAt && (x.EffectiveTo is null || x.EffectiveTo > measuredAt));
-            if (rule is null) continue; // không có quy tắc hiệu lực tại thời điểm đo → NOT_CONFIGURED (không lưu phiên)
             var key = KeyOf(src, r);
+            if (rule is null)
+            {
+                // RS-02: quy tắc đã thu hồi / hết hiệu lực mà hồ sơ còn mở → số đo trực tiếp đầu tiên sau đó kết thúc hồ sơ (hết vượt, chờ đóng như thường);
+                // trước đây hồ sơ giữ ACTIVE mãi vì không còn quy tắc nào để hồi phục.
+                if (episode is not null && tracker.OpenRank > 0 && AlarmQueue.IsLive(measuredAt.UtcDateTime, st.LastLiveMeasuredAt?.UtcDateTime, now.UtcDateTime, staleAfter)
+                    && !rules.Any(x => x.EffectiveTo is null || x.EffectiveTo > measuredAt))
+                {
+                    var revision = await db.ThresholdRules.AsNoTracking().Where(x => x.RuleId == episode.RuleId).Select(x => x.Revision).FirstOrDefaultAsync(ct);
+                    episode.TransitionCount++;
+                    db.AlarmTransitions.Add(new AlarmTransition
+                    {
+                        TransitionId = Guid.CreateVersion7(), EpisodeId = episode.EpisodeId, Seq = episode.TransitionCount, FromRank = tracker.OpenRank, ToRank = 0,
+                        FromLevel = episode.LevelCode, ToLevel = null, ChangedAt = measuredAt, DetectedAt = now, CauseReadingKey = "RULE_REMOVED|" + key,
+                        RuleId = episode.RuleId, RuleRevision = revision, Value = r.Value, Limit = null,
+                    });
+                    episode.Status = "CLEARED"; episode.ClearedAt = measuredAt; episode.ClearedReadingKey = key;
+                    st.OpenEpisodeId = null; st.LastLiveMeasuredAt = measuredAt;
+                    tracker = new EpisodeState();
+                    episode = null;
+                }
+                continue; // không có quy tắc hiệu lực tại thời điểm đo → NOT_CONFIGURED (không lưu phiên)
+            }
             if (!seen.Add((rule.RuleId, key))) continue; // gửi lặp / đã đánh giá ở luồng kia (ALM-TC-019)
             var input = new AlarmInput(key, version, measuredAt, new DateTimeOffset(Utc(r.Received)), r.Value, r.Unit,
                 src == "ENG" ? (r.Quality ?? "UNKNOWN") : r.Quality is null ? "VALID" : "SUSPECT",
@@ -291,7 +319,8 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                 (episode.LevelSince, episode.AckDueAt) = AlarmHandling.OnRaise(reopened, prevRank, t.ToRank, episode.LevelSince, episode.AckDueAt, measuredAt, to?.AckMinutes);
                 if (episode.ClosedAt is not null) { episode.ClosedAt = null; episode.ClosedBy = null; }
             }
-            else { episode.Status = "CLEARED"; episode.ClearedAt = measuredAt; episode.ClearedReadingKey = key; st.OpenEpisodeId = null; }
+            else if (AlarmHandling.ClearsEpisode(t.FromRank, t.ToRank)) { episode.Status = "CLEARED"; episode.ClearedAt = measuredAt; episode.ClearedReadingKey = key; st.OpenEpisodeId = null; }
+            // RS-01: hạ cấp mà vẫn vượt (vd. Đỏ → Cam) → chỉ đổi cấp hiện tại (đã gán ở trên), hồ sơ giữ ACTIVE; hạn tiếp nhận giữ nguyên (không tự lùi)
             // Thông báo trong ứng dụng – chỉ khi mở hoặc LÊN cấp (hạ cấp/hồi phục chỉ ghi lịch sử), cùng giao dịch (ALM-ICD-33)
             if (t.ToRank > t.FromRank)
                 db.AlarmNotifications.Add(new AlarmNotification
@@ -416,9 +445,9 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
         {
             (table, cols) = ($"{database}.raw_reading", RawCols);
             arrival = $"""
-                measurement_id IN {"{ids:Array(UUID)}"} AND persisted_at > {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{t:DateTime64(3, 'UTC')}"}
-                  AND persisted_at > {Of("w")} AND raw_kind = 'number'
-                """;
+                measurement_id IN {"{ids:Array(UUID)}"} AND persisted_at >= {"{f:DateTime64(3, 'UTC')}"} AND persisted_at <= {"{t:DateTime64(3, 'UTC')}"}
+                  AND (persisted_at > {Of("w")} OR (persisted_at = {Of("w")} AND measured_at > {Of("c")})) AND raw_kind = 'number'
+                """; // RS-08: con trỏ trong nhóm cùng persisted_at như nhánh ENG
             order = "measurement_id, persisted_at, measured_at";
         }
         return $"""
@@ -441,7 +470,7 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
             ["param_w"] = Arr(group.Select(s => T(s.Watermark))),
             ["param_f"] = T(group.Min(s => s.Watermark)), ["param_t"] = T(upTo), ["param_lo"] = ArrivalWindow.Lo(upTo),
         };
-        if (src == "ENG") p["param_c"] = Arr(group.Select(s => T(CursorOf(s) ?? AlarmQueue.NoCursor)));
+        p["param_c"] = Arr(group.Select(s => T(CursorOf(s) ?? AlarmQueue.NoCursor))); // RS-08: cả RAW
         return Parse(await ch.QueryAsync(BacklogSql(src, ch.Database), p, ct));
     }
     /// <summary>Chu kỳ xét độ mới của từng phép đo (thiết bị → dự án → 300 s) – dùng chung với Bản đồ/Tổng quan (A1, 16/12/2026).</summary>

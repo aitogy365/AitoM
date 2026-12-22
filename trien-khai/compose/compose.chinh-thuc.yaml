@@ -54,6 +54,11 @@ services:
     volumes:
       - pg_du_lieu:/var/lib/postgresql
     shm_size: 256m
+    # RS-13 (QM-14 mục 5, tệp trien-khai/luu-tru/postgresql.4gb.conf.mau): giới hạn RAM + thông số bộ nhớ cho VPS 4 GB chạy chung – PG từng bị OOM
+    # (30/11, 19/12). Đổi shared_buffers cần khởi động lại PG (cửa sổ bảo trì). max_connections giữ mặc định (đủ cho các tiến trình).
+    mem_limit: 1280m
+    command: ["postgres", "-c", "shared_buffers=320MB", "-c", "effective_cache_size=1GB", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=128MB",
+              "-c", "autovacuum_work_mem=64MB", "-c", "jit=off"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 30s
@@ -284,7 +289,7 @@ services:
   # Kéo RTSP từ cổng chuyển tiếp nội bộ của API (20000–20063, chỉ mạng docker) khi có người xem; không chuyển mã, không ghi hình.
   mediamtx:
     logging: *ghi-log
-    image: bluenviron/mediamtx:1.21.3
+    image: bluenviron/mediamtx@sha256:59e43552f3be43695b70c19424dc2a42fcec18075f88d91561a24ac5d70a586c   # 1.21.3 – RS-24 ghim digest (QĐ-05), tra 22/12/2026
     restart: unless-stopped
     depends_on: [api]
     volumes:

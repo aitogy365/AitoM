@@ -41,6 +41,26 @@ public sealed class GatewayLookupCache(TimeProvider clock, TimeSpan ttl)
         return v;
     }
 
+    /// <summary>Giãn cách tối thiểu giữa hai lần nạp lại cưỡng bức của cùng một khóa (RS-22).</summary>
+    public static readonly TimeSpan RefreshGap = TimeSpan.FromSeconds(5);
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _forced = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// RS-22: như <see cref="GetAsync{T}(string, Func{Task{T}})"/>, nhưng nếu bản đệm «thiếu» (<paramref name="stale"/> = true – vd. chưa có datalogger /
+    /// kênh vừa thêm ở tiến trình khác) thì nạp lại ngay thay vì bỏ số đọc tới khi hết hạn; mỗi khóa tối đa một lần mỗi <see cref="RefreshGap"/>.
+    /// </summary>
+    public async Task<T> GetAsync<T>(string key, Func<Task<T>> load, Func<T, bool> stale)
+    {
+        var v = await GetAsync(key, load);
+        if (!stale(v)) return v;
+        var now = clock.GetUtcNow();
+        if (_forced.TryGetValue(key, out var last) && now - last < RefreshGap) return v;
+        if (_forced.Count > 50_000) _forced.Clear();
+        _forced[key] = now;
+        _items.TryRemove(key, out _);
+        return await GetAsync(key, load);
+    }
+
     /// <summary>Xóa mọi khóa bắt đầu bằng <paramref name="prefix"/> (rỗng = xóa hết).</summary>
     public void Invalidate(string prefix = "")
     {

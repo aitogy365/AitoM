@@ -100,7 +100,7 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
         var mark = DateTime.SpecifyKind(new DateTime(_clock.GetUtcNow().UtcDateTime.Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond), DateTimeKind.Utc);
         _ = Task.Run(async () =>
         {
-            try { await RunCycleAsync(gatewayId, mark, CancellationToken.None); }
+            try { await RunCycleAsync(gatewayId, mark, CancellationToken.None, manual: true); } // RS-10: chuỗi số thứ tự riêng
             catch (Exception ex) { _log.LogError(ex, "USR-M100 {Gateway}: lỗi đo ngay", gatewayId); }
         });
         return true;
@@ -319,14 +319,14 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
     }
 
     /// <summary>Hỏi mọi ADL-200A của gateway cho MỘT mốc (public để kiểm thử).</summary>
-    public async Task RunCycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    public async Task RunCycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct, bool manual = false)
     {
         if (!_busy.TryAdd(gatewayId, 0)) { _log.LogWarning("USR-M100 {Gateway}: đang hỏi – bỏ lượt {Mark:O}", gatewayId, markUtc); return; }
-        try { await CycleAsync(gatewayId, markUtc, ct); }
+        try { await CycleAsync(gatewayId, markUtc, ct, manual); }
         finally { _busy.TryRemove(gatewayId, out _); }
     }
 
-    private async Task CycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    private async Task CycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct, bool manual)
     {
         string projectCode, topicBase; Persistence.Gateway g; TimeZoneInfo zone; List<Target> targets;
         await using (var scope = _scopes.CreateAsyncScope())
@@ -355,11 +355,11 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
         var startUtc = _clock.GetUtcNow().UtcDateTime;
         var deadline = (markUtc > startUtc ? markUtc : startUtc).AddSeconds(poll - 10); // bắt đầu muộn (khởi động lại…) vẫn đủ thời gian hỏi lại
         await Task.WhenAll(targets.GroupBy(t => t.Port).Select(grp => PortAsync(g, projectCode, topicBase, zone, grp.Key, [.. grp.OrderBy(t => t.Logger)],
-            markUtc, poll, timeout, gap, deadline, ct)));
+            markUtc, poll, timeout, gap, deadline, ct, manual)));
     }
 
     private async Task PortAsync(Persistence.Gateway g, string projectCode, string topicBase, TimeZoneInfo zone, string port, List<Target> list, DateTime markUtc, int poll,
-        int timeout, int gap, DateTime deadline, CancellationToken ct)
+        int timeout, int gap, DateTime deadline, CancellationToken ct, bool manual)
     {
         var up = UsrM100.UpTopic(topicBase, port); var down = UsrM100.DownTopic(topicBase, port);
         var silentPort = false;
@@ -397,8 +397,10 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
                 if (bytes > 0) gatewayUnproven = false; // có byte đi lên = M100 đang nối, từ đây lỗi là của datalogger
                 if (lines.Count == 0) error = bytes == 0 && gatewayUnproven ? (g.LastSeenAt is null ? "WAITING_GATEWAY" : "GATEWAY_OFFLINE") : "TIMEOUT";
             }
-            var payload = UsrM100.Envelope(projectCode, g.StationCode, g.Code, markUtc, poll, port, t.Logger, t.Serial, lines, ms, error);
-            await IngestAsync(g.GatewayId, payload, ct);
+            var payload = UsrM100.Envelope(projectCode, g.StationCode, g.Code, markUtc, poll, port, t.Logger, t.Serial, lines, ms, error, manual);
+            // RS-12: lỗi ghi của MỘT logger không làm hỏng cả cổng (Task.WhenAll) – các logger sau vẫn được hỏi và ghi
+            try { await IngestAsync(g.GatewayId, payload, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "USR-M100 {Gateway}: không ghi được số đo {Port}/{Logger} mốc {Mark:O}", g.Code, port, t.Logger, markUtc); }
         }
     }
 
@@ -408,12 +410,21 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
         await l.WaitAsync(ct);
         try
         {
-            await using var scope = _scopes.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
-            var g = await db.Gateways.SingleAsync(x => x.GatewayId == gatewayId, ct);
-            var r = await scope.ServiceProvider.GetRequiredService<GatewayService>().ProcessTelemetryAsync(g, JsonSerializer.SerializeToElement(payload), "MQTT", ct);
-            if (r.Kind is not (GatewayResultKind.Accepted or GatewayResultKind.Duplicate))
-                _log.LogWarning("USR-M100 {Gateway}: bản tin {Kind} {Errors}", g.Code, r.Kind, string.Join("; ", r.Errors));
+            // RS-12: kho tạm lỗi (Unavailable / ngoại lệ CSDL tạm thời) → thử lại có giãn cách; số đo đã đọc từ ADL không mất (C1).
+            // Gửi lại cùng messageId: lần trước đã ghi một phần thì máy chủ coi là trùng (chống trùng theo messageId/batchId).
+            var element = JsonSerializer.SerializeToElement(payload);
+            var ok = await IngestRetry.RunAsync(async c =>
+            {
+                await using var scope = _scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+                var g = await db.Gateways.SingleAsync(x => x.GatewayId == gatewayId, c);
+                var r = await scope.ServiceProvider.GetRequiredService<GatewayService>().ProcessTelemetryAsync(g, element, "MQTT", c);
+                if (r.Kind == GatewayResultKind.Unavailable) { _log.LogWarning("USR-M100 {Gateway}: kho tạm lỗi – thử ghi lại", g.Code); return false; }
+                if (r.Kind is not (GatewayResultKind.Accepted or GatewayResultKind.Duplicate))
+                    _log.LogWarning("USR-M100 {Gateway}: bản tin {Kind} {Errors}", g.Code, r.Kind, string.Join("; ", r.Errors));
+                return true;
+            }, (d, c) => Task.Delay(d, _clock, c), StoreFailures.IsUnavailable, ct);
+            if (!ok) _log.LogError("USR-M100 {Gateway}: kho tạm lỗi kéo dài – bỏ bản tin {MessageId} sau {Count} lần thử", gatewayId, payload["messageId"]?.GetValue<string>(), IngestRetry.Delays.Length + 1);
         }
         finally { l.Release(); }
     }
@@ -450,6 +461,8 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
             var sdd = await _session.ExchangeAsync(up, down, UsrM100.SetDate(t.Logger, local), ClockTimeoutMs, ClockGapMs, ct);
             var local2 = TimeZoneInfo.ConvertTimeFromUtc(_clock.GetUtcNow().UtcDateTime, zone);
             var stt = await _session.ExchangeAsync(up, down, UsrM100.SetTime(t.Logger, local2), ClockTimeoutMs, ClockGapMs, ct);
+            // RS-23: SDD trước 0 h, STT sau 0 h → logger thành «ngày cũ 00:00» (lùi 24 h) → gửi lại SDD với ngày mới trước SVE
+            if (UsrM100.DateRolled(local, local2)) sdd = await _session.ExchangeAsync(up, down, UsrM100.SetDate(t.Logger, local2), ClockTimeoutMs, ClockGapMs, ct);
             // Tài liệu ACE: "Always save the parameters after setting the time and date" → SVE
             var sve = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger, "SVE"), ClockTimeoutMs, ClockGapMs, ct);
             var acks = new { date = UsrM100.IsAck(sdd.Lines, t.Logger), time = UsrM100.IsAck(stt.Lines, t.Logger), save = UsrM100.IsAck(sve.Lines, t.Logger) };

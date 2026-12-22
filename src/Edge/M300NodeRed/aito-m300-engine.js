@@ -21,7 +21,7 @@ function createEngine(opts) {
   opts = opts || {};
   const nowMs = opts.now || (() => Date.now());
   const S = {
-    gatewayId: opts.gatewayId || '', server: (opts.server || '').replace(/\/+$/, ''),
+    gatewayId: opts.gatewayId || '', server: (opts.server || '').replace(/\/+$/, ''), token: opts.token || '',
     cfg: null, cfgVersion: -1, clockOff: 0, tzOff: 0, lastSlot: null, seq: 0, bootId: 'N' + stamp(nowMs()),
     queue: [], dirty: false, lastSave: 0, inflight: null, nextSend: 0, backoff: 0, lastCfgAt: -1e15, cfgPending: false, lastHb: -1e15,
     ports: {}, cycle: null, clockOk: {}, clockTried: {},
@@ -29,6 +29,8 @@ function createEngine(opts) {
   };
 
   function out() { return [[], [], [], [], []]; }
+  // RS-04: máy chủ chỉ nhận yêu cầu kèm token riêng của gateway (website › Kết nối – có sẵn trong chương trình tải về)
+  function hdr(extra) { return Object.assign({ Authorization: 'Bearer ' + S.token }, extra || {}); }
   function log(o, text) { o[4].push({ payload: '[AITO] ' + text }); }
   function utcIso(ms) { return new Date(ms).toISOString().replace(/\.\d{3}Z$/, '.000Z'); }
   function serverNow() { return nowMs() + S.clockOff; }
@@ -106,10 +108,14 @@ function createEngine(opts) {
           st.clock = { state: 'OK', deviceTime: new Date(dev).toISOString().slice(0, 19), skewSeconds: skew };
           if (Math.abs(skew) <= 2) { S.clockOk[key] = nowMs(); return; }
           // lệch > 2 s: SDD, STT (giờ lúc gửi), SVE – thêm vào ĐẦU hàng các bước còn lại
+          // RS-23: SDD và STT gửi riêng (mỗi lệnh chờ tới 10 s + 1 s im lặng) → SDD trước 0 h, STT sau 0 h thì logger thành «ngày cũ 00:00» (lùi 24 h)
+          // → sau STT, ngày đã sang thì gửi lại SDD với ngày mới trước SVE.
+          const sdd = { kind: 'ace', text: () => { const p = localParts(serverNow()); st.sddDay = p.y + '-' + p.M + '-' + p.d; return aceCmd(d, 'SDD:' + two(p.y) + ',' + two(p.M) + ',' + two(p.d)); },
+            tmo: 10000, gap: 1000, on: r2 => { st.ackDate = aceAck(r2.lines, d.slaveId); } };
           q.unshift(
-            { kind: 'ace', text: () => { const p = localParts(serverNow()); return aceCmd(d, 'SDD:' + two(p.y) + ',' + two(p.M) + ',' + two(p.d)); }, tmo: 10000, gap: 1000, on: r2 => { st.ackDate = aceAck(r2.lines, d.slaveId); } },
-            { kind: 'ace', text: () => { const p = localParts(serverNow()); st.newTime = two(p.h) + ':' + two(p.m) + ':' + two(p.s); return aceCmd(d, 'STT:' + two(p.h) + ',' + two(p.m) + ',' + two(p.s)); },
-              tmo: 10000, gap: 1000, on: r2 => { st.ackTime = aceAck(r2.lines, d.slaveId); } },
+            sdd,
+            { kind: 'ace', text: () => { const p = localParts(serverNow()); st.sttDay = p.y + '-' + p.M + '-' + p.d; st.newTime = two(p.h) + ':' + two(p.m) + ':' + two(p.s); return aceCmd(d, 'STT:' + two(p.h) + ',' + two(p.m) + ',' + two(p.s)); },
+              tmo: 10000, gap: 1000, on: (r2, q2) => { st.ackTime = aceAck(r2.lines, d.slaveId); if (st.sttDay !== st.sddDay) q2.unshift(sdd); } },
             { kind: 'ace', text: aceCmd(d, 'SVE'), tmo: 10000, gap: 1000, on: r2 => {
               const save = aceAck(r2.lines, d.slaveId);
               st.clock = Object.assign(st.clock, { state: st.ackDate && st.ackTime ? 'SET' : 'SET_NO_ACK', newTime: st.newTime, ackDate: !!st.ackDate, ackTime: !!st.ackTime, ackSave: save });
@@ -243,7 +249,7 @@ function createEngine(opts) {
     if (S.inflight || S.queue.length === 0 || !S.cfg || nowMs() < S.nextSend) return;
     const m = S.queue[0];
     S.inflight = { kind: 'telemetry', id: m.messageId, at: nowMs() };
-    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.telemetryUrl, headers: { 'Content-Type': 'application/json' }, payload: JSON.stringify(m), aito: S.inflight });
+    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.telemetryUrl, headers: hdr({ 'Content-Type': 'application/json' }), payload: JSON.stringify(m), aito: S.inflight });
   }
 
   function onHttp(o, msg) {
@@ -277,7 +283,7 @@ function createEngine(opts) {
 
   function heartbeat(o) {
     if (!S.cfg) return;
-    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.heartbeatUrl, headers: { 'Content-Type': 'application/json' }, aito: { kind: 'heartbeat' },
+    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.heartbeatUrl, headers: hdr({ 'Content-Type': 'application/json' }), aito: { kind: 'heartbeat' },
       payload: JSON.stringify({ messageType: 'heartbeat', gatewayId: S.gatewayId, gatewayModel: 'USR-M300', bootId: S.bootId, sequence: S.seq, timestamp: utcIso(serverNow()),
         configVersion: S.cfgVersion, clockOffsetSeconds: Math.round(S.clockOff / 1000), queueLength: S.queue.length, counters: S.counters }) });
   }
@@ -290,6 +296,7 @@ function createEngine(opts) {
       case 'boot':
         if (msg.gatewayId) S.gatewayId = String(msg.gatewayId).trim();
         if (msg.server) S.server = String(msg.server).trim().replace(/\/+$/, '');
+        if (msg.token) S.token = String(msg.token).trim();
         break;
       case 'restore':
         try {
@@ -306,7 +313,7 @@ function createEngine(opts) {
     const every = S.cfg ? (S.cfg.configCheckSeconds || 60) * 1000 : 10000;
     if (S.gatewayId && S.server && !S.cfgPending && t - S.lastCfgAt >= every) {
       S.lastCfgAt = t; S.cfgPending = true;
-      o[2].push({ topic: 'http', method: 'GET', url: S.server + '/api/v1/gateway-ingestion/config?gatewayId=' + encodeURIComponent(S.gatewayId), aito: { kind: 'config' } });
+      o[2].push({ topic: 'http', method: 'GET', url: S.server + '/api/v1/gateway-ingestion/config?gatewayId=' + encodeURIComponent(S.gatewayId), headers: hdr(), aito: { kind: 'config' } });
     }
     if (S.cfgPending && t - S.lastCfgAt > 60000) S.cfgPending = false; // không có phản hồi → cho thử lại
     if (S.inflight && t - S.inflight.at > 60000) { S.inflight = null; S.nextSend = t + 5000; }

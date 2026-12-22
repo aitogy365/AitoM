@@ -1,0 +1,11 @@
+/* RS-21 (rà soát 22/12/2026): định dạng phiếu kỹ thuật in (ketnoi.ts › phieuHtml). Tệp tĩnh cùng tên miền – CSP style-src 'self' cho phép;
+   khối <style> nội tuyến trong iframe srcdoc bị CSP chặn (phiếu in mất định dạng). */
+body{font:13px/1.45 system-ui,sans-serif;color:#0C1E33;margin:16mm}
+h1{font-size:18px;margin:0 0 10px}
+h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:#4A5B70}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid #DCE3EC}
+th{width:38%;font-weight:600}
+code{font:12.5px ui-monospace,Consolas,monospace}
+.h{color:#4A5B70;font-size:11.5px}
+.f{margin-top:14px;color:#4A5B70;font-size:11.5px}

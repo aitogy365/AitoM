@@ -10,11 +10,14 @@
 # Xong thì XÓA CSDL tạm. In báo cáo; thoát 0 = ĐẠT, khác 0 = KHÔNG ĐẠT.
 # Chạy: sudo bash dien-tap-khoi-phuc.sh   (giờ thấp điểm)
 set -uo pipefail
-KT=/opt/aitomonitoring/kiem-thu
-PGC=aitomonitoring-kiem-thu-postgis-1
-CHC=aitomonitoring-kiem-thu-clickhouse-1
-DPG=/var/backups/aitomonitoring/pg
-DCH=/var/backups/aitomonitoring/ch
+MT=${AITO_MOI_TRUONG:-kiem-thu}   # RS-25: kiem-thu | chinh-thuc – dự án compose aitomonitoring-$MT, thư mục /opt/aitomonitoring/$MT
+case "$MT" in kiem-thu|chinh-thuc) ;; *) echo "AITO_MOI_TRUONG không hợp lệ: $MT (kiem-thu | chinh-thuc)" >&2; exit 2 ;; esac
+SL=/var/backups/aitomonitoring; [ "$MT" = kiem-thu ] || SL=$SL/$MT   # sao lưu: môi trường kiểm thử giữ đường cũ
+KT=/opt/aitomonitoring/$MT
+PGC=aitomonitoring-$MT-postgis-1
+CHC=aitomonitoring-$MT-clickhouse-1
+DPG=$SL/pg
+DCH=$SL/ch
 TMP=aito_dien_tap
 LOI=0
 t0=$(date +%s)

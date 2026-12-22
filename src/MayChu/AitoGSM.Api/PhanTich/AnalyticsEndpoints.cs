@@ -24,7 +24,7 @@ public static class AnalyticsEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization().RequireCsrfHeaderOnWrites();
 
-        g.MapPost("/projects/{projectId:guid}/analytics/runs", async (HttpContext http, Guid projectId, RunRequest r, AitoDbContext db, AnalyticsService svc, CancellationToken ct) =>
+        g.MapPost("/projects/{projectId:guid}/analytics/runs", async (HttpContext http, Guid projectId, RunRequest r, AitoDbContext db, AnalyticsService svc, AccessService audit, CancellationToken ct) =>
         {
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
@@ -33,6 +33,9 @@ public static class AnalyticsEndpoints
             try
             {
                 var run = await svc.RunAsync(projectId, r.MeasurementId, r.From.ToUniversalTime(), r.To.ToUniversalTime(), p, scope.AccountId.ToString(), ct);
+                // RS-05: lần phân tích được lưu (schema ana) → ghi nhật ký như mọi thao tác ghi
+                audit.Audit(scope.AccountId.ToString(), "analytics.run", "analysis_run", run.RunId, projectId, new { r.MeasurementId, r.From, r.To }, http.TraceIdentifier);
+                await db.SaveChangesAsync(ct);
                 return Results.Ok(await Dto(run, db, ct));
             }
             catch (AnalyticsException e)
@@ -43,7 +46,7 @@ public static class AnalyticsEndpoints
                     "RANGE_INVALID" => "Khoảng thời gian không hợp lệ (tối đa 400 ngày).", _ => "Không phân tích được.",
                 });
             }
-        });
+        }).DenyDemo(); // RS-05: tài khoản demo (mật khẩu công khai) chỉ xem
 
         g.MapGet("/projects/{projectId:guid}/analytics/runs", async (HttpContext http, Guid projectId, Guid? measurementId, AitoDbContext db, CancellationToken ct) =>
         {
@@ -133,7 +136,7 @@ public static class AnalyticsEndpoints
             audit.Audit(scope.AccountId.ToString(), "analysis.conclusion", "analysis_run", id, run.ProjectId, new { cls = c.Classification, note = c.Note }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.Ok(await ConclusionDto(db, c, ct));
-        });
+        }).DenyDemo(); // RS-05: tài khoản demo (mật khẩu công khai) chỉ xem
 
         return app;
     }

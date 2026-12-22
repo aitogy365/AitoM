@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { boYeuCau } from '../moinhat'
 import { api, type AlarmDetailData, type AlarmItem, type Project } from '../api'
 import { useSharedProject, usePreferAlarmProject, openDataPage, openOnMap, readNav, currentRoute } from '../nav'
 import { ErrorBox, Modal, SortTh } from '../ui'
@@ -56,14 +57,21 @@ export function AlarmsPage({ admin, mode = 'open' }: { admin: boolean; go?: (r: 
   const [now, setNow] = useState(Date.now())
   // Lịch sử: lọc ngày / cảm biến / mức
   const [hFrom, setHFrom] = useState(''), [hTo, setHTo] = useState(''), [hSensor, setHSensor] = useState(''), [hLevel, setHLevel] = useState('')
+  const reqs = useRef(boYeuCau()) // RS-19: phản hồi của dự án / chế độ cũ về sau không ghi đè danh sách hiện tại
   const load = useCallback(async () => {
     if (!all && !project) return
+    const conMoi = reqs.current.bat()
     try {
       const list = all ? await api.openAlarms() : await api.alarms(project, '', false)
+      if (!conMoi()) return
       setRows(list.filter(a => mode === 'open' ? !a.closedAt : !!a.closedAt)); setNow(Date.now()); setError(null)
-    } catch (e) { setError(e) }
+    } catch (e) { if (conMoi()) setError(e) }
   }, [project, mode, all])
-  useEffect(() => { setRows(null); void load(); const t = setInterval(() => void load(), 30000); return () => clearInterval(t) }, [load])
+  useEffect(() => {
+    setRows(null); void load(); const t = setInterval(() => void load(), 30000)
+    const r = reqs.current
+    return () => { clearInterval(t); r.huy() }
+  }, [load])
   const tzOf = useCallback((pid: string) => projects?.find(p => p.projectId === pid)?.timezone ?? 'Asia/Ho_Chi_Minh', [projects])
   const counts = rows ? demChip(rows, now) : null
   const filtered = rows ? mode === 'history'

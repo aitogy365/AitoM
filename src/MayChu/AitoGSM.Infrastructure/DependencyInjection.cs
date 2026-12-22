@@ -90,6 +90,8 @@ public static class DependencyInjection
         if (mode == Gateway.AcquisitionModes.Worker) services.AddHostedService<Gateway.AcquisitionHeartbeat>();
         services.AddScoped<Geo.GeoService>();
         services.AddScoped<Alarms.AlarmService>();
+        services.AddScoped<Alarms.AlarmEscalationService>(); // RS-26
+        services.AddHttpClient(Alarms.AlarmEscalationService.HttpClientName);
         services.AddScoped<Analytics.AnalyticsService>();
         services.AddScoped<Forecast.ManualEntryService>();
         services.AddScoped<Import.CsvImportService>();
@@ -111,6 +113,8 @@ public static class DependencyInjection
             if (config.GetValue("Recalc:WorkerEnabled", true)) services.AddHostedService<Engineering.RecalcJobWorker>();
             // ALM-R01: đánh giá vượt ngưỡng (tắt riêng bằng Alarms:WorkerEnabled=false)
             if (config.GetValue("Alarms:WorkerEnabled", true)) services.AddHostedService<Alarms.AlarmWorker>();
+            // RS-26: gửi leo thang EMAIL / TELEGRAM (tắt riêng bằng Alarms:EscalationEnabled=false)
+            if (config.GetValue("Alarms:WorkerEnabled", true) && config.GetValue("Alarms:EscalationEnabled", true)) services.AddHostedService<Alarms.AlarmEscalationWorker>();
             if (config.GetValue("Transfer:WorkerEnabled", true)) services.AddHostedService<Transfer.TransferWorker>();
             // Thùng rác: tự xóa vĩnh viễn sau 30 ngày (tắt bằng Trash:AutoPurge=false)
             if (config.GetValue("Trash:AutoPurge", true)) services.AddHostedService<Setup.TrashWorker>();

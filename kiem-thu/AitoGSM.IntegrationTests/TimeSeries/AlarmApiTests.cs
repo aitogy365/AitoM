@@ -149,12 +149,20 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
             Assert.Equal(2, await db.AlarmNotifications.CountAsync(n => n.EpisodeId == ep)); // mở + lên cấp, không trùng
         }
 
+        // RS-01: Đỏ → Vàng (vẫn vượt) chỉ hạ cấp – hồ sơ giữ ACTIVE, vẫn là hồ sơ đó, vẫn trong danh sách đang hoạt động
+        var t35 = now.AddSeconds(-90); await Ingest(t35, 150); await Evaluate(t35);
+        var s35 = await State(a);
+        Assert.Equal(("ACTIVE", "YELLOW", (Guid?)ep), (s35.State, s35.Level, s35.EpisodeId));
+        var mid = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
+        Assert.Equal(("ACTIVE", "YELLOW"), (mid.GetProperty("alarm").GetProperty("status").GetString(), mid.GetProperty("alarm").GetProperty("level").GetString()));
+        Assert.Contains((await v.GetFromJsonAsync<List<AlarmDto>>($"/api/v1/projects/{fx.Seed.Project}/alarms?status=ACTIVE"))!, x => x.EpisodeId == ep);
+
         // Hồi phục bằng số đo hợp lệ → CLEARED
         var t4 = now.AddMinutes(-1); await Ingest(t4, 40); await Evaluate(t4);
         Assert.Equal(AlarmStates.Normal, (await State(a)).State);
         var detail = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
         Assert.Equal("CLEARED", detail.GetProperty("alarm").GetProperty("status").GetString());
-        Assert.Equal(3, detail.GetProperty("transitions").GetArrayLength());
+        Assert.Equal(4, detail.GetProperty("transitions").GetArrayLength()); // 0→1, 1→2, 2→1, 1→0
         Assert.Contains(detail.GetProperty("evaluations").EnumerateArray(), e => e.GetProperty("historicalOnly").GetBoolean());
 
         // Revision mới: bản cũ đóng hiệu lực (SUPERSEDED), lịch sử giữ nguyên (ALM-SRS-16); thu hồi cần lý do
@@ -165,8 +173,17 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal("SUPERSEDED", rules.Single(x => x.Revision == 1).Status);
         var rid = r2.GetProperty("ruleId").GetGuid();
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarm-rules/{rid}/revoke", new ReasonBody(" ")))).StatusCode);
+        // RS-02: hồ sơ đang mở (vượt lại Đỏ theo bản 2) → thu hồi quy tắc → số đo kế tiếp kết thúc hồ sơ (không còn quy tắc để hồi phục)
+        var t5 = DateTimeOffset.UtcNow; await Ingest(t5, 250); await Evaluate(t5);
+        Assert.Equal(("ACTIVE", (Guid?)ep), ((await State(a)).State, (await State(a)).EpisodeId)); // mở lại chính hồ sơ (chưa đóng)
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarm-rules/{rid}/revoke", new ReasonBody("Kết thúc thử"))));
+        var t6 = DateTimeOffset.UtcNow; await Ingest(t6, 250); await Evaluate(t6);
         Assert.Equal(AlarmStates.NotConfigured, (await State(a)).State);
+        var end = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
+        Assert.Equal("CLEARED", end.GetProperty("alarm").GetProperty("status").GetString());
+        var last = end.GetProperty("transitions").EnumerateArray().Last();
+        Assert.Equal((JsonValueKind.Null, "RULE_REMOVED"), (last.GetProperty("toLevel").ValueKind, last.GetProperty("causeReadingKey").GetString()![..12]));
+        Assert.DoesNotContain((await v.GetFromJsonAsync<List<AlarmDto>>($"/api/v1/projects/{fx.Seed.Project}/alarms?status=ACTIVE"))!, x => x.EpisodeId == ep);
     }
     /// <summary>
     /// Lỗi bắt được 27/11/2026 (dự án mẫu nạp 10 tháng): mốc lấy từ phép đo CŨ NHẤT của cả nhóm → một phép đo không còn số mới làm mọi lượt
@@ -200,6 +217,43 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         var st = await db.AlarmStates.AsNoTracking().Where(s => s.MeasurementId == stale || s.MeasurementId == busy).ToDictionaryAsync(s => s.MeasurementId, s => s.Watermark);
         Assert.Equal(b0.AddMilliseconds((n - 1) / 3), st[busy]); // đi hết, kể cả nhóm 3 dòng bị LIMIT cắt ở lượt đầu
         Assert.Equal(b0.AddDays(-1), st[stale]);
+    }
+
+    /// <summary>
+    /// RS-08: số đo GỐC (không qua công thức) – một INSERT gửi bù &gt; hạn mức lô (cùng persisted_at). Trước: «cả lô một nhóm thì giữ cả lô» rồi dời mốc
+    /// qua nhóm → 1 000 số đo còn lại không bao giờ được đánh giá. Nay như nhánh ENG: con trỏ (persisted_at, measured_at) trong nhóm, lượt sau đi tiếp.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task SoDoGoc_MotNhomLonHonLo_ConTroDiTiep_KhongBoSot()
+    {
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var ch = scope.ServiceProvider.GetRequiredService<ClickHouseClient>();
+        var now = DateTimeOffset.UtcNow;
+        var b0 = new DateTimeOffset(now.UtcDateTime.AddMinutes(-10).Ticks / TimeSpan.TicksPerMillisecond * TimeSpan.TicksPerMillisecond, TimeSpan.Zero);
+        var m = Guid.CreateVersion7();
+        db.AlarmStates.Add(new AlarmMeasurementState { MeasurementId = m, ProjectId = fx.Seed.Project, Tracker = JsonDocument.Parse("{}"), Watermark = b0.AddSeconds(-1), UpdatedAt = now });
+        await db.SaveChangesAsync();
+        const int n = AlarmQueue.BacklogPerMeasurement + 1000;
+        await ch.ExecuteAsync($"""
+            INSERT INTO {_opts.Database}.raw_reading (project_id, sample_id, source_identity_id, signal_source_id, measurement_id, source_sample_id, measured_at,
+              raw_kind, raw_number, source_unit, source_timestamp_quality, payload_hash, batch_id, schema_version, server_received_at, persisted_at)
+            SELECT toUUID('{fx.Seed.Project}'), generateUUIDv4(), generateUUIDv4(), generateUUIDv4(), toUUID('{m}'), toString(number),
+              toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC') - toIntervalSecond(number), 'number', 1.0, 'Hz', 'SOURCE_CLOCK', repeat('0', 64), generateUUIDv4(), '1.0.0',
+              toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC'), toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC')
+            FROM numbers({n})
+            """, default);
+        var svc = scope.ServiceProvider.GetRequiredService<AlarmService>();
+        await svc.RunAsync(default);
+        db.ChangeTracker.Clear();
+        var st1 = await db.AlarmStates.AsNoTracking().SingleAsync(s => s.MeasurementId == m);
+        Assert.Equal(b0, st1.Watermark);
+        Assert.True(st1.Tracker.RootElement.TryGetProperty("qat", out var qm) && qm.ValueKind == JsonValueKind.String, st1.Tracker.RootElement.GetRawText()); // con trỏ giữa nhóm
+        for (var i = 0; i < 3; i++) await svc.RunAsync(default);
+        db.ChangeTracker.Clear();
+        var st2 = await db.AlarmStates.AsNoTracking().SingleAsync(s => s.MeasurementId == m);
+        Assert.Equal(b0, st2.Watermark);
+        Assert.False(st2.Tracker.RootElement.TryGetProperty("qat", out var qm2) && qm2.ValueKind == JsonValueKind.String); // đi hết nhóm
     }
 
     /// <summary>

@@ -60,6 +60,31 @@ public sealed class UsrM100Tests
         Assert.NotEqual(UsrM100.BootId(300, "COM1", 3), UsrM100.BootId(300, "COM2", 3));
     }
 
+    /// <summary>
+    /// RS-10: «Đo ngay» lúc 10:20 (chu kỳ 1 giờ, mốc 10:00 đã đo). Trước: sequence = unix_giây / chu kỳ (chia nguyên) → TRÙNG messageId với mốc 10:00,
+    /// nội dung khác → máy chủ báo MESSAGE_ID_REUSED và bỏ số đo (không báo người dùng). Nay mỗi lần đo ngay là một chuỗi riêng (bootId riêng, sequence 1):
+    /// không trùng mốc định kỳ, không tạo «thiếu số thứ tự» giả giữa hai lần đo ngay.
+    /// </summary>
+    [Fact]
+    public void DoNgay_KhongTrungMessageIdVoiMocDinhKy()
+    {
+        var periodic = new DateTime(2026, 12, 22, 3, 0, 0, DateTimeKind.Utc);
+        var now = periodic.AddMinutes(20);
+        var lines = new[] { "<<!01,03,MES:01,1,22/12/26,10:20:02,0000240000;" };
+        var (ePer, _) = GatewayEnvelopeParser.Parse(JsonSerializer.SerializeToElement(UsrM100.Envelope("DA-01", "ST02", "M100A", periodic, 3600, "COM1", 3, "ADL-7", lines, 28_000, null)));
+        var (eNow, err) = GatewayEnvelopeParser.Parse(JsonSerializer.SerializeToElement(UsrM100.Envelope("DA-01", "ST02", "M100A", now, 3600, "COM1", 3, "ADL-7", lines, 28_000, null, manual: true)));
+        Assert.Empty(err);
+        Assert.NotEqual(ePer!.MessageId, eNow!.MessageId);
+        Assert.NotEqual(ePer.BootId, eNow.BootId);
+        Assert.Equal(1, eNow.Sequence);
+        Assert.Equal(new DateTimeOffset(now), eNow.Timestamp);
+        // hai lần đo ngay khác giây → hai chuỗi khác nhau; cùng giây (gửi lại) → cùng messageId (chống trùng)
+        var (eNow2, _) = GatewayEnvelopeParser.Parse(JsonSerializer.SerializeToElement(UsrM100.Envelope("DA-01", "ST02", "M100A", now.AddSeconds(30), 3600, "COM1", 3, "ADL-7", lines, 28_000, null, manual: true)));
+        Assert.NotEqual(eNow.MessageId, eNow2!.MessageId);
+        var (eNowAgain, _) = GatewayEnvelopeParser.Parse(JsonSerializer.SerializeToElement(UsrM100.Envelope("DA-01", "ST02", "M100A", now, 3600, "COM1", 3, "ADL-7", [], 5_000, "TIMEOUT", manual: true)));
+        Assert.Equal(eNow.MessageId, eNowAgain!.MessageId);
+    }
+
     [Fact] // đồng bộ giờ: đọc GDD (yy/MM/dd hoặc yy,MM,dd) + GTT; lệnh SDD/STT đúng tài liệu ACE; ACK đúng logger
     public void DongHoLogger_DocVaLenhChinhGio()
     {
@@ -127,8 +152,17 @@ public sealed class UsrM100Tests
         Assert.True(nak.Ms < 2_000);
         var silent = await s.ExchangeAsync("up", "down", AceAdl200a.Command(1, "GDD"), 400, 100, CancellationToken.None);
         Assert.Empty(silent.Lines);
-        Assert.InRange(silent.Ms, 400, 2_000);
+        // RS-11: cận dưới = đã chờ đủ thời gian; cận trên chỉ để bắt «treo» – máy CI bận (nhiều test song song) từng đo 2 139 ms → nới 10 s
+        Assert.InRange(silent.Ms, 400, 10_000);
         s.Receive("up", Encoding.ASCII.GetBytes("abcde"));
         Assert.Equal(5, s.Unsolicited("up"));
     }
+
+    /// <summary>RS-23: SDD gửi lúc 23:59:5x, STT lúc 00:00:0x → logger thành «ngày cũ 00:00» (lùi 24 h) → phải gửi lại SDD ngày mới trước SVE.</summary>
+    [Theory]
+    [InlineData("2026-12-22T23:59:51", "2026-12-23T00:00:02", true)]
+    [InlineData("2026-12-22T10:00:01", "2026-12-22T10:00:12", false)]
+    [InlineData("2026-12-31T23:59:59", "2027-01-01T00:00:10", true)]
+    public void ChinhGio_QuaNuaDem_GuiLaiNgay(string sdd, string stt, bool resend) =>
+        Assert.Equal(resend, UsrM100.DateRolled(DateTime.Parse(sdd), DateTime.Parse(stt)));
 }

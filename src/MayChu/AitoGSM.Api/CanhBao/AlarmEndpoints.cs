@@ -240,7 +240,7 @@ public static class AlarmEndpoints
             svc.Audit(scope.AccountId.ToString(), "alarm.ack", "alarm_episode", id, e.ProjectId, new { e.LevelCode, overdue = e.AckDueAt < now }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();
-        });
+        }).DenyDemo(); // RS-05: tài khoản demo (mật khẩu công khai) chỉ xem
 
         // Ghi kiểm tra hiện trường (AITOGY): số đọc cầm tay + ghi chú vào diễn biến hồ sơ.
         g.MapPost("/alarms/{id:guid}/field-checks", async (HttpContext http, Guid id, FieldCheckRequest r, AitoDbContext db, AccessService svc, TimeProvider clock, CancellationToken ct) =>
@@ -291,7 +291,8 @@ public static class AlarmEndpoints
             var e = await db.AlarmEpisodes.AsNoTracking().SingleOrDefaultAsync(x => x.EpisodeId == id, ct);
             if (scope is null || e is null || !scope.CanRead(e.ProjectId)) return ApiProblem.NotFound(http);
             var checkIds = await db.AlarmFieldChecks.AsNoTracking().Where(f => f.EpisodeId == id).Select(f => (Guid?)f.CheckId).ToListAsync(ct);
-            var a = await db.DsAttachments.AsNoTracking().FirstOrDefaultAsync(x => x.AttachmentId == photoId && x.EventId == null && checkIds.Contains(x.EntryId), ct);
+            // RS-07: chỉ ảnh thuộc CÙNG dự án với hồ sơ (tệp Dam Safe dự án khác gắn trùng mã lần kiểm tra không lộ sang đây)
+            var a = await db.DsAttachments.AsNoTracking().FirstOrDefaultAsync(x => x.AttachmentId == photoId && x.ProjectId == e.ProjectId && x.EventId == null && checkIds.Contains(x.EntryId), ct);
             return a is null ? ApiProblem.NotFound(http) : Results.File(a.Bytes, a.ContentType, a.FileName);
         });
 

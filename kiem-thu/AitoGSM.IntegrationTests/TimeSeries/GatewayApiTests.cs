@@ -75,10 +75,21 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
                    {"channel":2,"register":40004,"raw":null,"quality":"TIMEOUT"}]}]}
     """;
 
-    private async Task<HttpResponseMessage> Post(string path, string body)
+    /// <summary>RS-04: bản tin gateway gửi kèm token riêng của gateway (Authorization: Bearer).</summary>
+    private async Task<HttpResponseMessage> Post(string path, string body, string? gatewayToken = null)
     {
         var c = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        if (gatewayToken is not null) c.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", gatewayToken);
         return await c.PostAsync(path, new StringContent(body, Encoding.UTF8, "application/json"));
+    }
+
+    /// <summary>RS-04: token gateway – quản trị xem trong cấu hình gateway (trang Kết nối) để cài vào thiết bị.</summary>
+    private static async Task<string> GatewayToken(HttpClient admin, Guid project, Guid gatewayId)
+    {
+        var cfg = await Ok(await admin.GetAsync($"/api/v1/projects/{project}/gateways/{gatewayId}/config"));
+        var t = cfg.GetProperty("ingestToken").GetString()!;
+        Assert.True(t.Length >= 40);
+        return t;
     }
 
     [ClickHouseFact]
@@ -94,15 +105,30 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var dl = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/setup/dataloggers",
             new AddDataloggerRequest("SENECA_Z8AI_R02", "Z8-GW-1", "Trạm gateway", null, new ConnectionInput("WECON", gwId, "COM2", 1, 9600, "NONE", 1)))));
         var dlId = dl.GetProperty("dataloggerId").GetGuid();
+        var gt = await GatewayToken(a, p, gwId);
+
+        // RS-04: chỉ biết mã gateway (không token / token sai) → 401, không lộ mật khẩu MQTT, không nhận số liệu / nhịp sống
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}""", gt + "x")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 1, 5000))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/heartbeat", """{"messageType":"heartbeat","gatewayId":"VBOXT"}""")).StatusCode);
+        using (var anon = _api!.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }))
+        {
+            var leak = await anon.GetAsync("/api/v1/gateway-ingestion/config?gatewayId=VBOXT");
+            Assert.Equal(HttpStatusCode.Unauthorized, leak.StatusCode);
+            Assert.DoesNotContain("password", await leak.Content.ReadAsStringAsync());
+            // WECON Lua: GET đơn giản không đặt được header → token qua tham số
+            Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"/api/v1/gateway-ingestion/config?gatewayId=VBOXT&token={Uri.EscapeDataString(gt)}")).StatusCode);
+        }
 
         // 2. Gateway tải cấu hình do website điều khiển
-        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}"""));
+        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}""", gt));
         Assert.True(cfg.GetProperty("mqtt").GetProperty("password").GetString()!.Length >= 24); // mật khẩu MQTT tự sinh, chỉ trong bản HTTPS cho gateway
         Assert.DoesNotContain("mqttPassword", cfg.GetRawText());
         // QĐ 25/11 đồng bộ thời gian: gateway nhận giờ máy chủ + múi giờ dự án (để tự hiệu chỉnh và đo đúng mốc)
         Assert.True(Math.Abs(cfg.GetProperty("serverEpoch").GetInt64() - DateTimeOffset.UtcNow.ToUnixTimeSeconds()) < 5);
         Assert.Equal(7 * 3600, cfg.GetProperty("tzOffsetSeconds").GetInt32());
-        Assert.DoesNotContain("password", await (await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/config")).Content.ReadAsStringAsync()); // bản xem trên website không kèm
+        Assert.DoesNotContain("password", await (await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/config")).Content.ReadAsStringAsync()); // bản xem trên website không kèm mật khẩu MQTT
         Assert.Equal(("VBOXT", "DA-01", 60), (cfg.GetProperty("gatewayId").GetString(), cfg.GetProperty("projectId").GetString(), cfg.GetProperty("pollSeconds").GetInt32()));
         var dev = cfg.GetProperty("devices")[0];
         Assert.Equal(("Z8-GW-1", 1, "COM2"), (dev.GetProperty("deviceId").GetString(), dev.GetProperty("slaveId").GetInt32(), dev.GetProperty("port").GetString()));
@@ -111,15 +137,15 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"KHONG-CO"}""")).StatusCode);
 
         // 3. Bản tin: kênh 1 GOOD (12 mA), kênh 2 TIMEOUT (không gửi số)
-        var r1 = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 1, 5000)));
+        var r1 = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 1, 5000), gt));
         Assert.Equal(("ACCEPTED", 1), (r1.GetProperty("status").GetString(), r1.GetProperty("readings").GetInt32()));
-        var dup = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 1, 5000, net: "4G"))); // cùng messageId qua đường khác
+        var dup = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 1, 5000, net: "4G"), gt)); // cùng messageId qua đường khác
         Assert.Equal("DUPLICATE", dup.GetProperty("status").GetString());
-        var r3 = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 3, 5000)));
+        var r3 = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 3, 5000), gt));
         Assert.Equal(2, r3.GetProperty("missing").GetProperty("from").GetInt64()); // T10: thiếu 2
-        Assert.Equal(HttpStatusCode.Forbidden, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 4, 5000, project: "DA-02"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 4, 5000, project: "DA-02"), gt)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("KHONG-CO", token, 5, 5000))).StatusCode); // mã gateway không có
-        Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 6, 5000).Replace("\"sequence\":6", "\"sequence\":-6"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 6, 5000).Replace("\"sequence\":6", "\"sequence\":-6"), gt)).StatusCode);
         var events = await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/events"));
         Assert.Contains(events.EnumerateArray(), e => e.GetProperty("code").GetString() == "MISSING_SEQUENCE");
         Assert.Contains(events.EnumerateArray(), e => e.GetProperty("code").GetString() == "CHANNEL_AUTO_MAPPED");
@@ -151,7 +177,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
             lat = 21.0285, lon = 105.8542, elevation = (double?)null,
             signals = new[] { new { code = "", channelId = ch1.GetProperty("channelId").GetGuid(), coefficients = new Dictionary<string, double>(), direction = ">", yellow = 400, orange = 500, red = 600 } },
         })));
-        await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 7, 5000)));
+        await Ok(await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 7, 5000), gt));
         await Task.Delay(EngineeringService.SettleDelay + TimeSpan.FromSeconds(3));
         using (var scope = _api.Services.CreateScope()) await scope.ServiceProvider.GetRequiredService<EngineeringService>().RunAutoAsync(default);
         lg = (await Ok(await a.GetAsync($"/api/v1/projects/{p}/setup"))).EnumerateArray().Single(x => x.GetProperty("dataloggerId").GetGuid() == dlId);
@@ -159,22 +185,22 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
 
         // 5. Heartbeat + sức khỏe: Tổng quan thấy Z-8AI đang đọc tốt qua gateway
         Assert.Equal(HttpStatusCode.OK, (await Post("/api/v1/gateway-ingestion/heartbeat",
-            $$"""{"messageType":"heartbeat","gatewayId":"VBOXT","bootId":"B1","timestamp":"{{DateTimeOffset.UtcNow:O}}","gatewayToken":"{{token}}","queueLength":0}""")).StatusCode);
+            $$"""{"messageType":"heartbeat","gatewayId":"VBOXT","bootId":"B1","timestamp":"{{DateTimeOffset.UtcNow:O}}","gatewayToken":"{{token}}","queueLength":0}""", gt)).StatusCode);
         var ov = await Ok(await a.GetAsync($"/api/v1/projects/{p}/overview"));
         Assert.Equal("OK", ov.GetProperty("devices").EnumerateArray().Single(d => d.GetProperty("serial").GetString() == "Z8-GW-1").GetProperty("status").GetString());
 
         // 6. Website điều khiển chu kỳ đo/gửi → phiên bản cấu hình tăng
         var v = (await Ok(await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}",
             new UpdateGatewayRequest(null, null, 30, 30, null, [new ProfileSetting("P2", false, 2)], null))))).GetProperty("configVersion").GetInt32();
-        var cfg2 = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}"""));
+        var cfg2 = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXT"}""", gt));
         Assert.Equal((v, 30), (cfg2.GetProperty("configVersion").GetInt32(), cfg2.GetProperty("pollSeconds").GetInt32()));
         Assert.False(cfg2.GetProperty("profiles")[1].GetProperty("enabled").GetBoolean());
 
         // 7. Xóa gateway → không nhận bản tin; khôi phục → nhận lại
         var t = await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/trash", new TrashRequest("GATEWAY", gwId))));
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 8, 5000))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 8, 5000), gt)).StatusCode);
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/trash/{t.GetProperty("trashId").GetGuid()}/restore")));
-        Assert.Equal(HttpStatusCode.Accepted, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 9, 5000))).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await Post("/api/v1/gateway-ingestion/telemetry", Msg("VBOXT", token, 9, 5000), gt)).StatusCode);
     }
 
     /// <summary>
@@ -207,7 +233,8 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Put, $"/api/v1/projects/{p}/gateways/{gwId}",
             new UpdateGatewayRequest(null, null, 60, null, null, null, null)))).StatusCode);
 
-        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXACE"}"""));
+        var gt = await GatewayToken(a, p, gwId);
+        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"VBOXACE"}""", gt));
         Assert.Equal((300, 90_000, 2_500), (cfg.GetProperty("pollSeconds").GetInt32(), cfg.GetProperty("aceMeasureTimeoutMs").GetInt32(), cfg.GetProperty("aceGapMs").GetInt32()));
         var devs = cfg.GetProperty("devices").EnumerateArray().ToDictionary(d => d.GetProperty("deviceId").GetString()!);
         Assert.Equal(("ACE_ADL200A", "COM2", 1, 1, "MEA", 38400), (devs["ADL-A1"].GetProperty("deviceType").GetString(), devs["ADL-A1"].GetProperty("port").GetString(),
@@ -223,7 +250,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
             + "{\"deviceId\":\"ADL-A1\",\"deviceType\":\"ACE_ADL200A\",\"port\":\"COM2\",\"slaveId\":1,\"communication\":{\"status\":\"GOOD\",\"errorCode\":null},\"measureMs\":28000,\"channels\":[],"
             + "\"lines\":[\"<<!01,01,MES:1,1,26/11/25,10:05:02,0000240000;\",\"<<!01,01,MES:1,5,26/11/25,10:05:02,0000003000;\",\"<<!01,01,MES:2,1,26/11/25,10:05:03,0000000000;\",\"<<!01,01,MES:3,2,26/11/25,10:05:04,0000012345;\"]},"
             + "{\"deviceId\":\"ADL-A2\",\"deviceType\":\"ACE_ADL200A\",\"port\":\"COM3\",\"slaveId\":1,\"communication\":{\"status\":\"ERROR\",\"errorCode\":\"TIMEOUT\"},\"measureMs\":90000,\"channels\":[],\"lines\":[]}]}";
-        var r = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", body));
+        var r = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", body, gt));
         Assert.Equal(("ACCEPTED", 2), (r.GetProperty("status").GetString(), r.GetProperty("readings").GetInt32())); // Hz + °C của kênh 1; kênh 2 và ADL-A2 không có số
 
         // số đọc thô của kênh 1 ADL-A1 (cùng cách kiểm như Z-8AI: trang Thiết lập, số mới nhất theo kênh)
@@ -283,7 +310,8 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, url,
             new AddDataloggerRequest("ACE_ADL200A_R01", "M3-ADL9", "Cụm M3", null, new ConnectionInput("WECON", gwId, "COM3", 2, 38400, "NONE", 1))))).StatusCode); // M300 chỉ COM1/COM2
 
-        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"M300A"}"""));
+        var gt = await GatewayToken(a, p, gwId);
+        var cfg = await Ok(await Post("/api/v1/gateway-ingestion/config", """{"gatewayId":"M300A"}""", gt));
         Assert.Equal(("USR-M300", 300), (cfg.GetProperty("gatewayModel").GetString(), cfg.GetProperty("pollSeconds").GetInt32()));
         Assert.Equal(pw, cfg.GetProperty("mqtt").GetProperty("password").GetString());
         Assert.EndsWith("/ST05/M300A/telemetry", cfg.GetProperty("mqtt").GetProperty("telemetryTopic").GetString());
@@ -301,7 +329,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
             + "\"lines\":[\"<<!01,01,MES:1,1,26/11/26,10:00:02,0000240000;\",\"<<!01,01,MES:1,5,26/11/26,10:00:02,0000003000;\"]},"
             + "{\"deviceId\":\"M3-Z8\",\"deviceType\":\"SENECA_Z8AI\",\"slaveId\":1,\"communication\":{\"status\":\"GOOD\",\"errorCode\":null},\"status\":0,\"errors\":0,"
             + "\"channels\":[{\"channel\":1,\"register\":40003,\"raw\":5000,\"quality\":\"GOOD\",\"scale\":{\"ess\":4000,\"ees\":20000,\"nss\":0,\"nes\":10000,\"flags\":129}}]}]}";
-        var r = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", body));
+        var r = await Ok(await Post("/api/v1/gateway-ingestion/telemetry", body, gt));
         Assert.Equal(("ACCEPTED", 3), (r.GetProperty("status").GetString(), r.GetProperty("readings").GetInt32())); // Hz + °C (ADL) + mA (Z-8AI)
         var events = await Ok(await a.GetAsync($"/api/v1/projects/{p}/gateways/{gwId}/events"));
         Assert.Contains(events.EnumerateArray(), e => e.GetProperty("code").GetString() == "CHANNEL_AUTO_MAPPED");
@@ -315,6 +343,7 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var tab = flow.EnumerateArray().Single(n => n.GetProperty("type").GetString() == "tab");
         Assert.Equal("M300A", tab.GetProperty("env")[0].GetProperty("value").GetString());
         Assert.StartsWith("https://", tab.GetProperty("env")[1].GetProperty("value").GetString());
+        Assert.Equal(gt, tab.GetProperty("env")[2].GetProperty("value").GetString()); // RS-04: chương trình tải về có sẵn token gateway
         Assert.Contains("createEngine", flow.EnumerateArray().Single(n => n.GetProperty("type").GetString() == "function").GetProperty("initialize").GetString());
         var wecon = await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/gateways", new CreateGatewayRequest("VBOXF", "x", "ST05"))));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync($"/api/v1/projects/{p}/gateways/{wecon.GetProperty("gatewayId").GetGuid()}/node-red-flow")).StatusCode);
@@ -364,7 +393,9 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
                     var b = Encoding.ASCII.GetBytes(r); var half = b.Length / 2;
                     var up = topic[..^"/down".Length] + "/up";
                     await Task.Delay(60); await _h!(up, b[..half]);
-                    await Task.Delay(40); await _h!(up, b[half..]);
+                    // RS-27: mẩu thứ hai cách 40 ms ĐỒNG BỘ trong cùng tác vụ – «await Task.Delay(40)» trên máy CI quá tải có lúc trễ > 1 s (= khoảng im lặng
+                    // kết thúc phản hồi ADL) → phiên trao đổi chỉ nhận nửa dòng «<<!01,01,A», ACK chỉnh giờ bị coi là thiếu (CI PR #103, 22/12/2026)
+                    Thread.Sleep(40); await _h!(up, b[half..]);
                 });
             return Task.CompletedTask;
         }

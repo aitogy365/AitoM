@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { buocKetNoi, phieuChu, phieuHtml, quaThietBi, tomTatKenh, type NhomPhieu } from './ketnoi'
 import { khoaKenh } from './kenh'
+import { coSo } from './coso'
+
+const fs = await import(/* @vite-ignore */ 'node:' + 'fs') as { readFileSync: (u: URL, e: string) => string } // như duongdan-app.test.ts
 
 describe('5.1 – thanh 4 bước', () => {
   const base = { chon: true, gatewayOk: true, loggerOk: true, dataOk: true, chuaGan: 1, daGan: 0 }
@@ -35,6 +38,14 @@ describe('5.1 – Chép cả phiếu / In phiếu không kèm mật khẩu', () 
     expect(h).toContain('Phiếu &lt;M100&gt;')
     expect(h).toContain('a&lt;b')
     expect(h).not.toContain('bi-mat-123')
+  })
+  // RS-21: iframe srcdoc kế thừa CSP của trang (style-src 'self', không 'unsafe-inline') → khối <style> nội tuyến bị chặn, phiếu in mất định dạng.
+  it('RS-21: định dạng phiếu lấy từ tệp tĩnh cùng tên miền, không dùng <style> / style="" nội tuyến', () => {
+    const h = phieuHtml('Phiếu', groups, 'chân')
+    expect(h).not.toMatch(/<style|style=/i)
+    expect(h).toContain(`<link rel="stylesheet" href="${coSo('phieu-in.css')}">`)
+    const css = fs.readFileSync(new URL('../public/phieu-in.css', import.meta.url), 'utf8')
+    for (const sel of ['body', 'h1', 'h2', 'table', 'th', 'code', '.h', '.f']) expect(css).toContain(sel + '{')
   })
 })
 

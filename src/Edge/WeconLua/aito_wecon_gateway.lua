@@ -34,23 +34,28 @@ local json = require("json")
 local https = require("https")
 local hasLtn12, ltn12 = pcall(require, "ltn12")
 
+-- ===================================================================== BOOT (điền tại hiện trường)
+local BOOT = {
+  gatewayId = "VBOX001",                                                        -- mã gateway trên website (duy nhất)
+  gatewayToken = "",                                                            -- RS-04: token gateway (website › Kết nối › gateway › Cấu hình: ingestToken)
+  configUrl = "https://monitoring.aitogy.vn/api/v1/gateway-ingestion/config",
+}
+
+--- RS-04: máy chủ chỉ nhận yêu cầu kèm token riêng của gateway – header Authorization; dạng đơn giản không đặt được header → tham số ?token=
+local function withToken(url)
+  return url .. (string.find(url, "?", 1, true) and "&" or "?") .. "token=" .. BOOT.gatewayToken
+end
 --- POST JSON qua HTTPS. Thử trên H-AG thật 26/11: https.request(url, body) gửi GET KHÔNG kèm thân (nhật ký máy chủ: "GET … LuaSocket 3.0-rc1")
 --- → dùng dạng bảng LuaSocket (method/source/sink + Content-Type) khi có ltn12; trả (thân phản hồi, mã HTTP).
 local function httpsPost(url, body)
   if hasLtn12 and ltn12 then
     local out = {}
     local _, code = https.request({ url = url, method = "POST", source = ltn12.source.string(body), sink = ltn12.sink.table(out),
-      headers = { ["Content-Type"] = "application/json", ["Content-Length"] = tostring(#body) } })
+      headers = { ["Content-Type"] = "application/json", ["Content-Length"] = tostring(#body), ["Authorization"] = "Bearer " .. BOOT.gatewayToken } })
     return table.concat(out), code
   end
-  return https.request(url, body)
+  return https.request(withToken(url), body)
 end
-
--- ===================================================================== BOOT (điền tại hiện trường)
-local BOOT = {
-  gatewayId = "VBOX001",                                                        -- mã gateway trên website (duy nhất)
-  configUrl = "https://monitoring.aitogy.vn/api/v1/gateway-ingestion/config",
-}
 
 -- ===================================================================== trạng thái (giữ qua các lượt gọi)
 local S = aito.state or {
@@ -379,7 +384,7 @@ end
 
 local function loadConfig()
   -- GET ?gatewayId= (máy chủ hỗ trợ sẵn) – https.request(url) dạng đơn giản trả (thân, mã HTTP); không phụ thuộc cách gửi thân POST (C6)
-  local body, code = https.request(BOOT.configUrl .. "?gatewayId=" .. BOOT.gatewayId)
+  local body, code = https.request(withToken(BOOT.configUrl .. "?gatewayId=" .. BOOT.gatewayId))
   if code == 200 and type(body) == "string" then
     local ok, cfg = pcall(json.decode, body)
     if ok and type(cfg) == "table" and cfg.gatewayId == BOOT.gatewayId then

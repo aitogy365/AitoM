@@ -398,7 +398,9 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
                 if (lines.Count == 0) error = bytes == 0 && gatewayUnproven ? (g.LastSeenAt is null ? "WAITING_GATEWAY" : "GATEWAY_OFFLINE") : "TIMEOUT";
             }
             var payload = UsrM100.Envelope(projectCode, g.StationCode, g.Code, markUtc, poll, port, t.Logger, t.Serial, lines, ms, error, manual);
-            await IngestAsync(g.GatewayId, payload, ct);
+            // RS-12: lỗi ghi của MỘT logger không làm hỏng cả cổng (Task.WhenAll) – các logger sau vẫn được hỏi và ghi
+            try { await IngestAsync(g.GatewayId, payload, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { _log.LogError(ex, "USR-M100 {Gateway}: không ghi được số đo {Port}/{Logger} mốc {Mark:O}", g.Code, port, t.Logger, markUtc); }
         }
     }
 
@@ -408,12 +410,21 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
         await l.WaitAsync(ct);
         try
         {
-            await using var scope = _scopes.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
-            var g = await db.Gateways.SingleAsync(x => x.GatewayId == gatewayId, ct);
-            var r = await scope.ServiceProvider.GetRequiredService<GatewayService>().ProcessTelemetryAsync(g, JsonSerializer.SerializeToElement(payload), "MQTT", ct);
-            if (r.Kind is not (GatewayResultKind.Accepted or GatewayResultKind.Duplicate))
-                _log.LogWarning("USR-M100 {Gateway}: bản tin {Kind} {Errors}", g.Code, r.Kind, string.Join("; ", r.Errors));
+            // RS-12: kho tạm lỗi (Unavailable / ngoại lệ CSDL tạm thời) → thử lại có giãn cách; số đo đã đọc từ ADL không mất (C1).
+            // Gửi lại cùng messageId: lần trước đã ghi một phần thì máy chủ coi là trùng (chống trùng theo messageId/batchId).
+            var element = JsonSerializer.SerializeToElement(payload);
+            var ok = await IngestRetry.RunAsync(async c =>
+            {
+                await using var scope = _scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+                var g = await db.Gateways.SingleAsync(x => x.GatewayId == gatewayId, c);
+                var r = await scope.ServiceProvider.GetRequiredService<GatewayService>().ProcessTelemetryAsync(g, element, "MQTT", c);
+                if (r.Kind == GatewayResultKind.Unavailable) { _log.LogWarning("USR-M100 {Gateway}: kho tạm lỗi – thử ghi lại", g.Code); return false; }
+                if (r.Kind is not (GatewayResultKind.Accepted or GatewayResultKind.Duplicate))
+                    _log.LogWarning("USR-M100 {Gateway}: bản tin {Kind} {Errors}", g.Code, r.Kind, string.Join("; ", r.Errors));
+                return true;
+            }, (d, c) => Task.Delay(d, _clock, c), StoreFailures.IsUnavailable, ct);
+            if (!ok) _log.LogError("USR-M100 {Gateway}: kho tạm lỗi kéo dài – bỏ bản tin {MessageId} sau {Count} lần thử", gatewayId, payload["messageId"]?.GetValue<string>(), IngestRetry.Delays.Length + 1);
         }
         finally { l.Release(); }
     }

@@ -1,6 +1,8 @@
 // Lớp gọi API AitoGSM. Cookie phiên HttpOnly do trình duyệt tự gửi (same-origin);
 // mọi thao tác ghi gắn header chống CSRF X-Aito-Csrf: 1 (ICD-06 §6). Quyền thực thi ở server – giao diện chỉ hỗ trợ.
 
+import { docJson, loiTuPhanHoi } from './phanhoi'
+
 export type Role = 'AITOGY_ADMIN' | 'CUSTOMER_VIEWER'
 export type Lang = 'vi' | 'en'
 
@@ -146,11 +148,15 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()
-  const data = text ? JSON.parse(text) : undefined
-  if (!res.ok) {
-    throw new ApiError(res.status, data?.code ?? `HTTP_${res.status}`, data?.detail ?? res.statusText, data?.violations ?? [], data?.correlationId)
-  }
+  const data = docJson(text) // RS-18: trang lỗi HTML của Nginx (413/502/504) không làm ném SyntaxError
+  if (!res.ok) throw apiErrorOf(res, data)
+  if (text && data === undefined) throw new ApiError(res.status, 'BAD_RESPONSE', 'Phản hồi không phải JSON') // i18n-bo-qua: thông điệp kỹ thuật
   return data as T
+}
+
+function apiErrorOf(res: Response, data: unknown): ApiError {
+  const l = loiTuPhanHoi(res.status, res.statusText, data)
+  return new ApiError(l.status, l.code, l.detail, l.violations, l.correlationId)
 }
 
 // GIS – quản lý vị trí (AITOGY). Dữ liệu trả về theo API GIS-W1 (BanDo/GisEndpoints.cs).
@@ -359,7 +365,13 @@ export const api = {
   viewGatewayMqtt: (p: string, id: string) => call<{ mqttUser: string; mqttPassword: string | null; showSeconds: number }>('GET', `/api/v1/projects/${p}/gateways/${id}/mqtt-password`),
   updateGateway: (p: string, id: string, body: { name?: string | null; pollSeconds?: number | null; publishSeconds?: number | null; heartbeatSeconds?: number | null
     profiles?: { id: string; enabled: boolean; priority: number }[] | null; status?: string | null; aceMeasureTimeoutMs?: number | null; aceGapMs?: number | null }) => call<{ configVersion: number }>('PUT', `/api/v1/projects/${p}/gateways/${id}`, body),
-  gatewayConfigText: async (p: string, id: string) => (await fetch(`/api/v1/projects/${p}/gateways/${id}/config`, { credentials: 'same-origin' })).text(),
+  // RS-18: trước không kiểm res.ok → thân lỗi (401/403/404) bị coi là cấu hình → trang Kết nối đọc cfg.ports của lỗi → trắng toàn ứng dụng
+  gatewayConfigText: async (p: string, id: string) => {
+    const res = await fetch(`/api/v1/projects/${p}/gateways/${id}/config`, { credentials: 'same-origin' })
+    const text = await res.text()
+    if (!res.ok) throw apiErrorOf(res, docJson(text))
+    return text
+  },
   gatewayEvents: (p: string, id: string) => call<{ occurredAt: string; code: string; deviceSerial: string | null; detail: unknown }[]>('GET', `/api/v1/projects/${p}/gateways/${id}/events`),
   trash: (kind: TrashKind, id: string) => call<{ trashId: string; label: string; purgeAfter: string }>('POST', '/api/v1/trash', { kind, id }),
   trashList: (projectId?: string) => call<TrashEntry[]>('GET', `/api/v1/trash${projectId ? `?projectId=${projectId}` : ''}`),

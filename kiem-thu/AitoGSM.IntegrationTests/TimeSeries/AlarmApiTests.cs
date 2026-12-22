@@ -149,12 +149,20 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
             Assert.Equal(2, await db.AlarmNotifications.CountAsync(n => n.EpisodeId == ep)); // mở + lên cấp, không trùng
         }
 
+        // RS-01: Đỏ → Vàng (vẫn vượt) chỉ hạ cấp – hồ sơ giữ ACTIVE, vẫn là hồ sơ đó, vẫn trong danh sách đang hoạt động
+        var t35 = now.AddSeconds(-90); await Ingest(t35, 150); await Evaluate(t35);
+        var s35 = await State(a);
+        Assert.Equal(("ACTIVE", "YELLOW", (Guid?)ep), (s35.State, s35.Level, s35.EpisodeId));
+        var mid = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
+        Assert.Equal(("ACTIVE", "YELLOW"), (mid.GetProperty("alarm").GetProperty("status").GetString(), mid.GetProperty("alarm").GetProperty("level").GetString()));
+        Assert.Contains((await v.GetFromJsonAsync<List<AlarmDto>>($"/api/v1/projects/{fx.Seed.Project}/alarms?status=ACTIVE"))!, x => x.EpisodeId == ep);
+
         // Hồi phục bằng số đo hợp lệ → CLEARED
         var t4 = now.AddMinutes(-1); await Ingest(t4, 40); await Evaluate(t4);
         Assert.Equal(AlarmStates.Normal, (await State(a)).State);
         var detail = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
         Assert.Equal("CLEARED", detail.GetProperty("alarm").GetProperty("status").GetString());
-        Assert.Equal(3, detail.GetProperty("transitions").GetArrayLength());
+        Assert.Equal(4, detail.GetProperty("transitions").GetArrayLength()); // 0→1, 1→2, 2→1, 1→0
         Assert.Contains(detail.GetProperty("evaluations").EnumerateArray(), e => e.GetProperty("historicalOnly").GetBoolean());
 
         // Revision mới: bản cũ đóng hiệu lực (SUPERSEDED), lịch sử giữ nguyên (ALM-SRS-16); thu hồi cần lý do

@@ -27,6 +27,12 @@ public static class AlarmHandling
     public static bool AwaitingAck(int levelRank, int? ackedRank, bool closed) => !closed && levelRank > 0 && (ackedRank ?? 0) < levelRank;
 
     /// <summary>
+    /// RS-01: chuyển cấp nào làm hồ sơ «hết vượt» (CLEARED). Chỉ khi về 0 (Bình thường); hạ cấp mà vẫn vượt cấp thấp hơn (Đỏ → Cam)
+    /// chỉ đổi cấp hiện tại, hồ sơ giữ ACTIVE (vẫn theo dõi tiếp nhận, vẫn trong danh sách đang hoạt động).
+    /// </summary>
+    public static bool ClearsEpisode(int fromRank, int toRank) => toRank == 0 && fromRank > 0;
+
+    /// <summary>
     /// GD-v3 4.1: «Mỗi cảm biến một hồ sơ cảnh báo cho tới khi đóng» – hồ sơ đã hết vượt (CLEARED) nhưng CHƯA đóng mà số đo lại vượt
     /// → ghi vào chính hồ sơ đó (mở lại), không tạo hồ sơ mới.
     /// </summary>

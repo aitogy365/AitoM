@@ -291,7 +291,8 @@ public sealed class AlarmService(AitoDbContext db, ClickHouseClient ch, TimeProv
                 (episode.LevelSince, episode.AckDueAt) = AlarmHandling.OnRaise(reopened, prevRank, t.ToRank, episode.LevelSince, episode.AckDueAt, measuredAt, to?.AckMinutes);
                 if (episode.ClosedAt is not null) { episode.ClosedAt = null; episode.ClosedBy = null; }
             }
-            else { episode.Status = "CLEARED"; episode.ClearedAt = measuredAt; episode.ClearedReadingKey = key; st.OpenEpisodeId = null; }
+            else if (AlarmHandling.ClearsEpisode(t.FromRank, t.ToRank)) { episode.Status = "CLEARED"; episode.ClearedAt = measuredAt; episode.ClearedReadingKey = key; st.OpenEpisodeId = null; }
+            // RS-01: hạ cấp mà vẫn vượt (vd. Đỏ → Cam) → chỉ đổi cấp hiện tại (đã gán ở trên), hồ sơ giữ ACTIVE; hạn tiếp nhận giữ nguyên (không tự lùi)
             // Thông báo trong ứng dụng – chỉ khi mở hoặc LÊN cấp (hạ cấp/hồi phục chỉ ghi lịch sử), cùng giao dịch (ALM-ICD-33)
             if (t.ToRank > t.FromRank)
                 db.AlarmNotifications.Add(new AlarmNotification

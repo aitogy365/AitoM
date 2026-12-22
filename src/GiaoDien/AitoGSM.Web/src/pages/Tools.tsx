@@ -28,6 +28,7 @@ import { fold, mapCells, readTextFile, readXlsx, smartPaste, toNum, type ColSpec
 import { detect, isoDay, parseWith, resolveOrder, type DateMode, type DateOrder } from '../ngay'
 import { DatePick } from './DatePick'
 import { NetTests, testIndex, vClass } from './NetTests'
+import { trangThaiTongHop, trongSoTongHop } from './luntonghop'
 import { coSo } from '../coso'
 import { theoDoi } from '../doluong'
 
@@ -328,6 +329,11 @@ const SL = {
     pairs: 'Bảng cặp Asaoka', milestone: 'Mốc', date: 'Ngày', fn: 'Hàm số', na: 'Không áp dụng', points: 'Điểm đo', line: 'Hồi quy', days: 'ngày', ratio: 'S/S∞',
     note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t trên đoạn thẳng (U ≈ 60–90 %), ΔS∞ = 0,82/β (Tan & Chew 1996); Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – khớp hàm mũ trên thời điểm đo thật, khoảng tin cậy hồ sơ; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
     summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm', classic: 'Hồi quy cặp cổ điển (đối chiếu)', seg: 'Đoạn thẳng', segAuto: 'tự dò U 60–90 %', segManual: 'chọn tay', corr: 'hệ số hiệu chỉnh Tan & Chew', raw: 'chưa hiệu chỉnh', eqB1: 'β₁ tương đương', profile: 'hợp lý hồ sơ',
+    cbT: 'Giá trị tổng hợp có trọng số (1/σ²)', cbK: 'S∞ tổng hợp (trọng số 1/σ²)', cbCi: 'Khoảng tin cậy 95 %', cbW: 'Trọng số', cbIn: 'Phương pháp tham gia',
+    cbChi: 'Kiểm định χ² độ phù hợp giữa các phương pháp', cbDof: 'bậc tự do', cbOk: 'Phù hợp – các phương pháp thống nhất trong phạm vi sai số của chính chúng', cbBad: 'KHÔNG phù hợp',
+    cbOne: 'Chỉ một phương pháp áp dụng được – không kiểm định', cbNone: 'Không tính được giá trị tổng hợp có trọng số (không phương pháp nào áp dụng được hoặc thiếu sai số chuẩn của S∞).',
+    cbWarn: 'Cảnh báo: các phương pháp cho độ lún cuối cùng mâu thuẫn nhau vượt quá sai số thống kê của chính chúng – không nên dựa vào giá trị tổng hợp; đọc riêng từng phương pháp theo điều kiện áp dụng.',
+    cbBasis: 'S∞ = Σw·S∞ᵢ/Σw, w = 1/σᵢ², σ(S∞) = 1/√Σw – chỉ gồm các phương pháp áp dụng được; không phải trung bình cộng. Kết quả từng phương pháp vẫn ở bảng trên.',
   },
   en: {
     kU: 'Current ratio ΔS/ΔS∞ (hyperbolic, model)', kLast: 'Last reading', ch1: 'Chart 1 – Settlement versus time', ch2: 'Chart 2 – Hyperbolic: t/ΔS versus t', ch3: 'Chart 3 – Asaoka: S(k) versus S(k−1)',
@@ -335,6 +341,11 @@ const SL = {
     pairs: 'Asaoka pairs', milestone: 'Milestone', date: 'Date', fn: 'Function', na: 'Not applicable', points: 'Readings', line: 'Regression', days: 'days', ratio: 'S/S∞',
     note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t on the straight segment (U ≈ 60–90 %), ΔS∞ = 0.82/β (Tan & Chew 1996); Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – exponential fitted on the real reading times, profile confidence interval; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
     summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year', classic: 'Classic pair regression (comparison)', seg: 'Straight segment', segAuto: 'auto U 60–90 %', segManual: 'manual', corr: 'Tan & Chew correction factor', raw: 'uncorrected', eqB1: 'Equivalent β₁', profile: 'profile likelihood',
+    cbT: 'Weighted combined value (1/σ²)', cbK: 'Combined S∞ (1/σ² weights)', cbCi: '95 % confidence interval', cbW: 'Weight', cbIn: 'Methods included',
+    cbChi: 'χ² consistency test between methods', cbDof: 'degrees of freedom', cbOk: 'Consistent – the methods agree within their own errors', cbBad: 'NOT consistent',
+    cbOne: 'Only one applicable method – no test', cbNone: 'The weighted combined value cannot be computed (no applicable method or a missing standard error of S∞).',
+    cbWarn: 'Warning: the methods give final settlements that disagree by more than their own statistical errors – do not rely on the combined value; read each method under its conditions of use.',
+    cbBasis: 'S∞ = Σw·S∞ᵢ/Σw, w = 1/σᵢ², σ(S∞) = 1/√Σw – applicable methods only; not an arithmetic mean. The result of each method remains in the table above.',
   },
 }
 const pc = (v: number | null | undefined) => v == null ? '—' : `${n3(v * 100, 1)} %`
@@ -347,14 +358,16 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
   const dd = (d: string | null, m: any) => d ? dmy(d) : m?.ok && m?.degreeNow != null && m.degreeNow >= 0.9 ? t.reached : m?.ok ? t.over100 : '—'
   const series: ASeries[] = [{ label: t.measured, unit: 'mm', gaps: [], points: pts(rows.map(x => ({ date: String(x[0]), v: Number(x[1]) }))) },
     ...ok.map(m => ({ label: m.method, unit: 'mm', gaps: [], dashed: true, points: pts((m.curve as any[]).map(c => ({ date: c.date, v: c.s }))) }))]
+  const cb = r.combined; const cbs = trangThaiTongHop(cb); const cbw = trongSoTongHop(cb)
   const useries: ASeries[] = ok.filter(m => m.ultimate != null).map(m => {
     const su = m.ultimate as number; const a = m.code === 'ASAOKA'
     return { label: a ? `${m.method} (${s.ratio})` : m.method, unit: '%', gaps: [], dashed: a,
       points: pts((m.curve as any[]).map(c => ({ date: c.date, v: a ? c.s / su * 100 : (c.s - r.s0) / (su - r.s0) * 100 }))) }
   })
   return <>
-    {/* E1 (R04): không hiện "độ lún cuối trung bình" – xem từng phương pháp ở bảng bên dưới */}
-    <Kpis items={[[t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
+    {/* E1 (R04, 16/12/2026: không hiện giá trị tổng hợp) ĐÃ ĐƯỢC THAY 22/12/2026 theo quyết định chủ dự án (TL-23): hiện S∞ tổng hợp có trọng số 1/σ²
+        kèm σ, khoảng 95 %, trọng số, kiểm định χ² (không phù hợp ⇒ cảnh báo); từng phương pháp vẫn hiện riêng */}
+    <Kpis items={[[s.cbK, cbs === 'none' ? '—' : `${n3(cb.ultimate, 1)} ± ${n3(cb.sigma, 1)} mm`, cbs === 'warn' ? 'warn' : cbs === 'none' ? '' : 'ok'], [t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
       [s.kU, pc(hyp?.degreeNow), ''], ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [s.kLast, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
     <p className="muted small">{s.basis}</p>
     <h4>{s.ch1}</h4>
@@ -394,6 +407,21 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
         <td className="num">{m.ultimate == null ? '—' : n3(m.ultimate, 1)}</td><td className="num">{pc(m.degreeNow)}</td>
         <td className="num">{m.cvM2PerYear == null ? '—' : n3(m.cvM2PerYear, 3)}</td><td className="mono">{m.ok ? dd(m.t90, m) : '—'}</td>
         <td className="num">{m.r2 == null ? '—' : n3(m.r2, 3)}</td><td className="num">{m.rmseMm == null ? '—' : n3(m.rmseMm, 2)}</td></tr>)}</tbody></table></div></section>
+
+    <section className="tl-combined"><h4>{s.cbT}</h4>
+      {cbs === 'none' ? <p className="muted small">{s.cbNone}</p> : <>
+        <table className="grid small"><tbody>
+          <tr><th>{s.cbK}</th><td className="mono"><b>{n3(cb.ultimate, 1)} ± {n3(cb.sigma, 1)} mm</b></td></tr>
+          <tr><th>{s.cbCi}</th><td className="mono">[{n3(cb.lo, 1)}; {n3(cb.hi, 1)}] mm</td></tr>
+          <tr><th>{s.cbChi}</th><td>{cbs === 'single' ? s.cbOne : <span className="mono">χ² = {n3(cb.chi2, 2)} {cbs === 'ok' ? '≤' : '>'} χ²₀,₉₅ = {n3(cb.chi2Crit, 2)} ({cb.dof} {s.cbDof}) – </span>}
+            {cbs === 'ok' && <><Icon name="CircleCheck" size={14} />{s.cbOk}</>}{cbs === 'warn' && <b><Icon name="TriangleAlert" size={14} />{s.cbBad}</b>}</td></tr>
+        </tbody></table>
+        <table className="grid small"><thead><tr><th>{s.cbIn}</th><th className="num">{t.ult}</th><th className="num">σ (mm)</th><th className="num">{s.cbW} (%)</th></tr></thead>
+          <tbody>{cbw.map(m => <tr key={m.code}><td>{m.method}</td><td className="num">{n3(m.ultimate, 1)}</td><td className="num">{n3(m.sigma, 1)}</td><td className="num">{n3(m.pct, 1)}</td></tr>)}</tbody></table>
+        {cbs === 'warn' && <p className="tl-expert" role="alert"><Icon name="TriangleAlert" size={14} />{s.cbWarn}</p>}
+        <p className="muted small">{s.cbBasis}</p>
+      </>}
+    </section>
 
     <div className="fc-res">
       <section><h4>{s.ttu}</h4><table className="grid small"><thead><tr><th>U</th><th>Hyperbol</th><th>Asaoka ({s.ratio})</th><th>Terzaghi</th></tr></thead>

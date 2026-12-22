@@ -503,11 +503,16 @@
         "false easting",
         "500000",
         "mui 3 do",
-        "mui 6 do"
+        "mui 6 do",
+        "tt 973",
+        "973 2001",
+        "thong tu 973",
+        "kinh tuyen truc theo tinh",
+        "chon tinh"
       ],
       "answer": {
-        "vi": "Chọn \"Tùy chỉnh kinh tuyến trục…\": datum VN-2000 hoặc WGS 84, kinh tuyến trục L0 (độ), TM-3 (k0 = 0,9999) hoặc TM-6/UTM (k0 = 0,9996), False Easting (thường 500 000 m), False Northing (0). Hệ tự khai là \"chưa kiểm chứng\" – phải xác nhận đúng kinh tuyến trục của tỉnh/công trình theo hồ sơ trước khi chạy.",
-        "en": "Custom TM with L0, k0, FE, FN; user-declared CRS must be confirmed."
+        "vi": "Chọn \"Tùy chỉnh kinh tuyến trục…\": datum VN-2000 hoặc WGS 84, kinh tuyến trục L0 (độ), TM-3 (k0 = 0,9999) hoặc TM-6/UTM (k0 = 0,9996), False Easting (thường 500 000 m), False Northing (0). Ô «Tỉnh – kinh tuyến trục» liệt kê 61 tỉnh, thành phố theo Thông tư 973/2001/TT-TCĐC (Bảng 4, múi 3°, k0 = 0,9999): chọn tỉnh tự điền L0, k0, FE 500 000, FN 0, datum VN-2000 và tên hệ ở kết quả/báo cáo ghi rõ tỉnh; vẫn nhập tay được (sửa khác bảng thì bỏ gắn tỉnh). Tên tỉnh theo văn bản năm 2001 (trước sắp xếp tỉnh 2025). Bình sai lưới mặt bằng: chọn «VN-2000 (UTM – 3°)» rồi chọn tỉnh để ghi kinh tuyến trục vào báo cáo. Hệ tự khai là \"chưa kiểm chứng\" – phải xác nhận đúng kinh tuyến trục của tỉnh/công trình theo hồ sơ trước khi chạy.",
+        "en": "Custom TM with L0, k0, FE, FN; the “Province – central meridian” list (Circular 973/2001/TT-TCĐC, 61 provinces, 3° zone, k0 = 0.9999) fills them and names the province in results and reports; user-declared CRS must be confirmed."
       },
       "steps": [],
       "route": "tools/geoconvert",

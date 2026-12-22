@@ -4,9 +4,10 @@ using AitoGSM.Domain.GeoConvert;
 
 namespace AitoGSM.Infrastructure.GeoConvert;
 
-/// <summary>Hệ tọa độ do người dùng khai trên datum có sẵn (CRS-002: kinh tuyến trục tùy chỉnh) – luôn USER_DECLARED_UNVERIFIED.</summary>
+/// <summary>Hệ tọa độ do người dùng khai trên datum có sẵn (CRS-002: kinh tuyến trục tùy chỉnh) – luôn USER_DECLARED_UNVERIFIED.
+/// TL-24: Province – tỉnh chọn từ bảng kinh tuyến trục VN-2000 (Thông tư 973/2001/TT-TCĐC); máy chủ kiểm L0 và k0 khớp bảng, tên hệ ghi rõ tỉnh.</summary>
 public sealed record CustomCrsIn(string Base = "VN-2000", double CentralMeridian = 105, double ScaleFactor = 0.9999, double FalseEasting = 500000,
-    double FalseNorthing = 0, double LatitudeOrigin = 0, string? Name = null);
+    double FalseNorthing = 0, double LatitudeOrigin = 0, string? Name = null, string? Province = null);
 
 public sealed record PointIn(string Id, double X, double Y, double Xt, double Yt);
 

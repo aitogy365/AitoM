@@ -147,9 +147,10 @@ public sealed class UsrM100Tests
     public async Task TraoDoi_NakVaHetGio()
     {
         var (s, _) = Session(c => c.Contains("MEA") ? "<<!01,01,NAK:04;" : null, 1);
-        var nak = await s.ExchangeAsync("up", "down", AceAdl200a.Command(1), 5_000, 2_000, CancellationToken.None);
+        // TL-25: khoảng im lặng 20 s, thời gian chờ 30 s – NAK phải dừng NGAY nên Ms ≪ 20 000. Bản cũ (gap 2 s, kiểm Ms < 2 000) hỏng khi máy CI bận.
+        var nak = await s.ExchangeAsync("up", "down", AceAdl200a.Command(1), 30_000, 20_000, CancellationToken.None);
         Assert.Equal(["<<!01,01,NAK:04;"], nak.Lines);
-        Assert.True(nak.Ms < 2_000);
+        Assert.True(nak.Ms < 15_000, $"NAK không dừng ngay: {nak.Ms} ms");
         var silent = await s.ExchangeAsync("up", "down", AceAdl200a.Command(1, "GDD"), 400, 100, CancellationToken.None);
         Assert.Empty(silent.Lines);
         // RS-11: cận dưới = đã chờ đủ thời gian; cận trên chỉ để bắt «treo» – máy CI bận (nhiều test song song) từng đo 2 139 ms → nới 10 s

@@ -67,6 +67,20 @@ public sealed class DataExportApiTests(PostgresFixture fx) : IClassFixture<Postg
         Assert.Equal(HttpStatusCode.Accepted, (await c.PostAsync("/api/v1/ingestion/batches", new StringContent(body, Encoding.UTF8, "application/json"))).StatusCode);
     }
 
+    /// <summary>TL-25: gọi lại tới khi CSV chứa MỌI giá trị mong đợi (số đo vào kho không đồng thời) – tối đa 40 s. Giữ BOM (GetString thay vì ReadAsString).</summary>
+    private static async Task<string> WaitAllAsync(HttpClient c, string url, params string[] expected)
+    {
+        var csv = "";
+        for (var i = 0; i < 80; i++)
+        {
+            var x = await c.GetAsync(url);
+            csv = Encoding.UTF8.GetString(await x.Content.ReadAsByteArrayAsync());
+            if (x.IsSuccessStatusCode && expected.All(csv.Contains)) return csv;
+            await Task.Delay(500);
+        }
+        return csv;
+    }
+
     [ClickHouseFact]
     public async Task XuatExcel_MoiCamBienMotTrang_CSVDauCham_GhiNhatKy()
     {
@@ -74,15 +88,8 @@ public sealed class DataExportApiTests(PostgresFixture fx) : IClassFixture<Postg
         var t0 = DateTimeOffset.UtcNow.AddMinutes(-30);
         await Ingest(t0, 2521.43); await Ingest(t0.AddMinutes(10), 2522.5);
         var url = $"/api/v1/projects/{fx.Seed.Project}/data/export?ids={fx.Seed.Measurement}&from={Uri.EscapeDataString(t0.AddMinutes(-5).ToString("O"))}&to={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddMinutes(1).ToString("O"))}";
-        // chờ số đo vào kho
-        HttpResponseMessage? x = null;
-        for (var i = 0; i < 40; i++)
-        {
-            x = await a.GetAsync(url + "&format=csv");
-            if (x.IsSuccessStatusCode && (await x.Content.ReadAsStringAsync()).Contains("2521.43")) break;
-            await Task.Delay(500);
-        }
-        var csv = await x!.Content.ReadAsStringAsync();
+        // TL-25: chờ ĐỦ CẢ HAI số đo vào kho (bản cũ dừng khi thấy số đầu → Excel lúc 6 dòng, lúc 5 dòng – CI chập chờn)
+        var csv = await WaitAllAsync(a, url + "&format=csv", "2521.43", "2522.5");
         Assert.Contains("# AitoGSM", csv);
         Assert.Contains("Asia/Ho_Chi_Minh", csv);          // múi giờ ghi rõ ở đầu tệp
         Assert.Contains("2521.43", csv);                     // CSV luôn dấu chấm
@@ -114,14 +121,7 @@ public sealed class DataExportApiTests(PostgresFixture fx) : IClassFixture<Postg
         var values = Enumerable.Range(0, 7).Select(i => 3100.25 + i).ToList();
         for (var i = 0; i < values.Count; i++) await Ingest(t0.AddMinutes(i * 7), values[i]);
         var url = $"/api/v1/projects/{fx.Seed.Project}/data/export?ids={fx.Seed.Measurement}&from={Uri.EscapeDataString(t0.AddMinutes(-1).ToString("O"))}&to={Uri.EscapeDataString(t0.AddMinutes(60).ToString("O"))}";
-        string csv = "";
-        for (var i = 0; i < 40; i++)
-        {
-            var x = await a.GetAsync(url + "&format=csv");
-            csv = Encoding.UTF8.GetString(await x.Content.ReadAsByteArrayAsync()); // GetString giữ BOM (ReadAsString bỏ BOM)
-            if (x.IsSuccessStatusCode && csv.Contains("3106.25")) break;
-            await Task.Delay(500);
-        }
+        var csv = await WaitAllAsync(a, url + "&format=csv", [.. values.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture))]); // TL-25: chờ đủ 7 số
         var lines = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToList();
         var data = lines.Where(l => !l.StartsWith('#') && !l.StartsWith("﻿#") && !l.StartsWith("sensor,")).ToList();
         Assert.Equal(7, data.Count);

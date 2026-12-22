@@ -5,6 +5,7 @@ import { detectAngleUnit, fmtDms, fmtDmsSp, needsUnitPick, parseAngle, type AngM
 import { CLASSES, horizontalFromSlope, preClosures, samplePn } from './plannet'
 import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 import { NetTests, testIndex, vClass } from './NetTests'
+import { nhanTinh, sapXepTinh, type BangKinhTuyen } from '../kinhtuyen'
 
 /**
  * Bình sai lưới mặt bằng kiểu HHMaps (chủ dự án 28/11/2026: "TRIỂN KHAI TIẾP LƯỚI MẶT BẰNG … BẢNG NHẬP LIỆU THÔNG MINH, CÁC CƠ CHẾ CHỌN ĐƠN VỊ ĐO GÓC THÔNG MINH").
@@ -17,6 +18,7 @@ const PN = {
     project: 'Tên công trình', projectPh: 'LƯỚI KHỐNG CHẾ MẶT BẰNG', sample: 'Số liệu mẫu', cls: 'Cấp chính xác (TCVN 9398:2012 Bảng 2)', custom: 'Tùy chọn',
     c1: 'Cấp 1 – mβ 3″, cạnh 1/25 000', c2: 'Cấp 2 – mβ 5″, cạnh 1/10 000', c3: 'Cấp 3 – mβ 10″, cạnh 1/5 000', c4: 'Cấp 4 – mβ 30″, cạnh 1/2 000',
     method: 'Phương pháp', dep: 'Phụ thuộc', free: 'Tự do – định vị theo điểm gần đúng', acc: 'Độ chính xác đo', mb: 'SS góc mβ (″)', ma: 'SS cạnh a (mm)', mbppm: 'b (ppm)', maz: 'SS phương vị (″)', mr: 'SS hướng (″)', mrHint: 'Để trống = mβ/√2.',
+    prov: 'Tỉnh – kinh tuyến trục (ghi vào báo cáo)', provNone: '— không ghi —', provHint: 'Tên tỉnh theo văn bản năm 2001 (trước sắp xếp tỉnh 2025). Chỉ ghi vào kết quả và báo cáo – cải chính cạnh tính theo khoảng cách tới kinh tuyến trục (Y − 500 000).', kProv: 'Kinh tuyến trục',
     red: 'Cải chính cạnh', rNone: 'Không hiệu chỉnh', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Về mặt', sNone: 'Không hiệu chỉnh', sEll: 'Mặt ellipsoid', sH: 'Mặt có độ cao (m)', hMean: 'Độ cao TB khu đo (m)',
     geoidN: 'Dị thường độ cao N (m)', geoidHint: 'Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.',
@@ -70,6 +72,7 @@ const PN = {
     project: 'Project name', projectPh: 'HORIZONTAL CONTROL NETWORK', sample: 'Sample data', cls: 'Accuracy class (TCVN 9398:2012 Table 2)', custom: 'Custom',
     c1: 'Class 1 – mβ 3″, distance 1/25,000', c2: 'Class 2 – mβ 5″, distance 1/10,000', c3: 'Class 3 – mβ 10″, distance 1/5,000', c4: 'Class 4 – mβ 30″, distance 1/2,000',
     method: 'Method', dep: 'Dependent', free: 'Free – positioned on approximate points', acc: 'Measurement accuracy', mb: 'Angle mβ (″)', ma: 'Distance a (mm)', mbppm: 'b (ppm)', maz: 'Azimuth (″)', mr: 'Direction (″)', mrHint: 'Empty = mβ/√2.',
+    prov: 'Province – central meridian (shown in the report)', provNone: '— not stated —', provHint: 'Province names as in the 2001 circular (before the 2025 merger). Recorded in the result and report only – the reduction uses the distance to the central meridian (Y − 500,000).', kProv: 'Central meridian',
     red: 'Distance reduction', rNone: 'None', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Reduce to', sNone: 'None', sEll: 'Ellipsoid', sH: 'Surface at height (m)', hMean: 'Mean site height (m)',
     geoidN: 'Geoid undulation N (m)', geoidHint: 'Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height.',
@@ -159,6 +162,15 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const [mb, setMb] = useState('5'); const [da, setDa] = useState('3'); const [db, setDb] = useState('2'); const [mz, setMz] = useState('1'); const [mr, setMr] = useState('')
   const [proj, setProj] = useState<'none' | 'hn72' | 'utm3' | 'utm6'>('none'); const [surf, setSurf] = useState<'none' | 'ellipsoid' | 'height'>('none')
   const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0'); const [geoidN, setGeoidN] = useState('0'); const [dQuad, setDQuad] = useState(false)
+  // TL-24: tỉnh theo bảng kinh tuyến trục VN-2000 (Thông tư 973/2001/TT-TCĐC) – số liệu lấy từ máy chủ khi chọn UTM 3°
+  const [prov, setProv] = useState(''); const [bang, setBang] = useState<BangKinhTuyen | null>(null); const [resProv, setResProv] = useState('')
+  useEffect(() => {
+    if (proj !== 'utm3' || bang) return
+    let off = false
+    void fetch(`/api/v1/tools/vn2000-meridians?lang=${lang}`, { credentials: 'same-origin' }).then(r => r.ok ? r.json() as Promise<BangKinhTuyen> : null).then(b => { if (!off && b) setBang(b) }).catch(() => { /* bảng không tải được → vẫn bình sai bình thường */ })
+    return () => { off = true }
+  }, [proj, bang, lang])
+  const provRow = proj === 'utm3' ? bang?.rows.find(r => r.province === prov) : undefined
   const [azKind, setAzKind] = useState<'geo' | 'grid'>('geo')   // 11/12/2026: phương vị trắc địa → lưới cần góc hội tụ kinh tuyến
   const [secDec, setSecDec] = useState(2); const [mDec, setMDec] = useState(3)
   const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true); const [prevSig, setPrevSig] = useState('0')
@@ -327,6 +339,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope, refractionK: kVal,
     azimuths: parsed.okZ.map(d => ({ from: d.f, to: d.t, valueDeg: d.v, sigmaSec: d.s })),
     directions: parsed.okR.map(d => ({ station: d.st, target: d.t, valueDeg: d.v, sigmaSec: d.s, set: d.set })), sigmaDirSec: toNum(mr) > 0 ? toNum(mr) : 0,
+    province: provRow ? provRow.province : null,
   })
   const nObs = parsed.okA.length + parsed.okD.length + parsed.okZ.length + parsed.okR.length
   /** Tọa độ dạng VN-2000 (X 0,5–2,7 triệu, Y 50–950 nghìn): khoảng cách tới kinh tuyến trục (km) – xa thì cần cải chính cạnh. */
@@ -352,7 +365,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     if (nObs === 0) { setErr(L.noObs); setTab('ang'); return }
     if (mustPick.length > 0) { setErr(L.pickUnit(mustPick.join(', '))); return }
     setBusy(true); setErr(null)
-    try { setRes(await api.post(`/${id}`, body(accept))); setAll(false); setShowCheck(false) }
+    try { setRes(await api.post(`/${id}`, body(accept))); setResProv(provRow ? `${nhanTinh(provRow)} · ${bang?.source ?? ''}` : ''); setAll(false); setShowCheck(false) }
     catch (e) {
       setRes(null)
       const sc = (e as Error & { screen?: NetScreen }).screen
@@ -434,6 +447,8 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           <fieldset><legend>{L.angIn}</legend>{unitSel(angMode, setAngMode, angDet, L.forAng)}{unitSel(azMode, setAzMode, azDet, L.forAz)}{unitSel(dirMode, setDirMode, dirDet, L.forDir)}</fieldset>
           <fieldset><legend>{L.red}</legend>
             {radio('none', proj, setProj, L.rNone)}{radio('hn72', proj, setProj, L.rHn72)}{radio('utm3', proj, setProj, L.rUtm3)}{radio('utm6', proj, setProj, L.rUtm6)}
+            {proj === 'utm3' && bang && bang.rows.length > 0 && <label className="ln-inline" title={`${bang.source}. ${L.provHint}`}>{L.prov}<select value={prov} onChange={e => { setProv(e.target.value); setRes(null) }} aria-label={L.prov}>
+              <option value="">{L.provNone}</option>{sapXepTinh(bang.rows).map(r => <option key={r.no} value={r.province}>{nhanTinh(r)}</option>)}</select></label>}
             {proj === 'none' && farCm > 20 && <div className="ln-hints"><span>💡 {L.projHint(Math.round(farCm))} <button type="button" className="small" onClick={() => setProj('utm3')}>{L.rUtm3}</button></span></div>}</fieldset>
           {proj !== 'none' && <fieldset><legend>{L.azKind}</legend>{radio('geo', azKind, setAzKind, L.azGeo)}{radio('grid', azKind, setAzKind, L.azGrid)}</fieldset>}
           <fieldset><legend>{L.surf}</legend>
@@ -498,6 +513,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           title={f !== 'pdf' && !office ? tx.locked : undefined}>{f !== 'pdf' && !office ? '🔒 ' : '↓ '}{f === 'pdf' ? 'PDF' : f === 'docx' ? 'Word' : 'Excel'}</button>)}</div>
       <div className="tl-kpis">{([
         [L.kMo, `${res.mo.toFixed(4)}`, ''],
+        ...(resProv ? [[L.kProv, resProv, '']] : []),
         ...(res.weakPoint ? [[L.kWeakP, `${M(res.weakPoint.mp)} m · ${res.weakPoint.point}`, '']] : []),
         ...(res.weakSide ? [[L.kWeakS, `1/${Math.round(res.weakSide.relInv).toLocaleString()} · ${res.weakSide.from}–${res.weakSide.to}`, res.weakSide.relInv < 25000 ? 'warn' : '']] : []),
         ...(res.weakAz ? [[L.kWeakA, `${S(res.weakAz.maSec)}″ · ${res.weakAz.from}–${res.weakAz.to}`, '']] : []),

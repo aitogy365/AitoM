@@ -37,15 +37,14 @@ export function phieuChu(title: string, groups: readonly NhomPhieu[]): string {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** Tờ in riêng (In phiếu / Thông số cho kỹ thuật viên): tài liệu HTML độc lập, chỉ có phiếu – KHÔNG kèm mật khẩu. */
+/** RS-21: định dạng ở public/phieu-in.css (CSP style-src 'self' chặn <style> nội tuyến trong iframe srcdoc). */
 export function phieuHtml(title: string, groups: readonly NhomPhieu[], foot?: string, lang = 'vi'): string {
   const body = groups.map(g => {
     const rows = g.rows.filter(r => !r.secret)
     if (rows.length === 0) return ''
     return `<h2>${esc(g.title)}</h2><table>${rows.map(r => `<tr><th>${esc(r.label)}</th><td><code>${esc(r.value)}</code>${r.hint ? `<div class="h">${esc(r.hint)}</div>` : ''}</td></tr>`).join('')}</table>`
   }).join('')
-  const css = 'body{font:13px/1.45 system-ui,sans-serif;color:#0C1E33;margin:16mm}h1{font-size:18px;margin:0 0 10px}h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:16px 0 4px;color:#4A5B70}'
-    + 'table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:5px 8px;border-bottom:1px solid #DCE3EC}th{width:38%;font-weight:600}code{font:12.5px ui-monospace,Consolas,monospace}.h{color:#4A5B70;font-size:11.5px}.f{margin-top:14px;color:#4A5B70;font-size:11.5px}'
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body><h1>${esc(title)}</h1>${body}${foot ? `<p class="f">${esc(foot)}</p>` : ''}</body></html>`
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="/phieu-in.css"></head><body><h1>${esc(title)}</h1>${body}${foot ? `<p class="f">${esc(foot)}</p>` : ''}</body></html>`
 }
 
 /** Tóm tắt kênh của các datalogger đi qua một thiết bị truyền tin – cho «Tự kiểm tra» (Có số liệu / Gán cảm biến) và «Gán ngay». */

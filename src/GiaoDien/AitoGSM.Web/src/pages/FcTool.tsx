@@ -45,7 +45,7 @@ const FC = {
     spatial: 'Phân tích không gian', spRun: 'Phân tích lún theo mốc',
     rows: 'Lún theo mốc', rate: 'Tốc độ (mm/ngày)', at: 'Ngày', plane: 'Mặt phẳng lún', conclT: 'Kết quả dự báo – tóm tắt dễ hiểu', eqT: 'Phương trình mô hình (hệ số đã khớp):', tilt: 'Độ nghiêng', dir: 'Hướng lún nhiều hơn', eqUnits: 's: độ lún (mm); x, y: tọa độ mốc (m) – x hướng Đông, y hướng Bắc', compass: ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'], perM: 'mm mỗi mét', alongX: 'Theo trục x (Đông)', alongY: 'Theo trục y (Bắc)', diff: 'Lún lệch lớn nhất (độ dốc dây cung)',
     axes: 'Hệ trục tọa độ mốc', axN: 'X hướng Bắc, Y hướng Đông (VN-2000)', axE: 'x hướng Đông, y hướng Bắc (E, N)', eqUnitsN: 's: độ lún (mm); X, Y: tọa độ mốc (m) – X hướng Bắc, Y hướng Đông (VN-2000)',
-    alongXN: 'Theo trục X (Bắc)', alongYE: 'Theo trục Y (Đông)', planeEp: 'Kỳ tính mặt phẳng và lún lệch', planeAuto: 'Tự động – kỳ muộn nhất có đủ mốc đo', epUsed: 'Kỳ đo chung',
+    alongXN: 'Theo trục X (Bắc)', alongYE: 'Theo trục Y (Đông)', beta: 'Biến dạng góc β = Δs/L − ω', kBeta: 'Biến dạng góc lớn nhất β', planeEp: 'Kỳ tính mặt phẳng và lún lệch', planeAuto: 'Tự động – kỳ muộn nhất có đủ mốc đo', epUsed: 'Kỳ đo chung',
     a: 'Mốc A', b: 'Mốc B', l: 'L (m)', dd: 'Lún lệch (mm)', slope: 'Độ dốc', method: 'Phương pháp',
 
     fcMark: 'Dự báo cho mốc', pick: 'Chọn mốc', sample: 'Số liệu mẫu', clear: 'Xóa', export: 'Xuất báo cáo', locked: 'Để lại email (miễn phí) để xuất Word/Excel',
@@ -85,7 +85,7 @@ const FC = {
     spatial: 'Spatial analysis', spRun: 'Analyse settlement by mark',
     rows: 'Settlement by mark', rate: 'Rate (mm/day)', at: 'Date', plane: 'Settlement plane', conclT: 'Forecast result – plain summary', eqT: 'Model equation (fitted coefficients):', tilt: 'Tilt', dir: 'Direction of greater settlement', eqUnits: 's: settlement (mm); x, y: mark coordinates (m) – x East, y North', compass: ['North', 'North-East', 'East', 'South-East', 'South', 'South-West', 'West', 'North-West'], perM: 'mm per metre', alongX: 'Along x (East)', alongY: 'Along y (North)', diff: 'Largest differential settlement (chord slope)',
     axes: 'Mark coordinate axes', axN: 'X North, Y East (VN-2000)', axE: 'x East, y North (E, N)', eqUnitsN: 's: settlement (mm); X, Y: mark coordinates (m) – X North, Y East (VN-2000)',
-    alongXN: 'Along X (North)', alongYE: 'Along Y (East)', planeEp: 'Epoch for plane and differential settlement', planeAuto: 'Automatic – latest epoch with enough marks', epUsed: 'Common epoch',
+    alongXN: 'Along X (North)', alongYE: 'Along Y (East)', beta: 'Angular distortion β = Δs/L − ω', kBeta: 'Largest angular distortion β', planeEp: 'Epoch for plane and differential settlement', planeAuto: 'Automatic – latest epoch with enough marks', epUsed: 'Common epoch',
     a: 'Mark A', b: 'Mark B', l: 'L (m)', dd: 'Differential (mm)', slope: 'Slope', method: 'Method',
 
     fcMark: 'Forecast for mark', pick: 'Pick a mark', sample: 'Sample data', clear: 'Clear', export: 'Export report', locked: 'Leave an email (free) to export Word/Excel',
@@ -354,6 +354,8 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         <Kp k={t.kMax} v={spRes.summary.max ? `${n3(spRes.summary.max.value, 1)} mm` : '—'} sub={spRes.summary.max?.code} cls="warn" />
         <Kp k={t.kMean} v={spRes.summary.mean != null ? `${n3(spRes.summary.mean, 1)} mm` : '—'} />
         {spRes.plane && <Kp k={t.tilt} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)}`} sub={`${t.dir}: ${cmp(spRes.plane.directionDeg)} (${n3(spRes.plane.directionDeg, 0)}°)${spRes.planeEpoch ? ` · ${t.epUsed} ${dmy(spRes.planeEpoch)}` : ''}`} />}
+        {(() => { const b = spRes.differential.filter((d: Any) => d.angularDistortion != null).sort((p: Any, q: Any) => Math.abs(q.angularDistortion) - Math.abs(p.angularDistortion))[0]
+          return b && Math.abs(b.angularDistortion) > 1e-12 ? <Kp k={t.kBeta} v={`1/${n3(1 / Math.abs(b.angularDistortion), 0)}`} sub={`${b.a} – ${b.b}`} /> : null })()}
         {spRes.differential[0] && <Kp k={t.kDiffMax} v={`1/${n3(1 / Math.max(1e-12, Math.abs(spRes.differential[0].slope)), 0)}`} sub={`${spRes.differential[0].a} – ${spRes.differential[0].b}`} />}
       </div>
       <div className="fc-res">
@@ -361,9 +363,9 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
           <th>{t.at}</th><th className="num">{t.settle}</th><th className="num">{t.rate}</th></tr></thead>
           <tbody>{spRes.rows.map((r: Any) => <tr key={r.code}><td className="mono">{r.code}</td>{id === 'fc-structure' ? <><td className="num">{n3(r.x, 2)}</td><td className="num">{n3(r.y, 2)}</td></> : <td className="num">{n3(r.offset, 1)}</td>}
             <td className="mono">{r.at ? dmy(r.at) : '—'}</td><td className="num">{n3(r.value, 1)}</td><td className="num">{n3(r.ratePerDay, 3)}</td></tr>)}</tbody></table></div></section>
-        {spRes.differential.length > 0 && <section><h4>{t.diff}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.a}</th><th>{t.b}</th><th className="num">{t.l}</th><th className="num">{t.dd}</th><th className="num">{t.slope}</th></tr></thead>
+        {spRes.differential.length > 0 && <section><h4>{t.diff}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.a}</th><th>{t.b}</th><th className="num">{t.l}</th><th className="num">{t.dd}</th><th className="num">{t.slope}</th><th className="num">{t.beta}</th></tr></thead>
           <tbody>{spRes.differential.slice(0, 15).map((d: Any, i: number) => <tr key={i}><td className="mono">{d.a}</td><td className="mono">{d.b}</td><td className="num">{n3(d.l, 2)}</td><td className="num">{n3(d.delta, 1)}</td>
-            <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td></tr>)}</tbody></table></div></section>}
+            <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td><td className="num">{d.angularDistortion == null ? '—' : Math.abs(d.angularDistortion) < 1e-12 ? '0' : `1/${n3(1 / Math.abs(d.angularDistortion), 0)}`}</td></tr>)}</tbody></table></div></section>}
       </div>
       {spRes.plane && <table className="grid small fc-plane"><thead><tr><th colSpan={2}>{t.plane}</th></tr></thead><tbody>
         <tr><td colSpan={2}><b className="mono">s = {n3(spRes.plane.a, 3)} {spRes.plane.b < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.b), 4)}·{spRes.plane.xNorth ? 'X' : 'x'} {spRes.plane.c < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.c), 4)}·{spRes.plane.xNorth ? 'Y' : 'y'}</b>

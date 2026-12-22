@@ -85,6 +85,29 @@ public sealed class ModelsTests
         Assert.False(Spatial.CommonEpoch(Sr(("A", [(E1, 1), (E2, 2)]), ("B", [(E1, 1), (E2, 2)]), ("C", [(E1, 1), (E2, 2)])))!.Mixed);
     }
 
+    /// <summary>TL-22: biến dạng góc β = Δs/L − ω, ω – nghiêng cứng của mặt phẳng lún dọc cặp mốc. Lún nghiêng phẳng thuần → β = 0 mọi cặp;
+    /// mốc lún cục bộ thêm → β khác 0 ở các cặp chứa mốc đó; không có mặt phẳng → β = null.</summary>
+    [Fact]
+    public void TL22_BienDangGoc_TruNghiengCung()
+    {
+        var xy = new[] { (0.0, 0.0), (30, 0), (0, 40), (30, 40), (15, 20) };
+        var rigid = xy.Select((p, i) => new PointValue($"M{i}", p.Item1, p.Item2, 10 + 2 * p.Item1 - p.Item2)).ToList();
+        var pr = Spatial.Plane(rigid);
+        var d = Spatial.Differential(rigid, plane: pr);
+        Assert.All(d, x => { Assert.NotEqual(0, x.Slope); Assert.Equal(0, x.AngularDistortion!.Value, 12); });
+        var bump = rigid.Select(p => p.Point == "M4" ? p with { Value = p.Value + 6 } : p).ToList();
+        var pb = Spatial.Plane(bump);
+        var db = Spatial.Differential(bump, plane: pb);
+        foreach (var x in db)
+        {
+            var pa = bump.Single(p => p.Point == x.A); var pc = bump.Single(p => p.Point == x.B);
+            var omega = (pb.B * (pa.X - pc.X) + pb.C * (pa.Y - pc.Y)) / 1000 / x.L;
+            Assert.Equal(x.Slope - omega, x.AngularDistortion!.Value, 12);
+        }
+        Assert.True(db.Where(x => x.A == "M4" || x.B == "M4").All(x => Math.Abs(x.AngularDistortion!.Value) > 1e-6));
+        Assert.Null(Spatial.Differential(bump)[0].AngularDistortion);
+    }
+
     [Fact]
     public void MatPhang_ThangHang_LunDeu()
     {

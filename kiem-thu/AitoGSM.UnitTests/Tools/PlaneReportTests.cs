@@ -46,4 +46,19 @@ public sealed class PlaneReportTests
         Assert.Contains("11/03/2026", text);
         Assert.Contains("M5", text);
     }
+
+    /// <summary>TL-22: bảng lún lệch có cột biến dạng góc β = Δs/L − ω bên cạnh độ dốc dây cung.</summary>
+    [Fact]
+    public void TL22_BangLunLech_CoBienDangGoc()
+    {
+        var result = new
+        {
+            rows = Array.Empty<object>(), history = Array.Empty<object>(),
+            differential = new[] { new { a = "M1", b = "M2", l = 20.0, delta = 12.0, slope = 0.0006, rigidTilt = 0.0002, angularDistortion = 0.0004 } },
+        };
+        var doc = ToolReportBuilder.FcSpatial(result, "Công trình thử", DateTimeOffset.UtcNow, null);
+        var t = doc.Sections.SelectMany(s => s.Blocks).OfType<TableBlock>().Single(b => b.Columns.Contains("M1") || b.Rows.Any(r => Equals(r[0], "M1")));
+        Assert.Contains(t.Columns, c => c.Contains("β"));
+        Assert.Contains(t.Rows[0], v => v is string s && s.StartsWith("1/2") && s.EndsWith("500"));   // β = 0,0004 ≈ 1/2 500
+    }
 }

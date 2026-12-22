@@ -134,14 +134,19 @@ public static partial class ToolReportBuilder
                 "Coefficient a is the plane's settlement at the coordinate origin (x = 0, y = 0) – only an equation constant; the direction uses the selected axes: x East, y North."), "note");
     }
 
+    private static string Ratio(double? v) => v is { } s ? (Math.Abs(s) < 1e-12 ? "0" : $"{(s < 0 ? "−" : "")}1/{N(1 / Math.Abs(s), 0)}") : "—";
+
     public static ReportDocument FcSpatial(object result, string name, DateTimeOffset now, string? promo)
     {
         var r = J(result);
         var rows = new TableBlock(L("Lún theo mốc", "Settlement by mark"), [L("Mốc", "Mark"), "x", "y", L("Cách mép (m)", "Offset (m)"), L("Ngày", "Date"), L("Lún (mm)", "Settlement (mm)"), L("Tốc độ (mm/ngày)", "Rate (mm/day)")],
             [.. Arr(r, "rows").Select(x => new object?[] { Sx(x, "code"), Dn(x, "x"), Dn(x, "y"), Dn(x, "offset"), x.TryGetProperty("at", out var a) && a.ValueKind == JsonValueKind.String ? Dt(a.GetDateTimeOffset()) : "—", Dn(x, "value"), Dn(x, "ratePerDay") })], [1, 2, 3, 5, 6]);
         var diff = new TableBlock(L("Lún lệch giữa các cặp mốc (độ dốc dây cung lớn nhất)", "Differential settlement between mark pairs (largest chord slopes)"),
-            [L("Mốc A", "Mark A"), L("Mốc B", "Mark B"), L("Khoảng cách (m)", "Distance (m)"), L("Lún lệch (mm)", "Differential (mm)"), L("Độ dốc", "Slope")],
-            [.. Arr(r, "differential").Take(30).Select(d => new object?[] { Sx(d, "a"), Sx(d, "b"), Dn(d, "l"), Dn(d, "delta"), Dn(d, "slope") is { } s ? $"1/{N(1 / Math.Max(1e-12, Math.Abs(s)), 0)}" : "—" })], [2, 3]);
+            [L("Mốc A", "Mark A"), L("Mốc B", "Mark B"), L("Khoảng cách (m)", "Distance (m)"), L("Lún lệch (mm)", "Differential (mm)"), L("Độ dốc dây cung Δs/L", "Chord slope Δs/L"),
+             L("Biến dạng góc β = Δs/L − ω", "Angular distortion β = Δs/L − ω")],
+            [.. Arr(r, "differential").Take(30).Select(d => new object?[] { Sx(d, "a"), Sx(d, "b"), Dn(d, "l"), Dn(d, "delta"), Ratio(Dn(d, "slope")), Ratio(Dn(d, "angularDistortion")) })], [2, 3],
+            L("ω – nghiêng cứng của mặt phẳng lún dọc cặp mốc; β – phần lún lệch còn lại sau khi trừ nghiêng cứng (TL-22).",
+              "ω – rigid tilt of the settlement plane along the pair; β – differential settlement remaining after removing the rigid tilt (TL-22)."));
         var blocks = new List<Block> { rows, diff };
         if (r.TryGetProperty("planeEpoch", out var pe) && pe.ValueKind == JsonValueKind.String)
         {

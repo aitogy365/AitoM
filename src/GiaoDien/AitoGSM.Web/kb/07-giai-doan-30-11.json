@@ -138,10 +138,13 @@
         "a b c la gi",
         "he truc vn-2000",
         "x bac y dong",
-        "ky chung mat phang"
+        "ky chung mat phang",
+        "bien dang goc",
+        "beta",
+        "angular distortion"
       ],
       "answer": {
-        "vi": "Mặt phẳng lún khớp bình phương nhỏ nhất qua các mốc: s = a + b·x + c·y (s mm; tọa độ m). Ô «Hệ trục tọa độ mốc» chọn X hướng Bắc, Y hướng Đông (VN-2000 – mặc định) hoặc x hướng Đông, y hướng Bắc; chọn sai hệ trục thì hướng lún bị lật. b, c: lún tăng bao nhiêu mm mỗi mét theo trục thứ nhất, thứ hai. Độ nghiêng = √(b² + c²) mm/m ± σ, viết dạng 1/N (ví dụ 0,452 mm/m ≈ 1/2 212) – so với giới hạn nghiêng cho phép. Hướng lún nhiều hơn tính từ Bắc theo chiều kim đồng hồ (55° = Đông Bắc), kèm ± σ hướng. Mặt phẳng và lún lệch tính ở MỘT kỳ đo chung (tự động: kỳ muộn nhất có đủ mốc đo; hoặc chọn ở ô «Kỳ tính mặt phẳng và lún lệch»), mốc không đo ở kỳ đó bị loại và được ghi trong nhận xét. σ: các mốc lệch khỏi mặt phẳng trung bình bao nhiêu; mốc lệch quá ≈ 2,5σ là lún cục bộ hoặc nghi số đo. Hệ số a chỉ là hằng số tại gốc tọa độ – không có ý nghĩa vật lý riêng. Lún trung bình = phần lún đều.",
+        "vi": "Mặt phẳng lún khớp bình phương nhỏ nhất qua các mốc: s = a + b·x + c·y (s mm; tọa độ m). Ô «Hệ trục tọa độ mốc» chọn X hướng Bắc, Y hướng Đông (VN-2000 – mặc định) hoặc x hướng Đông, y hướng Bắc; chọn sai hệ trục thì hướng lún bị lật. b, c: lún tăng bao nhiêu mm mỗi mét theo trục thứ nhất, thứ hai. Độ nghiêng = √(b² + c²) mm/m ± σ, viết dạng 1/N (ví dụ 0,452 mm/m ≈ 1/2 212) – so với giới hạn nghiêng cho phép. Hướng lún nhiều hơn tính từ Bắc theo chiều kim đồng hồ (55° = Đông Bắc), kèm ± σ hướng. Mặt phẳng và lún lệch tính ở MỘT kỳ đo chung (tự động: kỳ muộn nhất có đủ mốc đo; hoặc chọn ở ô «Kỳ tính mặt phẳng và lún lệch»), mốc không đo ở kỳ đó bị loại và được ghi trong nhận xét. Bảng lún lệch có thêm cột biến dạng góc β = Δs/L − ω (ω: nghiêng cứng của mặt phẳng lún dọc cặp mốc) – đem β so với giới hạn biến dạng góc của kết cấu, còn độ dốc dây cung Δs/L vẫn chứa nghiêng cứng. σ: các mốc lệch khỏi mặt phẳng trung bình bao nhiêu; mốc lệch quá ≈ 2,5σ là lún cục bộ hoặc nghi số đo. Hệ số a chỉ là hằng số tại gốc tọa độ – không có ý nghĩa vật lý riêng. Lún trung bình = phần lún đều.",
         "en": "Least-squares plane s = a + b·x + c·y: choose the axes (X North, Y East – VN-2000, default; or x East, y North); b, c are mm/m slopes along the first and second axis; tilt = √(b²+c²) ± σ as 1/N; direction of greater settlement from North clockwise ± σ; computed at one common epoch (automatic or chosen); σ = scatter about the plane; a is only a constant."
       },
       "steps": [

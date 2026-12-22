@@ -35682,6 +35682,35 @@
    ]
   },
   {
+   "id": "ui-bien-dang-goc-lon-nhat-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Biến dạng góc lớn nhất β",
+    "en": "Largest angular distortion β"
+   },
+   "keys": [
+    "Biến dạng góc lớn nhất β",
+    "Largest angular distortion β"
+   ],
+   "answer": {
+    "vi": "«Biến dạng góc lớn nhất β» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Largest angular distortion β\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Biến dạng góc lớn nhất β",
+     "say": {
+      "vi": "Đây là «Biến dạng góc lớn nhất β» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Largest angular distortion β\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-ky-tinh-mat-phang-va-lun-lech-tools",
    "kind": "ui",
    "route": "tools",
@@ -46696,6 +46725,10 @@
     {
      "vi": "s: độ lún (mm); X, Y: tọa độ mốc (m) – X hướng Bắc, Y hướng Đông (VN-2000)",
      "en": "s: settlement (mm); X, Y: mark coordinates (m) – X North, Y East (VN-2000)"
+    },
+    {
+     "vi": "Biến dạng góc β = Δs/L − ω",
+     "en": "Angular distortion β = Δs/L − ω"
     },
     {
      "vi": "Tự động – kỳ muộn nhất có đủ mốc đo",

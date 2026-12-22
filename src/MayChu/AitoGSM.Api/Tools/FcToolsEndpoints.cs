@@ -300,15 +300,15 @@ public static partial class ToolsEndpoints
         PlaneFit? plane = null;
         try { if (pv.Count >= 3) plane = Spatial.Plane(pv, r.XNorth); else notes.Add(L2("Cần ≥ 3 mốc có tọa độ x/y đo cùng một kỳ cho mặt phẳng nghiêng.", "≥ 3 marks with x/y measured at the same epoch are needed for the tilt plane.")); } catch (ForecastException e) { notes.Add(e.Message); }
         if (plane is not null) notes.AddRange(plane.Notes);
-        var diffs = Spatial.Differential(pv).OrderByDescending(d => Math.Abs(d.Slope)).Take(100).ToList();
+        var diffs = Spatial.Differential(pv, null, plane).OrderByDescending(d => Math.Abs(d.Slope)).Take(100).ToList();   // TL-22: + β = Δs/L − ω
         var vals = rows.Where(x => x.value is not null).ToList();
         return new
         {
             at, rows, notes, plane, differential = diffs, planeEpoch = ep?.At, planeExcluded = ep?.Missing, xNorth = r.XNorth,
             history = series.Select(kv => new { code = kv.Key, points = kv.Value.Select(p => new { t = p.T, v = p.S }) }),
             summary = new { count = vals.Count, max = vals.MaxBy(x => x.value), mean = vals.Count > 0 ? vals.Average(x => x.value) : null },
-            caution = L2("Độ dốc dây cung ≠ biến dạng góc kết cấu; lún trung bình không đại diện toàn công trình; không nội suy bề mặt khi thiếu điểm.",
-                "The chord slope is not a structural angular distortion; the mean does not represent the whole structure; no surface is interpolated with too few points."),
+            caution = L2("Độ dốc dây cung Δs/L còn chứa nghiêng cứng; biến dạng góc β = Δs/L − ω đã trừ nghiêng cứng ω của mặt phẳng lún (cần ≥ 3 mốc không thẳng hàng) – so β với giới hạn biến dạng góc của kết cấu; lún trung bình không đại diện toàn công trình; không nội suy bề mặt khi thiếu điểm.",
+                "The chord slope Δs/L still contains rigid tilt; the angular distortion β = Δs/L − ω removes the rigid tilt ω of the settlement plane (needs ≥ 3 non-collinear marks) – compare β with the structure's angular distortion limit; the mean does not represent the whole structure; no surface is interpolated with too few points."),
         };
     }
 

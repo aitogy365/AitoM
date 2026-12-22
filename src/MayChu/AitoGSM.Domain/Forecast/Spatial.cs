@@ -5,7 +5,10 @@ namespace AitoGSM.Domain.Forecast;
 /// <summary>Giá trị tại một điểm có tọa độ phẳng (m, cùng hệ tọa độ) – lún s (mm, + xuống) hoặc cao độ cột nước H (m).</summary>
 public sealed record PointValue(string Point, double X, double Y, double Value, double? Sigma = null);
 
-public sealed record DiffPair(string A, string B, double ValueA, double ValueB, double Delta, double AbsDelta, double L, double Slope);
+/// <summary>Lún lệch cặp mốc: Slope = (Δs/1000)/L (độ dốc dây cung); RigidTilt ω – nghiêng cứng của mặt phẳng lún dọc cặp = (b·Δx + c·Δy)/1000/L;
+/// AngularDistortion β = Slope − ω (biến dạng góc kiểu Burland – đã trừ nghiêng cứng; null khi không có mặt phẳng) – TL-22.</summary>
+public sealed record DiffPair(string A, string B, double ValueA, double ValueB, double Delta, double AbsDelta, double L, double Slope,
+    double? RigidTilt = null, double? AngularDistortion = null);
 
 /// <summary>Mặt phẳng lún s = A + B·x + C·y. XNorth: true – x là X Bắc, y là Y Đông (VN-2000); false – x Đông, y Bắc.
 /// SigmaTiltRatio / SigmaDirectionDeg – sai số trung phương độ nghiêng (tỉ số) và hướng (độ) lan truyền từ μ²·Qxx (null khi không có độ dư);
@@ -22,7 +25,7 @@ public sealed record ProfilePoint(string Point, double Offset, double Value);
 
 /// <summary>
 /// Hàm không gian dùng chung (ST02, ST03, EX04, EX05, SP04 – G0-TONG/02 §2.2):
-/// lún lệch Δs_ij = s_i − s_j, độ dốc dây cung (Δs/1000)/L (KHÔNG gọi là biến dạng góc kết cấu);
+/// lún lệch Δs_ij = s_i − s_j, độ dốc dây cung (Δs/1000)/L; biến dạng góc β = Δs/L − ω khi có mặt phẳng lún (ω – nghiêng cứng dọc cặp, TL-22);
 /// mặt phẳng lún s = a + b·x + c·y (x, y m; s mm), θ = atan(√(b²+c²)/1000), hướng dốc xuống;
 /// gradient thủy lực i = (H1 − H2)/L chỉ cho hai điểm người dùng khẳng định cùng miền thủy lực.
 /// </summary>
@@ -30,8 +33,8 @@ public static class Spatial
 {
     public static double Distance(PointValue a, PointValue b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
-    /// <summary>Lún lệch theo mọi cặp (hoặc các cặp chỉ định). L = 0 → bỏ cặp (trùng vị trí).</summary>
-    public static IReadOnlyList<DiffPair> Differential(IReadOnlyList<PointValue> pts, IEnumerable<(string A, string B)>? pairs = null)
+    /// <summary>Lún lệch theo mọi cặp (hoặc các cặp chỉ định). L = 0 → bỏ cặp (trùng vị trí). Có <paramref name="plane"/> → thêm ω và β = Slope − ω.</summary>
+    public static IReadOnlyList<DiffPair> Differential(IReadOnlyList<PointValue> pts, IEnumerable<(string A, string B)>? pairs = null, PlaneFit? plane = null)
     {
         var by = pts.ToDictionary(p => p.Point);
         var list = pairs?.ToList() ?? [.. from i in Enumerable.Range(0, pts.Count) from j in Enumerable.Range(i + 1, pts.Count - i - 1) select (pts[i].Point, pts[j].Point)];
@@ -42,7 +45,9 @@ public static class Spatial
             var l = Distance(pa, pb);
             if (!(l > 1e-9)) continue;
             var d = pa.Value - pb.Value;
-            r.Add(new DiffPair(a, b, pa.Value, pb.Value, d, Math.Abs(d), l, d / 1000.0 / l));
+            var slope = d / 1000.0 / l;
+            double? omega = plane is null ? null : (plane.B * (pa.X - pb.X) + plane.C * (pa.Y - pb.Y)) / 1000.0 / l;
+            r.Add(new DiffPair(a, b, pa.Value, pb.Value, d, Math.Abs(d), l, slope, omega, omega is { } w ? slope - w : null));
         }
         return r;
     }

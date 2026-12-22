@@ -120,3 +120,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh
       - name: Kiểm thử nhật ký hệ thống ClickHouse (QM-18)
         run: bash trien-khai/kiem-thu/kiem-thu-clickhouse-nhat-ky.sh
+      - name: Giới hạn RAM PostgreSQL (RS-13)
+        run: bash trien-khai/kiem-thu/kiem-thu-compose-tai-nguyen.sh

@@ -5,7 +5,7 @@
 # Mỗi tệp được ClickHouse ĐẾM LẠI số dòng ngay trong tệp vừa xuất; bảng kê manifest-<thời điểm>.tsv ghi (bảng, tháng, số dòng, SHA-256).
 # Chạy: /usr/local/sbin/aito-sao-luu-ch (timer 02:45 hằng ngày). Không cần dừng dịch vụ.
 set -euo pipefail
-D=/var/backups/aitomonitoring/ch
+D=${AITO_SAO_LUU_CH_DIR:-/var/backups/aitomonitoring/ch}   # biến chỉ dùng cho kiểm thử (RS-14)
 DB=aitomonitoring
 C=aitomonitoring-kiem-thu-clickhouse-1
 U=/var/lib/clickhouse/user_files/aito_sao_luu
@@ -16,9 +16,14 @@ docker exec "$C" sh -c "rm -rf $U && mkdir -p $U"
 T=$(date -u +%Y%m%dT%H%M%SZ)
 M="$D/manifest-$T.tsv"; : > "$M.tmp"
 n_xuat=0
-for t in $(q --query "SELECT name FROM system.tables WHERE database='$DB' AND engine LIKE '%MergeTree' ORDER BY name"); do
+# RS-14: đọc danh sách vào biến TRƯỚC khi lặp – `for t in $(q …)` / `done < <(q …)` bỏ qua lỗi của q (set -e không bắt) → ClickHouse lỗi vẫn «OK 0 phân vùng»
+BANG=$(q --query "SELECT name FROM system.tables WHERE database='$DB' AND engine LIKE '%MergeTree' ORDER BY name")
+[ -n "$BANG" ] || { echo "LỖI: không đọc được bảng nào của $DB – ClickHouse lỗi? Không ghi bảng kê." >&2; rm -f "$M.tmp"; exit 1; }
+for t in $BANG; do
   install -d -m 750 -o root -g aitodeploy "$D/$t"
   q --query "SHOW CREATE TABLE $DB.$t FORMAT TSVRaw" > "$D/$t/schema.sql"
+  PHAN_VUNG=$(q --query "SELECT partition, partition_id, sum(rows), toString(max(modification_time)) FROM system.parts WHERE active AND database='$DB' AND table='$t' GROUP BY partition, partition_id ORDER BY partition FORMAT TSV")
+  [ -n "$PHAN_VUNG" ] || continue   # bảng rỗng (chưa có phân vùng)
   while IFS=$'\t' read -r part pid prows mtime; do
     safe=$(printf '%s' "$part" | tr -c 'A-Za-z0-9_-' '_')
     f="$D/$t/$safe.native.gz"; stamp="$D/$t/$safe.dau"
@@ -34,9 +39,10 @@ for t in $(q --query "SELECT name FROM system.tables WHERE database='$DB' AND en
       mv "$f.tmp" "$f"; echo "$mtime|$prows|$rows" > "$stamp"; n_xuat=$((n_xuat+1))
     fi
     printf '%s\t%s\t%s\t%s\t%s\n' "$t" "$safe" "$rows" "$(sha256sum "$f" | cut -d' ' -f1)" "$part" >> "$M.tmp"
-  done < <(q --query "SELECT partition, partition_id, sum(rows), toString(max(modification_time)) FROM system.parts WHERE active AND database='$DB' AND table='$t' GROUP BY partition, partition_id ORDER BY partition FORMAT TSV")
+  done <<< "$PHAN_VUNG"
 done
 docker exec "$C" rm -rf "$U"
+[ -s "$M.tmp" ] || { echo "LỖI: bảng kê rỗng – không có phân vùng nào được sao lưu." >&2; rm -f "$M.tmp"; exit 1; }
 mv "$M.tmp" "$M"
 chgrp -R aitodeploy "$D"; chmod -R g+rX,o-rwx "$D"
 find "$D" -maxdepth 1 -name 'manifest-*.tsv' -mtime +30 -delete   # bảng kê giữ 30 ngày; tệp tháng giữ lâu dài (lưu trữ)

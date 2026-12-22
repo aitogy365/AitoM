@@ -122,3 +122,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-clickhouse-nhat-ky.sh
       - name: Giới hạn RAM PostgreSQL (RS-13)
         run: bash trien-khai/kiem-thu/kiem-thu-compose-tai-nguyen.sh
+      - name: Sao lưu ClickHouse báo lỗi đúng (RS-14)
+        run: bash trien-khai/kiem-thu/kiem-thu-sao-luu-ch.sh

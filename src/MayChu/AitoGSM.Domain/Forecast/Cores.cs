@@ -119,3 +119,108 @@ public static class HyperbolicCurve
         return new Fit(y0, ls.X[0], ls.X[1], pts.Count);
     }
 }
+
+/// <summary>
+/// TL-07 (rà soát 22/12/2026): phương pháp Hyperbol cho LÚN CỐ KẾT theo Tan &amp; Chew (1996) / Sridharan &amp; cs. – khác đường cong hyperbol tổng quát
+/// <see cref="HyperbolicCurve"/> (dùng cho mô hình dự báo HYPERBOLIC):
+/// • chỉ khớp ĐOẠN THẲNG của đồ thị t/ΔS – t, ứng với U ≈ 60–90 % theo lời giải Terzaghi (tự dò lặp: ΔS∞ → chọn điểm có ΔS/ΔS∞ ∈ [0,6; 0,9] → khớp lại;
+///   hoặc người dùng chọn tay); đoạn tự dò phải THẲNG thật: độ cong tương đối κ = 2c/(b + c) của t/ΔS = a + b·x + c·x² (x chuẩn hóa trên đoạn)
+///   phải có bằng chứng: κ − 2σκ ∈ [−<see cref="MaxCurvature"/>; <see cref="MaxCurvature"/>] – giai đoạn đầu cố kết (U &lt; 60 %) lõm, κ ≈ −0,2…−0,7;
+/// • độ dốc β của đoạn thẳng lớn hơn 1/ΔS∞ thật: ΔS∞ = R_f/β với R_f = <see cref="CorrectionFactor"/> (Tan &amp; Chew 1996: 0,818 cho cố kết một chiều;
+///   khớp lại trên lời giải Terzaghi U 60–90 % được 0,821);
+/// • đường dự báo: trong khoảng số liệu theo đường thẳng đã khớp; sau lần đo cuối theo hyperbol có tiệm cận ΔS∞ đã hiệu chỉnh, nối liên tục tại lần đo cuối.
+/// </summary>
+public static class HyperbolicSettlement
+{
+    /// <summary>Hệ số hiệu chỉnh độ dốc đoạn thẳng (Tan &amp; Chew 1996, ≈ 0,82): ΔS∞ = R_f/β.</summary>
+    public const double CorrectionFactor = 0.82;
+    /// <summary>Khoảng độ cố kết của đoạn thẳng (Tan &amp; Chew 1996).</summary>
+    public const double ULo = 0.6, UHi = 0.9;
+    public const int MinPoints = 4;
+    /// <summary>Độ cong tương đối lớn nhất của một "đoạn thẳng" (lời giải Terzaghi U 60–90 %: |κ| ≈ 0,02; U 30–45 %: κ ≈ −0,39).</summary>
+    public const double MaxCurvature = 0.15;
+
+    /// <param name="Raw">Đường thẳng t/ΔS = α + β·t khớp trên đoạn (chưa hiệu chỉnh).</param>
+    /// <param name="Curvature">κ của đoạn (null khi &lt; 5 điểm); CurvatureSigma = độ lệch chuẩn của κ.</param>
+    public sealed record Result(HyperbolicCurve.Fit Raw, double SegFrom, double SegTo, int N, bool Auto, double TLast, double? Curvature, double? CurvatureSigma)
+    {
+        /// <summary>ΔS∞ đã hiệu chỉnh = R_f/β.</summary>
+        public double DsInf => CorrectionFactor / Raw.B;
+        public double SInf => Raw.Y0 + DsInf;
+        /// <summary>Tiệm cận chưa hiệu chỉnh S₀ + 1/β (chỉ để đối chiếu).</summary>
+        public double RawSInf => Raw.YInf;
+        private double BetaF => Raw.B / CorrectionFactor;
+        private double DsLast => TLast / (Raw.A + Raw.B * TLast);
+        private double AlphaF => TLast / DsLast - BetaF * TLast;
+
+        /// <summary>Độ lún theo mô hình tại t (ngày kể từ bắt đầu cố kết); null khi đường thẳng không xác định ở t (ngoài miền, mẫu số ≤ 0).</summary>
+        public double? At(double t)
+        {
+            if (t <= 0) return Raw.Y0;
+            if (t <= TLast) { var d = Raw.A + Raw.B * t; return d > 0 ? Raw.Y0 + t / d : null; }
+            return Raw.Y0 + t / (AlphaF + BetaF * t);
+        }
+
+        /// <summary>Thời điểm (ngày) đạt độ cố kết u theo ΔS∞ đã hiệu chỉnh; 0 nếu đạt trước miền xác định; null nếu không đạt.</summary>
+        public double? TimeTo(double u)
+        {
+            if (!(u > 0 && u < 1)) return null;
+            var ds = u * DsInf;
+            if (ds <= DsLast)
+            {
+                var den = 1 - Raw.B * ds;
+                return den > 0 ? Math.Max(0, Raw.A * ds / den) : null;
+            }
+            var d2 = 1 - BetaF * ds;
+            return d2 > 0 ? Math.Max(TLast, AlphaF * ds / d2) : null;
+        }
+    }
+
+    /// <param name="points">(t, S) với t ngày kể từ bắt đầu cố kết.</param>
+    /// <param name="manual">Đoạn chọn tay [từ; đến] (ngày) – null = tự dò.</param>
+    public static Result Solve(IReadOnlyList<(double T, double Y)> points, double y0, double tLast, (double From, double To)? manual)
+    {
+        var p = points.Where(q => q.T > 0 && q.Y - y0 > 1e-9).OrderBy(q => q.T).ToList();
+        if (manual is { } m)
+        {
+            var seg = p.Where(q => q.T >= m.From - 1e-9 && q.T <= m.To + 1e-9).ToList();
+            if (seg.Count < MinPoints)
+                throw new ForecastException("MODEL_NOT_APPLICABLE", Lx.T($"Đoạn thẳng chọn tay chỉ có {seg.Count} lần đo có độ lún tăng (cần ≥ {MinPoints}).", $"The manually chosen straight segment has only {seg.Count} readings with increasing settlement (≥ {MinPoints} needed)."));
+            var (k1, kt1) = Curvature(seg, y0);
+            return new Result(HyperbolicCurve.Solve(seg, y0), seg[0].T, seg[^1].T, seg.Count, false, tLast, k1, kt1);
+        }
+        var raw = HyperbolicCurve.Solve(p, y0);
+        var cur = p;
+        for (var it = 0; it < 30; it++)
+        {
+            var ds = CorrectionFactor / raw.B;
+            var sel = p.Where(q => (q.Y - y0) / ds is >= ULo and <= UHi).ToList();
+            if (sel.Count < MinPoints)
+                throw new ForecastException("MODEL_NOT_APPLICABLE", Lx.T($"Chưa có đủ {MinPoints} lần đo trên đoạn thẳng của đồ thị t/ΔS – t (ứng với U ≈ 60–90 % theo Tan & Chew 1996) – số liệu có thể còn ở giai đoạn đầu cố kết; có thể chọn tay đoạn thẳng",
+                    $"Fewer than {MinPoints} readings lie on the straight segment of the t/ΔS – t plot (U ≈ 60–90 % after Tan & Chew 1996) – the data may still be in the early consolidation stage; the straight segment can be chosen manually"));
+            if (sel.Count == cur.Count && sel[0].T == cur[0].T && sel[^1].T == cur[^1].T) break;
+            cur = sel; raw = HyperbolicCurve.Solve(cur, y0);
+        }
+        var (k, kt) = Curvature(cur, y0);
+        // đoạn phải THẲNG có bằng chứng: cận dưới (κ − 2·σκ) không được cong lõm quá giới hạn (giai đoạn đầu cố kết lõm, κ < 0), và κ không cong lồi rõ rệt
+        if (k is { } kv && kt is { } sk && (kv - 2 * sk < -MaxCurvature || kv - 2 * sk > MaxCurvature))
+            throw new ForecastException("MODEL_NOT_APPLICABLE", Lx.T($"Đoạn tự dò trên đồ thị t/ΔS – t chưa chứng minh được là thẳng (độ cong tương đối κ = {kv:0.00} ± {2 * sk:0.00}, giới hạn ±{MaxCurvature:0.00}) – số liệu có thể còn ở giai đoạn đầu cố kết (U < 60 %); có thể chọn tay đoạn thẳng",
+                $"The auto-detected segment of the t/ΔS – t plot is not proven straight (relative curvature κ = {kv:0.00} ± {2 * sk:0.00}, limit ±{MaxCurvature:0.00}) – the data may still be in the early consolidation stage (U < 60 %); the straight segment can be chosen manually"));
+        return new Result(raw, cur[0].T, cur[^1].T, cur.Count, true, tLast, k, kt);
+    }
+
+    /// <summary>κ = 2c/(b + c) và độ lệch chuẩn của κ (≈ 2σc/|b + c|), từ t/ΔS = a + b·x + c·x², x = (t − t₁)/(t₂ − t₁); null khi &lt; 5 điểm.</summary>
+    public static (double? Kappa, double? Sigma) Curvature(IReadOnlyList<(double T, double Y)> seg, double y0)
+    {
+        if (seg.Count < 5) return (null, null);
+        double t1 = seg[0].T, t2 = seg[^1].T; if (!(t2 > t1)) return (null, null);
+        var a = new double[seg.Count, 3]; var l = new double[seg.Count];
+        for (var i = 0; i < seg.Count; i++) { var x = (seg[i].T - t1) / (t2 - t1); a[i, 0] = 1; a[i, 1] = x; a[i, 2] = x * x; l[i] = seg[i].T / (seg[i].Y - y0); }
+        LsqResult ls;
+        try { ls = LinAlg.LeastSquares(a, l); } catch (ToolException) { return (null, null); }
+        double b = ls.X[1], c = ls.X[2];
+        var s2 = ls.Omega / Math.Max(1, seg.Count - 3); var se = Math.Sqrt(Math.Max(0, s2 * ls.Qxx[2, 2]));
+        var den = b + c;
+        return Math.Abs(den) > 1e-300 ? (2 * c / den, 2 * se / Math.Abs(den)) : (null, null);
+    }
+}

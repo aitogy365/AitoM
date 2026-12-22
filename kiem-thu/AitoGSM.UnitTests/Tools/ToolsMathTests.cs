@@ -183,11 +183,19 @@ public sealed class ToolsMathTests
         // ΔS = t/(10 + 0,004·t) → S_cuối = 250 mm, t90 = 9·10/0,004 = 22 500 ngày
         var t0 = new DateOnly(2025, 3, 1);
         var rows = Enumerable.Range(0, 30).Select(i => new SettleRow(t0.AddDays(i * 15), 20 + (i == 0 ? 0 : i * 15 / (10 + 0.004 * i * 15)))).ToList();
-        var r = SettlementForecast.Forecast(rows, new SettleOptions());
+        // TL-07: số liệu chỉ tới ΔS/ΔS∞ ≈ 18 % – tự dò không có đoạn thẳng U 60–90 % ⇒ không áp dụng
+        var auto = SettlementForecast.Forecast(rows, new SettleOptions()).Methods.Single(m => m.Method == "Hyperbol");
+        Assert.False(auto.Ok);
+        // chọn tay cả chuỗi làm đoạn thẳng: β = 0,004 đúng; ΔS∞ = 0,82/β = 205 mm (hệ số Tan & Chew)
+        var r = SettlementForecast.Forecast(rows, new SettleOptions(HyperFrom: t0, HyperTo: t0.AddDays(435)));
         var hy = r.Methods.Single(m => m.Method == "Hyperbol");
-        Assert.Equal(270, hy.Ultimate!.Value, 6);
+        Assert.Equal(0.004, r.HyperBeta!.Value, 12);
+        Assert.Equal(270, r.HyperRawUltimate!.Value, 6);
+        Assert.Equal(20 + 0.82 / 0.004, hy.Ultimate!.Value, 6);
         Assert.Equal(1, hy.R2!.Value, 9);
-        Assert.Equal(t0.AddDays(22500), hy.T90);
+        // sau lần đo cuối: hyperbol tiệm cận đã hiệu chỉnh, nối liên tục tại t = 435 ngày
+        double tl = 435, dsl = tl / (10 + 0.004 * tl), bf = 0.004 / 0.82, af = tl / dsl - bf * tl, ds90 = 0.9 * 0.82 / 0.004;
+        Assert.Equal(t0.AddDays((int)Math.Round(af * ds90 / (1 - bf * ds90))), hy.T90);
         Assert.Contains(r.Methods, m => m.Method.StartsWith("Terzaghi", StringComparison.Ordinal) && !m.Ok && m.Detail.Contains("chiều dài đường thấm"));
     }
 }

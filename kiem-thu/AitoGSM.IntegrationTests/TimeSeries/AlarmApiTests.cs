@@ -220,6 +220,43 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
     }
 
     /// <summary>
+    /// RS-08: số đo GỐC (không qua công thức) – một INSERT gửi bù &gt; hạn mức lô (cùng persisted_at). Trước: «cả lô một nhóm thì giữ cả lô» rồi dời mốc
+    /// qua nhóm → 1 000 số đo còn lại không bao giờ được đánh giá. Nay như nhánh ENG: con trỏ (persisted_at, measured_at) trong nhóm, lượt sau đi tiếp.
+    /// </summary>
+    [ClickHouseFact]
+    public async Task SoDoGoc_MotNhomLonHonLo_ConTroDiTiep_KhongBoSot()
+    {
+        using var scope = _api!.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+        var ch = scope.ServiceProvider.GetRequiredService<ClickHouseClient>();
+        var now = DateTimeOffset.UtcNow;
+        var b0 = new DateTimeOffset(now.UtcDateTime.AddMinutes(-10).Ticks / TimeSpan.TicksPerMillisecond * TimeSpan.TicksPerMillisecond, TimeSpan.Zero);
+        var m = Guid.CreateVersion7();
+        db.AlarmStates.Add(new AlarmMeasurementState { MeasurementId = m, ProjectId = fx.Seed.Project, Tracker = JsonDocument.Parse("{}"), Watermark = b0.AddSeconds(-1), UpdatedAt = now });
+        await db.SaveChangesAsync();
+        const int n = AlarmQueue.BacklogPerMeasurement + 1000;
+        await ch.ExecuteAsync($"""
+            INSERT INTO {_opts.Database}.raw_reading (project_id, sample_id, source_identity_id, signal_source_id, measurement_id, source_sample_id, measured_at,
+              raw_kind, raw_number, source_unit, source_timestamp_quality, payload_hash, batch_id, schema_version, server_received_at, persisted_at)
+            SELECT toUUID('{fx.Seed.Project}'), generateUUIDv4(), generateUUIDv4(), generateUUIDv4(), toUUID('{m}'), toString(number),
+              toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC') - toIntervalSecond(number), 'number', 1.0, 'Hz', 'SOURCE_CLOCK', repeat('0', 64), generateUUIDv4(), '1.0.0',
+              toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC'), toDateTime64('{b0:yyyy-MM-dd HH:mm:ss.fff}', 3, 'UTC')
+            FROM numbers({n})
+            """, default);
+        var svc = scope.ServiceProvider.GetRequiredService<AlarmService>();
+        await svc.RunAsync(default);
+        db.ChangeTracker.Clear();
+        var st1 = await db.AlarmStates.AsNoTracking().SingleAsync(s => s.MeasurementId == m);
+        Assert.Equal(b0, st1.Watermark);
+        Assert.True(st1.Tracker.RootElement.TryGetProperty("qat", out var qm) && qm.ValueKind == JsonValueKind.String, st1.Tracker.RootElement.GetRawText()); // con trỏ giữa nhóm
+        for (var i = 0; i < 3; i++) await svc.RunAsync(default);
+        db.ChangeTracker.Clear();
+        var st2 = await db.AlarmStates.AsNoTracking().SingleAsync(s => s.MeasurementId == m);
+        Assert.Equal(b0, st2.Watermark);
+        Assert.False(st2.Tracker.RootElement.TryGetProperty("qat", out var qm2) && qm2.ValueKind == JsonValueKind.String); // đi hết nhóm
+    }
+
+    /// <summary>
     /// QM-02 (21/12/2026, quy mô 1000 cảm biến): tính lại 12 000 kết quả cũ của cảm biến A (một lần tính → CÙNG computed_at, lớn hơn lô 5000)
     /// ghi TRƯỚC một số đo mới vượt ngưỡng của cảm biến B. Trước đây: lượt đầu chỉ đọc 5000 dòng của A (B xếp hàng sau) và 7000 dòng còn lại
     /// của A bị bỏ qua vì mốc nhảy qua cả nhóm computed_at. Nay: B được đánh giá + mở hồ sơ NGAY lượt đầu; lịch sử A đi dần, đủ 12 000, không trùng,

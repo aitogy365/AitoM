@@ -6,5 +6,5 @@ Quy trình triển khai commit `<h>` (mã nguồn đã giải nén ở `/opt/ait
 
 1. `sudo bash /opt/aitomonitoring/van-hanh/kiem-thu-tich-hop.sh <h> "<bộ lọc>"` – kiểm thử tích hợp (tùy thay đổi).
 2. `sudo bash /opt/aitomonitoring/van-hanh/sao-luu-truoc-trien-khai.sh <h>` – sao lưu CSDL + .env, tự giữ 8 bản dump / 10 bản .env.bak mới nhất.
-3. `sudo bash /opt/aitomonitoring/van-hanh/doi-tag.sh <h>` – đổi API_TAG, khởi động lại api + geoconvert-worker + damsafe-worker.
+3. `sudo bash /opt/aitomonitoring/van-hanh/doi-tag.sh <h>` – đổi API_TAG, khởi động lại api + geoconvert-worker + damsafe-worker. API (hoặc thu-nhan khi có `--thu-nhan`) không healthy sau thời gian chờ → **tự quay lại thẻ cũ**, khởi động lại bản cũ, thoát mã 6 (RS-16).
 4. `sudo docker builder prune -af --filter until=1h`.

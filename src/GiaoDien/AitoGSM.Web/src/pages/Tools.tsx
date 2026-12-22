@@ -326,15 +326,15 @@ const SL = {
     kU: 'Độ cố kết hiện tại (Hyperbol)', kLast: 'Lần đo cuối', ch1: 'Đồ thị 1 – Độ lún theo thời gian', ch2: 'Đồ thị 2 – Hyperbol: t/ΔS theo t', ch3: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)',
     ch4: 'Đồ thị 4 – Độ cố kết U theo thời gian', coef: 'Hệ số và hàm số nội suy', ttu: 'Thời điểm đạt các mức cố kết', fc: 'Dự báo theo mốc thời gian', calc: 'Bảng số liệu nhập và bảng tính',
     pairs: 'Bảng cặp Asaoka', milestone: 'Mốc', date: 'Ngày', fn: 'Hàm số', na: 'Không áp dụng', points: 'Điểm đo', line: 'Hồi quy', days: 'ngày', ratio: 'S/S∞',
-    note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
-    summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm',
+    note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – khớp hàm mũ trên thời điểm đo thật, khoảng tin cậy hồ sơ; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
+    summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm', classic: 'Hồi quy cặp cổ điển (đối chiếu)', eqB1: 'β₁ tương đương', profile: 'hợp lý hồ sơ',
   },
   en: {
     kU: 'Current degree of consolidation (hyperbolic)', kLast: 'Last reading', ch1: 'Chart 1 – Settlement versus time', ch2: 'Chart 2 – Hyperbolic: t/ΔS versus t', ch3: 'Chart 3 – Asaoka: S(k) versus S(k−1)',
     ch4: 'Chart 4 – Degree of consolidation U versus time', coef: 'Coefficients and fitted functions', ttu: 'Time to reach degrees of consolidation', fc: 'Forecast at milestones', calc: 'Input data and calculation table',
     pairs: 'Asaoka pairs', milestone: 'Milestone', date: 'Date', fn: 'Function', na: 'Not applicable', points: 'Readings', line: 'Regression', days: 'days', ratio: 'S/S∞',
-    note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
-    summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year',
+    note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – exponential fitted on the real reading times, profile confidence interval; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
+    summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year', classic: 'Classic pair regression (comparison)', eqB1: 'Equivalent β₁', profile: 'profile likelihood',
   },
 }
 const pc = (v: number | null | undefined) => v == null ? '—' : `${n3(v * 100, 1)} %`
@@ -373,11 +373,12 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
         <tr><th>R² (t/ΔS) · R² (S) · RMSE</th><td className="mono">{n3(r.hyperR2Lin, 4)} · {n3(hyp.r2, 4)} · {n3(hyp.rmseMm, 2)} mm</td></tr>
         <tr><th>ΔS∞ = 1/β · S∞</th><td className="mono">{n3(1 / r.hyperBeta, 1)} · {n3(hyp.ultimate, 1)} mm</td></tr>
         <tr><th>U · t₉₀</th><td className="mono">{pc(hyp.degreeNow)} · {dd(hyp.t90, hyp)}</td></tr></tbody></table> : <p className="muted small">{hyp?.detail}</p>}</section>
-      <section><h5>Asaoka</h5>{asa?.ok && r.asaokaB0 != null ? <table className="grid small"><tbody>
-        <tr><th>{s.fn}</th><td className="mono">S(k) = {n3(r.asaokaB0, 3)} + {n3(r.asaokaB1, 5)}·S(k−1)</td></tr>
-        <tr><th>β₁ (95 %)</th><td className="mono">{n3(r.asaokaB1, 5)} [{n3(r.asaokaB1Lo, 5)}; {n3(r.asaokaB1Hi, 5)}]</td></tr>
-        <tr><th>S∞</th><td className="mono">{n3(asa.ultimate, 1)} ± {n3(r.asaokaSInfSigma, 1)} mm</td></tr>
-        <tr><th>Δt · R² · σ · DW</th><td className="mono">{r.asaokaStep} {s.days} · {n3(r.asaokaR2, 4)} · {n3(r.asaokaSigma, 3)} mm · {n3(r.asaokaDurbinWatson, 2)}</td></tr>
+      <section><h5>Asaoka</h5>{asa?.ok && r.asaokaLambda != null ? <table className="grid small"><tbody>
+        <tr><th>{s.fn}</th><td className="mono">S(t) = {n3(asa.ultimate, 1)} − {n3(r.asaokaAmplitude, 2)}·e^(−{n3(r.asaokaLambda, 6)}·(t − t_a)){r.asaokaOrigin ? <>, t_a = {dmy(r.asaokaOrigin)}</> : null}</td></tr>
+        <tr><th>S∞ (95 %, {s.profile})</th><td className="mono">{n3(asa.ultimate, 1)} [{n3(r.asaokaSInfLo, 1)}; {n3(r.asaokaSInfHi, 1)}] mm</td></tr>
+        <tr><th>{s.eqB1} (Δt = {r.asaokaStep} {s.days})</th><td className="mono">{n3(Math.exp(-r.asaokaLambda * r.asaokaStep), 5)}</td></tr>
+        <tr><th>R² · RMSE · σ</th><td className="mono">{n3(asa.r2, 4)} · {n3(asa.rmseMm, 2)} mm · {n3(r.asaokaExpSigma, 2)} mm</td></tr>
+        <tr><th>{s.classic}</th><td className="mono">{r.asaokaB0 != null && r.asaokaB1 != null ? <>S(k) = {n3(r.asaokaB0, 3)} + {n3(r.asaokaB1, 5)}·S(k−1) · β₁ [{n3(r.asaokaB1Lo, 5)}; {n3(r.asaokaB1Hi, 5)}] · S∞ = {r.asaokaClassicSInf == null ? '—' : n3(r.asaokaClassicSInf, 1)} · DW {n3(r.asaokaDurbinWatson, 2)}</> : '—'}</td></tr>
         <tr><th>{s.ratio} · 90 % · Cv</th><td className="mono">{pc(asa.degreeNow)} · {dd(asa.t90, asa)} · {asa.cvM2PerYear == null ? '—' : `${n3(asa.cvM2PerYear, 3)} ${s.cvU}`}</td></tr></tbody></table> : <p className="muted small">{asa?.detail}</p>}</section>
       <section><h5>{ter?.method}</h5>{terz ? <table className="grid small"><tbody>
         <tr><th>{s.fn}</th><td className="mono">S = {n3(r.s0, 1)} + {n3(r.terzAmplitude, 2)}·U(Tv), Tv = Cv·t/H²</td></tr>

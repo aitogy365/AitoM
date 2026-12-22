@@ -19,7 +19,8 @@ public sealed class SettlementTL05Tests
         var a = r.Methods.Single(m => m.Code == "ASAOKA");
         Assert.False(a.Ok, $"S∞ = {a.Ultimate} < lún đã đo {Level(rows):0.0}");
         Assert.Null(a.Ultimate);
-        Assert.Contains("nhỏ hơn độ lún đã đo", a.Detail);
+        // TL-06 (lõi hàm mũ + khoảng tin cậy hồ sơ) loại bộ số liệu giai đoạn đầu này sớm hơn vì khoảng tin cậy quá rộng
+        Assert.True(a.Detail.Contains("nhỏ hơn độ lún đã đo") || a.Detail.Contains("khoảng tin cậy", StringComparison.OrdinalIgnoreCase), a.Detail);
         // giá trị tổng hợp không dùng Asaoka
         var ok = r.Methods.Where(m => m.Ok && m.Ultimate is not null).ToList();
         Assert.DoesNotContain(ok, m => m.Code == "ASAOKA");
@@ -36,6 +37,17 @@ public sealed class SettlementTL05Tests
             if (a.Ok) Assert.True(a.Ultimate!.Value >= Level(rows) - 3 * 8, $"seed {seed}: S∞ = {a.Ultimate:0.0} < {Level(rows):0.0}");
             Assert.True(a.Ok || a.DegreeNow is null);
         }
+    }
+
+    [Fact]
+    public void LunTangDotNgotCuoiChuoi_SInfDuoiMucDaDo_BaoRo()
+    {
+        // lún tắt dần về 200 mm, 3 lần đo cuối nhảy lên 260 mm (gia tải thêm / sự cố): tiệm cận khớp được nằm dưới mức đã đo
+        var rows = Enumerable.Range(0, 41).Select(i => new SettleRow(SettleSynth.D0.AddDays(10 * i), i >= 38 ? 260 : 200 - 100 * Math.Exp(-0.02 * 10 * i))).ToList();
+        var r = SettlementForecast.Forecast(rows, new SettleOptions(AsaokaFrom: SettleSynth.D0));
+        var a = r.Methods.Single(m => m.Code == "ASAOKA");
+        Assert.False(a.Ok);
+        Assert.Contains("nhỏ hơn độ lún đã đo", a.Detail);
     }
 
     [Fact]

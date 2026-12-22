@@ -37,6 +37,18 @@ public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, doub
     public double? HyperR2Lin { get; init; }
     public IReadOnlyList<XY> HyperPoints { get; init; } = [];
     public double? AsaokaSInfSigma { get; init; }
+    /// <summary>TL-06: khoảng tin cậy 95 % của S∞ (hợp lý hồ sơ của hàm mũ liên tục).</summary>
+    public double? AsaokaSInfLo { get; init; }
+    public double? AsaokaSInfHi { get; init; }
+    /// <summary>TL-06: hàm mũ liên tục S(t) = S∞ − A·e^(−λ(t − t_a)): λ (1/ngày), A (mm), t_a = lần đo đầu cửa sổ; khoảng tin cậy 95 % của λ.</summary>
+    public double? AsaokaLambda { get; init; }
+    public double? AsaokaLambdaLo { get; init; }
+    public double? AsaokaLambdaHi { get; init; }
+    public double? AsaokaAmplitude { get; init; }
+    public DateOnly? AsaokaOrigin { get; init; }
+    public double? AsaokaExpSigma { get; init; }
+    /// <summary>TL-06: S∞ của hồi quy cặp cổ điển β0/(1 − β1) – chỉ để đối chiếu với đồ thị Asaoka.</summary>
+    public double? AsaokaClassicSInf { get; init; }
     public double? AsaokaR2 { get; init; }
     public double? AsaokaSigma { get; init; }
     public double? AsaokaDurbinWatson { get; init; }
@@ -84,7 +96,7 @@ public static class SettlementForecast
         var methods = new List<SettleMethod>();
         var notes = new List<string>();
         AitoGSM.Domain.Forecast.HyperbolicCurve.Fit? hyp = null;
-        AitoGSM.Domain.Forecast.AsaokaFit? asa = null; double asaTn = 0;
+        AitoGSM.Domain.Forecast.AsaokaFit? asa = null; AitoGSM.Domain.Forecast.AsaokaExpFit? asaExp = null; double asaTn = 0, asaSn = 0;
         double? terzCv = null, terzAmp = null;
         List<SettlePoint> Curve(Func<double, double> f, double tEnd) =>
             Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
@@ -107,53 +119,84 @@ public static class SettlementForecast
         }
         catch (ToolException e) { methods.Add(new SettleMethod(HyperName, false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message}.", $"Not applicable: {e.Message}."), []) { Code = "HYPERBOLIC" }); }
 
-        // 2. Asaoka R02 – lõi dùng chung (Domain/Forecast/Asaoka): cặp đo THẬT cách đều Δt, không nội suy âm thầm; dự báo neo tại lần đo cuối;
-        //    S_n/S∞ chỉ là "tỷ lệ theo mô hình" (không gọi là độ cố kết khi chưa chứng minh cùng mốc tải).
+        // 2. Asaoka – TL-06 (rà soát 22/12/2026): ước lượng CHÍNH = hàm mũ liên tục S(t) = S∞ − A·e^(−λt) khớp bình phương nhỏ nhất phi tuyến
+        //    trên thời điểm đo THẬT của cửa sổ (Domain/Forecast/AsaokaExp – tương đương Asaoka bậc 1, không cần Δt đều, không chệch do sai số ở S(k−1)),
+        //    khoảng tin cậy S∞ theo hợp lý hồ sơ. Hồi quy cặp cổ điển R02 (Domain/Forecast/Asaoka, cặp đo thật cách đều Δt, không nội suy âm thầm)
+        //    giữ để vẽ đồ thị Asaoka và đối chiếu. Dự báo neo tại lần đo cuối; S_n/S∞ chỉ là "tỷ lệ theo mô hình".
         var span = Dt(last.Date);
         var asaFrom = o.AsaokaFrom ?? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(span / 2.0));
         if (asaFrom < start || asaFrom >= last.Date) asaFrom = start;
         static DateTimeOffset Utc(DateOnly d) => new(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var obs = rows.Select(r => new AitoGSM.Domain.Forecast.ObsPoint(Utc(r.Date), r.S)).ToList();
+        var win = rows.Where(r => r.Date >= asaFrom).ToList();
+        AitoGSM.Domain.Forecast.AsaokaExpFit? exf = null; string? exErr = null;
+        try { exf = AitoGSM.Domain.Forecast.AsaokaExp.Fit([.. win.Select(r => ((double)Dt(r.Date), r.S))]); }
+        catch (AitoGSM.Domain.Forecast.ForecastException e) { exErr = e.Message.TrimEnd('.'); }
         var step = o.AsaokaStepDays;
         if (step <= 0)
         {
-            var sug = AitoGSM.Domain.Forecast.Asaoka.SuggestSteps(obs, Utc(asaFrom), Utc(last.Date));
+            // TL-06: Δt theo tín hiệu/nhiễu (σ = độ lệch chuẩn phần dư của đường mũ), không theo số cặp nhiều nhất
+            var sug = AitoGSM.Domain.Forecast.Asaoka.SuggestSteps(obs, Utc(asaFrom), Utc(last.Date), noiseSigma: exf?.Sigma);
             step = sug.Count > 0 ? sug[0].StepDays : Math.Max(1, Math.Round((last.Date.DayNumber - asaFrom.DayNumber) / 15.0));
         }
         List<XY> pairs = [];
-        double? b0 = null, b1 = null, b1lo = null, b1hi = null; var resampled = 0; List<string> codes = [];
+        double? b0 = null, b1 = null, b1lo = null, b1hi = null, clsSInf = null; var resampled = 0; List<string> codes = [];
         try
         {
             var fa = AitoGSM.Domain.Forecast.Asaoka.Fit(obs, Utc(asaFrom), Utc(last.Date), new AitoGSM.Domain.Forecast.AsaokaParams(step, Resample: o.AsaokaResample));
             pairs = [.. fa.Pairs.Select(q => new XY(q.SPrev, q.S))];
-            b0 = fa.Beta0; b1 = fa.Beta1; b1lo = fa.Beta1Lo; b1hi = fa.Beta1Hi; resampled = fa.ResampledCount;
+            b0 = fa.Beta0; b1 = fa.Beta1; b1lo = fa.Beta1Lo; b1hi = fa.Beta1Hi; resampled = fa.ResampledCount; clsSInf = fa.SInf;
             codes = [.. fa.Warnings.Select(w => w.Code).Distinct()];
+            if (fa.Pairs.Count > 0) asa = fa;
             foreach (var w in fa.Warnings.Where(w => w.Code is not "INSUFFICIENT_PAIRS" and not "UNSTABLE_BETA" and not "RANK_DEFICIENT" and not "REMAINING_NEGATIVE")) notes.Add("Asaoka: " + w.Message);
             if (!fa.Identified)
-                throw new ToolException(string.Join(" ", fa.Warnings.Where(w => w.Code is "INSUFFICIENT_PAIRS" or "UNSTABLE_BETA" or "RANK_DEFICIENT").Select(w => w.Message.TrimEnd('.'))));
-            var sult = fa.SInf!.Value; var bb1 = fa.Beta1!.Value;
+                notes.Add(Lx.T("Asaoka – hồi quy cặp cổ điển (chỉ để vẽ đồ thị): ", "Asaoka – classic pair regression (plot only): ")
+                    + string.Join(" ", fa.Warnings.Where(w => w.Code is "INSUFFICIENT_PAIRS" or "UNSTABLE_BETA" or "RANK_DEFICIENT").Select(w => w.Message)));
+        }
+        catch (AitoGSM.Domain.Forecast.ForecastException e)
+        {
+            codes = [e.Code];
+            notes.Add(Lx.T("Asaoka – hồi quy cặp cổ điển (chỉ để vẽ đồ thị): ", "Asaoka – classic pair regression (plot only): ") + e.Message);
+        }
+        try
+        {
+            if (exf is null) throw new ToolException(exErr ?? "");
+            if (!exf.Identified) throw new ToolException(exf.Reason ?? "");
+            var sult = exf.SInf;
             // TL-05: S∞ không được nhỏ hơn độ lún ĐÃ ĐO. So với mức lún gần nhất (trung bình ≤ 3 lần đo cuối của cửa sổ – bớt nhiễu một lần đo),
             // dung sai 2σ/√k: lệch âm trong dung sai = đã gần hết cố kết (chấp nhận, có ghi chú); vượt dung sai = mô hình sai ⇒ không dùng.
-            CheckNotBelowMeasured(rows.Where(r => r.Date >= asaFrom).ToList(), sult, fa.Sigma ?? 0, notes);
-            var tn = DateOnly.FromDateTime(fa.Tn!.Value.UtcDateTime); var sn = fa.Sn!.Value;
-            var tnD = Dt(tn); asa = fa; asaTn = tnD;
-            // dự báo neo tại S_n: Ŝ(t) = S∞ + β1^((t − t_n)/Δt)·(S_n − S∞)
-            double F(double t) => t <= tnD ? sn : sult + Math.Pow(bb1, (t - tnD) / step) * (sn - sult);
+            CheckNotBelowMeasured(win, sult, exf.Sigma, notes);
+            // TL-06: khoảng tin cậy hồ sơ quá rộng ⇒ không công bố S∞
+            CheckPrecision(sult - s0, exf.SInfLo!.Value, exf.SInfHi!.Value);
+            var tn = win[^1].Date; var sn = win[^1].S;
+            var tnD = Dt(tn); asaExp = exf; asaTn = tnD; asaSn = sn;
+            // dự báo neo tại S_n: Ŝ(t) = S∞ + (S_n − S∞)·e^(−λ(t − t_n))
+            double F(double t) => t <= tnD ? sn : AitoGSM.Domain.Forecast.AsaokaExp.Predict(exf, tnD, sn, t);
             var hEnd = Math.Max(horizon, tnD + 1);
             var curve = Enumerable.Range(0, 121).Select(i => { var t = tnD + (hEnd - tnD) * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), F(t)); }).ToList();
-            double? cv = o.DrainageM is { } h ? -4 * h * h * Math.Log(bb1) / (Math.PI * Math.PI * step) * 365.25 : null;
-            var t90 = AitoGSM.Domain.Forecast.Asaoka.TimeToRatio(fa, 0.9);
-            var oneStepRmse = Math.Sqrt(fa.Pairs.Average(q => q.Residual * q.Residual));
-            methods.Add(new SettleMethod("Asaoka", true, sult, fa.Ratio, cv, t90 is { } d9 ? DateOnly.FromDateTime(d9.UtcDateTime) : null, fa.R2, oneStepRmse,
-                Lx.T($"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step:0.###} ngày, cửa sổ từ {asaFrom:dd/MM/yyyy}: {fa.Pairs.Count} cặp" + (resampled > 0 ? $" ({resampled} nút NỘI SUY)" : " đo thật")
-                        + $"; β1 ∈ [{b1lo:0.####}; {b1hi:0.####}] (95 %); S∞ = {sult:0.#} ± {fa.SInfSigma:0.#} mm; R²/RMSE của hồi quy cặp; dự báo neo tại lần đo {tn:dd/MM/yyyy}; cột \"cố kết\" = tỷ lệ S_n/S∞ theo mô hình",
-                     $"S(k) = {b0:0.###} + {b1:0.#####}·S(k−1), Δt = {step:0.###} days, window from {asaFrom:yyyy-MM-dd}: {fa.Pairs.Count} pairs" + (resampled > 0 ? $" ({resampled} INTERPOLATED nodes)" : " of real readings")
-                        + $"; β1 ∈ [{b1lo:0.####}; {b1hi:0.####}] (95 %); S∞ = {sult:0.#} ± {fa.SInfSigma:0.#} mm; R²/RMSE of the pair regression; forecast anchored at the {tn:yyyy-MM-dd} reading; \"consolidation\" column = model ratio S_n/S∞")
-                + (cv is { } c ? Lx.T($"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/năm (tham khảo – chưa đối chiếu bản gốc Asaoka 1978)", $"; Cv = −4H²·ln β1/(π²Δt) = {c:0.###} m²/year (reference only – not yet checked against Asaoka 1978)")
-                               : Lx.T("; nhập chiều dài đường thấm để tính Cv (tham khảo)", "; enter the drainage path length to compute Cv (reference)")),
-                curve) { Code = "ASAOKA" });
+            // Cv = −4H²·ln β1/(π²Δt) = 4H²·λ/π² (β1 = e^(−λΔt))
+            double? CvOf(double? lam) => o.DrainageM is { } h && lam is { } l ? 4 * h * h * l / (Math.PI * Math.PI) * 365.25 : null;
+            var cv = CvOf(exf.Lambda);
+            var cvRange = CvOf(exf.LambdaLo) is { } cl && CvOf(exf.LambdaHi) is { } ch ? $" [{cl:0.###}; {ch:0.###}]" : "";
+            var t90 = AitoGSM.Domain.Forecast.AsaokaExp.TimeToRatio(exf, tnD, sn, 0.9);
+            var eqB1 = exf.Beta1(step);
+            var main = Lx.T($"S(t) = S∞ − A·e^(−λ(t − t_a)) khớp bình phương nhỏ nhất phi tuyến trên {exf.N} lần đo thật từ {asaFrom:dd/MM/yyyy} (tương đương Asaoka bậc 1, không cần Δt đều): "
+                    + $"S∞ = {sult:0.#} mm, khoảng tin cậy 95 % [{exf.SInfLo:0.#}; {exf.SInfHi:0.#}] mm (hợp lý hồ sơ); A = {exf.A:0.##} mm; λ = {exf.Lambda:0.######}/ngày ⇔ β1 = e^(−λΔt) = {eqB1:0.#####} với Δt = {step:0.###} ngày; "
+                    + $"R²/RMSE của đường mũ; dự báo neo tại lần đo {tn:dd/MM/yyyy}; cột \"cố kết\" = tỷ lệ S_n/S∞ theo mô hình",
+                $"S(t) = S∞ − A·e^(−λ(t − t_a)) fitted by non-linear least squares on {exf.N} real readings from {asaFrom:yyyy-MM-dd} (equivalent to first-order Asaoka, no equal Δt needed): "
+                    + $"S∞ = {sult:0.#} mm, 95 % confidence interval [{exf.SInfLo:0.#}; {exf.SInfHi:0.#}] mm (profile likelihood); A = {exf.A:0.##} mm; λ = {exf.Lambda:0.######}/day ⇔ β1 = e^(−λΔt) = {eqB1:0.#####} for Δt = {step:0.###} days; "
+                    + $"R²/RMSE of the exponential; forecast anchored at the {tn:yyyy-MM-dd} reading; \"consolidation\" column = model ratio S_n/S∞");
+            var classic = b0 is { } cb0 && b1 is { } cb1
+                ? Lx.T($". Đồ thị Asaoka cổ điển (hồi quy cặp, Δt = {step:0.###} ngày, {pairs.Count} cặp" + (resampled > 0 ? $", {resampled} nút NỘI SUY" : " đo thật") + $"): S(k) = {cb0:0.###} + {cb1:0.#####}·S(k−1)"
+                          + (clsSInf is { } cs ? $" → S∞ = {cs:0.#} mm" : "") + " – chỉ để đối chiếu (OLS cặp thiên thấp khi gia số mỗi bước ≈ nhiễu)",
+                       $". Classic Asaoka plot (pair regression, Δt = {step:0.###} days, {pairs.Count} pairs" + (resampled > 0 ? $", {resampled} INTERPOLATED nodes" : " of real readings") + $"): S(k) = {cb0:0.###} + {cb1:0.#####}·S(k−1)"
+                          + (clsSInf is { } cs2 ? $" → S∞ = {cs2:0.#} mm" : "") + " – for comparison only (pair OLS is biased low when the increment per step ≈ noise)")
+                : "";
+            var cvText = cv is { } c ? Lx.T($"; Cv = 4H²·λ/π² = {c:0.###} m²/năm{cvRange} (tham khảo – chưa đối chiếu bản gốc Asaoka 1978)", $"; Cv = 4H²·λ/π² = {c:0.###} m²/year{cvRange} (reference only – not yet checked against Asaoka 1978)")
+                : Lx.T("; nhập chiều dài đường thấm để tính Cv (tham khảo)", "; enter the drainage path length to compute Cv (reference)");
+            methods.Add(new SettleMethod("Asaoka", true, sult, sn / sult, cv, t90 is { } d9 ? Day(start, d9) : null, exf.R2, exf.Rmse, main + classic + cvText, curve) { Code = "ASAOKA" });
         }
-        catch (Exception e) when (e is ToolException or AitoGSM.Domain.Forecast.ForecastException)
+        catch (ToolException e)
         {
             methods.Add(new SettleMethod("Asaoka", false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message.TrimEnd('.')}.", $"Not applicable: {e.Message.TrimEnd('.')}."), []) { Code = "ASAOKA" });
         }
@@ -217,8 +260,8 @@ public static class SettlementForecast
         Func<double, double>? ft = terzCv is { } cvy && terzAmp is { } ta ? t => s0 + ta * U(cvy / 365.25 * Math.Max(0, t) / (hdrv * hdrv)) : null;
         double? Uh(double t) => hyp is { } h1 && fh is not null ? (fh(t) - s0) / (h1.YInf - s0) : null;
         double? Ut(double t) => ft is not null && terzAmp is { } a1 ? (ft(t) - s0) / a1 : null;
-        double? Sa(double t) => asa is { } a2 && t >= asaTn ? a2.SInf!.Value + Math.Pow(a2.Beta1!.Value, (t - asaTn) / step) * (a2.Sn!.Value - a2.SInf.Value) : null;
-        double? Ra(double t) => asa is { } a3 && Sa(t) is { } v2 && a3.SInf is { } si && si != 0 ? v2 / si : null;
+        double? Sa(double t) => asaExp is { } a2 && t >= asaTn ? AitoGSM.Domain.Forecast.AsaokaExp.Predict(a2, asaTn, asaSn, t) : null;
+        double? Ra(double t) => asaExp is { } a3 && Sa(t) is { } v2 && a3.SInf != 0 ? v2 / a3.SInf : null;
         var table = rows.Select(r =>
         {
             var t = Dt(r.Date); var ds = r.S - s0;
@@ -235,22 +278,40 @@ public static class SettlementForecast
         {
             var t = tl + m.Add;
             return new SettleMilestone(Lx.T(m.Vi, m.En), DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), t, fh?.Invoke(t), Uh(t),
-                m.Add == 0 ? asa?.Sn : Sa(t), m.Add == 0 ? asa?.Ratio : Ra(t), ft?.Invoke(t), Ut(t));
+                m.Add == 0 ? (asaExp is null ? null : asaSn) : Sa(t), m.Add == 0 ? (asaExp is { } ae ? asaSn / ae.SInf : null) : Ra(t), ft?.Invoke(t), Ut(t));
         }).ToList();
         var ttu = new[] { 0.5, 0.7, 0.8, 0.9, 0.95 }.Select(u =>
         {
             DateOnly? th = hyp is { } h3 && h3.A > 0 && h3.B > 0 ? Day(start, h3.A * u / (h3.B * (1 - u))) : null;
             DateOnly? tz = terzCv is { } cv3 && hdrv > 0 ? Day(start, TvOf(u) * hdrv * hdrv / (cv3 / 365.25)) : null;
-            DateOnly? taa = asa is { } a5 && AitoGSM.Domain.Forecast.Asaoka.TimeToRatio(a5, u) is { } dd ? DateOnly.FromDateTime(dd.UtcDateTime) : null;
+            DateOnly? taa = asaExp is { } a5 && AitoGSM.Domain.Forecast.AsaokaExp.TimeToRatio(a5, asaTn, asaSn, u) is { } dd ? Day(start, dd) : null;
             return new SettleTimeToU(u, th, taa, tz);
         }).ToList();
         return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes)
         {
             AsaokaFrom = asaFrom, AsaokaResampled = resampled, AsaokaB1Lo = b1lo, AsaokaB1Hi = b1hi, AsaokaCodes = codes,
             HyperAlpha = hyp?.A, HyperBeta = hyp?.B, HyperR2Lin = r2lin, HyperPoints = hpts,
-            AsaokaSInfSigma = asa?.SInfSigma, AsaokaR2 = asa?.R2, AsaokaSigma = asa?.Sigma, AsaokaDurbinWatson = asa?.DurbinWatson, AsaokaRows = asaRows,
+            AsaokaSInfSigma = asaExp is { SInfLo: { } sl, SInfHi: { } sh } ? (sh - sl) / 3.92 : null, AsaokaSInfLo = asaExp?.SInfLo, AsaokaSInfHi = asaExp?.SInfHi,
+            AsaokaLambda = asaExp?.Lambda, AsaokaLambdaLo = asaExp?.LambdaLo, AsaokaLambdaHi = asaExp?.LambdaHi, AsaokaAmplitude = asaExp?.A,
+            AsaokaOrigin = asaExp is null ? null : win[0].Date, AsaokaExpSigma = asaExp?.Sigma, AsaokaClassicSInf = clsSInf,
+            AsaokaR2 = asa?.R2, AsaokaSigma = asa?.Sigma, AsaokaDurbinWatson = asa?.DurbinWatson, AsaokaRows = asaRows,
             TerzCv = terzCv, TerzAmplitude = terzAmp, DrainageM = o.DrainageM, Table = table, Milestones = milestones, TimeToU = ttu,
         };
+    }
+
+    /// <summary>
+    /// Nửa độ rộng tối đa của khoảng tin cậy 95 % của S∞, tính theo phần lún cố kết ΔS∞ = S∞ − S₀ (TL-06/TL-08). Rộng hơn ⇒ số liệu chưa đủ
+    /// xác định độ lún cuối cùng – phương pháp "không áp dụng" thay vì công bố một con số kém tin cậy. Tham số THỐNG KÊ, không phải ngưỡng an toàn.
+    /// </summary>
+    public const double MaxCiHalfWidthRatio = 0.25;
+
+    /// <summary>Khoảng tin cậy [lo; hi] của S∞ quá rộng so với ΔS∞ ⇒ ToolException.</summary>
+    internal static void CheckPrecision(double dsInf, double lo, double hi)
+    {
+        var rel = (hi - lo) / 2 / Math.Max(Math.Abs(dsInf), 1e-9);
+        if (rel > MaxCiHalfWidthRatio)
+            throw new ToolException(Lx.T($"Khoảng tin cậy 95 % của S∞ [{lo:0.#}; {hi:0.#}] mm rộng ±{rel * 100:0} % độ lún cố kết (> ±{MaxCiHalfWidthRatio * 100:0} %): số liệu chưa đủ để xác định độ lún cuối cùng – cần quan trắc thêm",
+                $"The 95 % confidence interval of S∞ [{lo:0.#}; {hi:0.#}] mm is ±{rel * 100:0} % of the consolidation settlement (> ±{MaxCiHalfWidthRatio * 100:0} %): the data cannot yet determine the final settlement – keep monitoring"));
     }
 
     /// <summary>

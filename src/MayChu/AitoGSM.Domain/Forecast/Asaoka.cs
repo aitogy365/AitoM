@@ -40,7 +40,8 @@ public sealed record SInfAt(DateTimeOffset Origin, double SInf);
 /// <summary>Khoảng dự báo tại bước k: 90 % [Q05; Q95], 95 % [Q025; Q975].</summary>
 public sealed record IntervalStep(int K, double Q05, double Q95, double Q025, double Q975);
 
-public sealed record AsaokaStepOption(double StepDays, int RealPairs, int Nodes);
+/// <summary>Phương án Δt: số cặp đo thật, số nút; Snr = trung vị gia số lún mỗi bước / độ lệch chuẩn nhiễu (null = không ước lượng được nhiễu).</summary>
+public sealed record AsaokaStepOption(double StepDays, int RealPairs, int Nodes, double? Snr = null);
 
 /// <summary>Dự báo tại một thời điểm: giá trị neo tại S_n; khoảng (nếu có) và cờ.</summary>
 public sealed record ForecastPoint(DateTimeOffset T, double Value, double? Lower, double? Upper, double StepsAhead, bool OutOfScope);
@@ -116,10 +117,20 @@ public static class Asaoka
         return (nodes, warn);
     }
 
-    /// <summary>Gợi ý Δt: bội của khoảng đo trung vị, sắp theo số cặp đo thật giảm dần (chỉ là gợi ý – người dùng chọn).</summary>
-    public static IReadOnlyList<AsaokaStepOption> SuggestSteps(IReadOnlyList<ObsPoint> series, DateTimeOffset ta, DateTimeOffset tb, double? toleranceDays = null, int minPairs = 5)
+    /// <summary>Gia số lún mỗi bước phải lớn hơn nhiễu ít nhất ngần này lần (TL-06) – dưới mức này sai số ở biến S(k−1) kéo β1 về 0 rõ rệt.</summary>
+    public const double MinStepSnr = 5;
+
+    /// <summary>
+    /// Gợi ý Δt: bội của khoảng đo trung vị. TL-06 (rà soát 22/12/2026): sắp theo TỶ SỐ TÍN HIỆU/NHIỄU chứ không theo số cặp – bước nhỏ nhất có nhiều cặp nhất
+    /// nhưng gia số mỗi bước ≈ nhiễu thì OLS (biến độc lập có sai số) làm β1 nhỏ đi và S∞ thấp. Thứ tự: các bước có Snr ≥ <see cref="MinStepSnr"/>
+    /// (nhiều cặp trước), rồi các bước còn lại theo Snr giảm dần. noiseSigma = độ lệch chuẩn nhiễu (mm); null = ước lượng từ sai phân bậc hai
+    /// của chuỗi (MAD/0,6745/√6). Chỉ là gợi ý – người dùng chọn.
+    /// </summary>
+    public static IReadOnlyList<AsaokaStepOption> SuggestSteps(IReadOnlyList<ObsPoint> series, DateTimeOffset ta, DateTimeOffset tb, double? toleranceDays = null, int minPairs = 5,
+        double? noiseSigma = null)
     {
-        var t = series.Where(o => o.V is { } v && double.IsFinite(v) && o.T >= ta && o.T <= tb).Select(o => o.T).Distinct().OrderBy(x => x).ToList();
+        var win = series.Where(o => o.V is { } v && double.IsFinite(v) && o.T >= ta && o.T <= tb).GroupBy(o => o.T).Select(g => g.Last()).OrderBy(o => o.T).ToList();
+        var t = win.Select(o => o.T).ToList();
         if (t.Count < 3) return [];
         var gaps = t.Zip(t.Skip(1)).Select(z => (z.Second - z.First).TotalDays).Order().ToList();
         var med = gaps[gaps.Count / 2];
@@ -128,16 +139,29 @@ public static class Asaoka
         // τ do người dùng đặt: bước phải > 2τ (như cũ); τ tự co (null) luôn < Δt/2 nên không đẩy bước lên
         if (toleranceDays is { } tau) baseStep = Math.Max(baseStep, 2 * tau + 0.01);
         if (!(baseStep > 0)) return [];
+        var sig = noiseSigma ?? NoiseFromSecondDifferences([.. win.Select(o => o.V!.Value)]);
         var res = new List<AsaokaStepOption>();
         foreach (var m in new[] { 1, 2, 3, 4, 5, 6, 8, 10, 12 })
         {
             var step = Math.Round(baseStep * m, 6);
             if (step <= 2 * (toleranceDays ?? AsaokaParams.AutoTolerance(step))) continue;
             var (nodes, _) = Grid(series, ta, tb, new AsaokaParams(step, toleranceDays, minPairs));
-            var pairs = nodes.Zip(nodes.Skip(1)).Count(z => z.First.S is not null && z.Second.S is not null);
-            if (pairs >= minPairs) res.Add(new AsaokaStepOption(step, pairs, nodes.Count));
+            var inc = nodes.Zip(nodes.Skip(1)).Where(z => z.First.S is not null && z.Second.S is not null).Select(z => z.Second.S!.Value - z.First.S!.Value).Order().ToList();
+            if (inc.Count < minPairs) continue;
+            double? snr = sig > 0 ? inc[inc.Count / 2] / sig : null;
+            res.Add(new AsaokaStepOption(step, inc.Count, nodes.Count, snr));
         }
-        return [.. res.OrderByDescending(r => r.RealPairs).ThenBy(r => r.StepDays)];
+        bool Good(AsaokaStepOption o) => o.Snr is null || o.Snr >= MinStepSnr;
+        return [.. res.Where(Good).OrderByDescending(r => r.RealPairs).ThenBy(r => r.StepDays),
+                .. res.Where(o => !Good(o)).OrderByDescending(r => r.Snr).ThenBy(r => r.StepDays)];
+    }
+
+    /// <summary>Ước lượng bền độ lệch chuẩn nhiễu từ sai phân bậc hai: σ ≈ trung vị|Δ²S|/0,6745/√6 (0 nếu &lt; 3 giá trị).</summary>
+    public static double NoiseFromSecondDifferences(IReadOnlyList<double> v)
+    {
+        if (v.Count < 3) return 0;
+        var d2 = Enumerable.Range(1, v.Count - 2).Select(i => Math.Abs(v[i + 1] - 2 * v[i] + v[i - 1])).Order().ToList();
+        return d2[d2.Count / 2] / 0.6745 / Math.Sqrt(6);
     }
 
     public static AsaokaFit Fit(IReadOnlyList<ObsPoint> series, DateTimeOffset ta, DateTimeOffset tb, AsaokaParams p)

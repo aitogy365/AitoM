@@ -402,8 +402,14 @@ public static partial class ToolReportBuilder
                    "Convention: S – measured settlement (mm, downward positive); t – time since consolidation start (days); ΔS = S − S₀. Degree of consolidation U = (S − S₀)/(S∞ − S₀).")),
             Para(L("Phương pháp Hyperbol (Tan và cs.): t/ΔS = α + β·t (hồi quy tuyến tính bình phương nhỏ nhất) ⇒ ΔS(t) = t/(α + β·t); ΔS∞ = 1/β; S∞ = S₀ + 1/β; thời điểm đạt U: t_U = α·U/[β·(1 − U)].",
                    "Hyperbolic method (Tan et al.): t/ΔS = α + β·t (linear least squares) ⇒ ΔS(t) = t/(α + β·t); ΔS∞ = 1/β; S∞ = S₀ + 1/β; time to U: t_U = α·U/[β·(1 − U)].")),
-            Para(L("Phương pháp Asaoka (1978): các lần đo cách đều Δt, S(k) = β₀ + β₁·S(k−1) ⇒ S∞ = β₀/(1 − β₁) (giao với đường 45°); dự báo Ŝ(t) = S∞ + β₁^((t − t_n)/Δt)·(S_n − S∞) neo tại lần đo cuối của cửa sổ; khoảng tin cậy 95 % của β₁ và sai số S∞ từ ma trận hiệp phương sai; Cv = −4H²·ln β₁/(π²·Δt) chỉ để tham khảo.",
-                   "Asaoka method (1978): readings at equal Δt, S(k) = β₀ + β₁·S(k−1) ⇒ S∞ = β₀/(1 − β₁) (intersection with the 45° line); forecast Ŝ(t) = S∞ + β₁^((t − t_n)/Δt)·(S_n − S∞) anchored at the last reading of the window; 95 % confidence interval of β₁ and S∞ error from the covariance matrix; Cv = −4H²·ln β₁/(π²·Δt) for reference only.")),
+            Para(L("Phương pháp Asaoka (1978): mô hình bậc 1 S(k) = β₀ + β₁·S(k−1) tương đương hàm mũ liên tục S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt), β₀ = S∞·(1 − β₁). "
+                   + "Ước lượng chính: khớp S(t) bằng bình phương nhỏ nhất phi tuyến trên thời điểm đo thật của cửa sổ (không cần Δt đều, không chệch do sai số đo ở S(k−1)); "
+                   + "khoảng tin cậy 95 % của S∞ và λ theo hợp lý hồ sơ; khoảng rộng hơn ±25 % độ lún cố kết ⇒ không công bố. Đồ thị S(k) theo S(k−1) (hồi quy cặp, Δt chọn theo tín hiệu/nhiễu) chỉ để đối chiếu. "
+                   + "Dự báo Ŝ(t) = S∞ + (S_n − S∞)·e^(−λ(t − t_n)) neo tại lần đo cuối; Cv = 4H²·λ/π² chỉ để tham khảo.",
+                   "Asaoka method (1978): the first-order model S(k) = β₀ + β₁·S(k−1) is equivalent to the continuous exponential S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt), β₀ = S∞·(1 − β₁). "
+                   + "Main estimate: S(t) fitted by non-linear least squares on the real reading times of the window (no equal Δt needed, no bias from measurement error in S(k−1)); "
+                   + "95 % confidence intervals of S∞ and λ by profile likelihood; an interval wider than ±25 % of the consolidation settlement ⇒ not reported. The S(k) versus S(k−1) plot (pair regression, Δt chosen by signal-to-noise) is for comparison only. "
+                   + "Forecast Ŝ(t) = S∞ + (S_n − S∞)·e^(−λ(t − t_n)) anchored at the last reading; Cv = 4H²·λ/π² for reference only.")),
             Para(L("Lời giải cố kết một chiều Terzaghi: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; khớp hai tham số A (= ΔS∞) và C_v bằng bình phương nhỏ nhất (dò log C_v + chia vàng).",
                    "Terzaghi one-dimensional consolidation: S(t) = S₀ + A·U(T_v), T_v = C_v·t/H², U(T_v) = 1 − Σ 2/M²·exp(−M²T_v), M = π(2m+1)/2; two parameters A (= ΔS∞) and C_v fitted by least squares (log C_v search + golden section).")));
 
@@ -448,23 +454,30 @@ public static partial class ToolReportBuilder
 
         // ---- 5. Asaoka
         var asaBlocks = new List<Block>();
-        if (asa is { Ok: true } && r.AsaokaB0 is { } b0 && r.AsaokaB1 is { } b1)
+        if (asa is { Ok: true } && r.AsaokaLambda is { } lam)
         {
-            asaBlocks.Add(Kv((L("Hàm số nội suy", "Fitted function"), $"S(k) = {N(b0, 3)} + {N(b1, 5)}·S(k−1)"),
-                ("β₀ (mm)", N(b0, 4)), ("β₁", $"{N(b1, 5)}   [{N(r.AsaokaB1Lo, 5)}; {N(r.AsaokaB1Hi, 5)}] (95 %)"),
-                ("S∞ = β₀/(1 − β₁)", $"{N(asa.Ultimate, 1)} ± {N(r.AsaokaSInfSigma, 1)} mm"),
-                (L("Δt / số cặp", "Δt / pairs"), $"{r.AsaokaStep.ToString("0.###", Cu)} {L("ngày", "days")} / {I(r.AsaokaRows.Count)}" + (r.AsaokaResampled > 0 ? L($" ({r.AsaokaResampled} nút nội suy)", $" ({r.AsaokaResampled} interpolated)") : "")),
-                (L("R² / độ lệch chuẩn phần dư σ", "R² / residual standard deviation σ"), $"{N(r.AsaokaR2, 4)} / {N(r.AsaokaSigma, 3)} mm"),
-                ("Durbin–Watson", N(r.AsaokaDurbinWatson, 2)),
+            var eqB1 = Math.Exp(-lam * r.AsaokaStep);
+            asaBlocks.Add(Kv((L("Hàm số nội suy (ước lượng chính)", "Fitted function (main estimate)"), $"S(t) = {N(asa.Ultimate, 1)} − {N(r.AsaokaAmplitude, 2)}·e^(−{N(lam, 6)}·(t − t_a)), t_a = {(r.AsaokaOrigin is { } ao ? D(ao) : "—")}"),
+                ("S∞ (95 %)", $"{N(asa.Ultimate, 1)} mm   [{N(r.AsaokaSInfLo, 1)}; {N(r.AsaokaSInfHi, 1)}] ({L("hợp lý hồ sơ", "profile likelihood")})"),
+                ("λ (1/" + L("ngày", "day") + ")", $"{N(lam, 6)}   [{N(r.AsaokaLambdaLo, 6)}; {N(r.AsaokaLambdaHi, 6)}]"),
+                (L($"β₁ tương đương (Δt = {r.AsaokaStep.ToString("0.###", Cu)} ngày)", $"Equivalent β₁ (Δt = {r.AsaokaStep.ToString("0.###", Cu)} days)"), N(eqB1, 5)),
+                (L("R² / RMSE / σ của đường mũ", "R² / RMSE / σ of the exponential"), $"{N(asa.R2, 4)} / {N(asa.RmseMm, 2)} mm / {N(r.AsaokaExpSigma, 2)} mm"),
+                (L("Hồi quy cặp cổ điển (đối chiếu)", "Classic pair regression (comparison)"), r.AsaokaB0 is { } cb0 && r.AsaokaB1 is { } cb1
+                    ? $"S(k) = {N(cb0, 3)} + {N(cb1, 5)}·S(k−1); β₁ [{N(r.AsaokaB1Lo, 5)}; {N(r.AsaokaB1Hi, 5)}]; S∞ = {N(r.AsaokaClassicSInf, 1)} mm; {I(r.AsaokaRows.Count)} {L("cặp", "pairs")}"
+                      + (r.AsaokaResampled > 0 ? L($" ({r.AsaokaResampled} nút nội suy)", $" ({r.AsaokaResampled} interpolated)") : "") + $"; R² {N(r.AsaokaR2, 4)}; DW {N(r.AsaokaDurbinWatson, 2)}"
+                    : L("không dựng được (không đủ cặp cách đều Δt)", "not available (not enough pairs at equal Δt)")),
                 (L("Tỷ lệ S_n/S∞ theo mô hình", "Model ratio S_n/S∞"), Pc(asa.DegreeNow)),
                 (L("Thời điểm đạt 90 % S∞", "Time to 90 % of S∞"), Dd(asa.T90, true, asa.DegreeNow)),
                 ("Cv (" + L("m²/năm, tham khảo", "m²/year, reference") + ")", N(asa.CvM2PerYear, 3))));
+        }
+        if (asa is { Ok: true } && r.AsaokaB0 is { } b0 && r.AsaokaB1 is { } b1)
+        {
             asaBlocks.Add(new TableBlock(L("Bảng cặp Asaoka", "Asaoka pairs"), ["k", L("Ngày S(k−1)", "Date S(k−1)"), L("Ngày S(k)", "Date S(k)"), "S(k−1) (mm)", "S(k) (mm)", L("S(k) tính (mm)", "S(k) fitted (mm)"), L("Phần dư (mm)", "Residual (mm)"), L("Ghi chú", "Note")],
                 [.. r.AsaokaRows.Select(q => new object?[] { (double)q.K, D(q.DPrev), D(q.D), q.SPrev, q.S, q.Fit, q.Residual, q.Resampled ? L("nội suy", "interpolated") : "" })], [0, 3, 4, 5, 6]));
             var xs = r.AsaokaRows.SelectMany(q => new[] { q.SPrev, q.S }).ToList();
             if (xs.Count > 0)
             {
-                double lo = xs.Min(), hi = xs.Max(); var sinf = asa.Ultimate;
+                double lo = xs.Min(), hi = xs.Max(); var sinf = r.AsaokaClassicSInf;
                 if (sinf is { } si && si > hi && si < hi + 3 * (hi - lo + 1)) hi = si;
                 asaBlocks.Add(new ChartBlock(L("Đồ thị 3 – Phương pháp Asaoka: S(k) theo S(k−1)", "Chart 3 – Asaoka method: S(k) versus S(k−1)"), "mm", L("Cặp đo", "Pairs"),
                     [.. r.AsaokaRows.Select(q => ChartPoint.Num(q.SPrev, q.S))],
@@ -496,9 +509,9 @@ public static partial class ToolReportBuilder
                 m.Ok ? Dd(m.T90, m.Ok, m.DegreeNow) : "—", m.R2, m.RmseMm })], [1, 2, 3, 5, 6],
             // E1 (R04, 16/12/2026): không in S∞ trung bình – các phương pháp khác giả thiết, mỗi phương pháp đọc riêng theo điều kiện áp dụng.
             L($"Chênh lệch giữa các phương pháp {N(r.SpreadPct, 1)} %. Điều kiện áp dụng: Hyperbol – chuỗi lún dưới tải không đổi, đã qua giai đoạn đầu; "
-              + "Asaoka – giai đoạn giữ tải, các lần đo cách đều thời gian (U là tỷ lệ S_n/S∞ theo mô hình); Terzaghi – cố kết thấm một chiều, cần chiều dài đường thoát nước.",
+              + "Asaoka – giai đoạn giữ tải, lún đã vào giai đoạn tắt dần dạng mũ (U là tỷ lệ S_n/S∞ theo mô hình); Terzaghi – cố kết thấm một chiều, cần chiều dài đường thoát nước.",
               $"Spread between methods {N(r.SpreadPct, 1)} %. Conditions of use: Hyperbolic – settlement under constant load, past the initial stage; "
-              + "Asaoka – load-holding stage, equally spaced readings (U is the model ratio S_n/S∞); Terzaghi – one-dimensional consolidation, drainage path length required."));
+              + "Asaoka – load-holding stage, settlement already in the exponential decay stage (U is the model ratio S_n/S∞); Terzaghi – one-dimensional consolidation, drainage path length required."));
         var ttu = new TableBlock(L("Bảng 7.2 – Thời điểm đạt các mức cố kết", "Table 7.2 – Time to reach degrees of consolidation"),
             ["U", "Hyperbol", "Asaoka (S/S∞)", "Terzaghi"],
             [.. r.TimeToU.Select(x => new object?[] { $"{N(x.U * 100, 0)} %", Dd(x.Hyp, hyp?.Ok == true, null), Dd(x.Asa, asa?.Ok == true, null), Dd(x.Terz, hasTerz, null) })], [],

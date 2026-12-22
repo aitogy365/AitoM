@@ -7,12 +7,15 @@
 # cú pháp khác); pg_dump lấy tài khoản từ biến môi trường SẴN CÓ trong container postgis. Dump ra tệp tạm, kiểm rồi mới đổi tên – lỗi giữa chừng
 # không để lại tệp dở dang bị tính vào 8 bản giữ.
 set -euo pipefail
+MT=${AITO_MOI_TRUONG:-kiem-thu}   # RS-25: kiem-thu | chinh-thuc – dự án compose aitomonitoring-$MT, thư mục /opt/aitomonitoring/$MT
+case "$MT" in kiem-thu|chinh-thuc) ;; *) echo "AITO_MOI_TRUONG không hợp lệ: $MT (kiem-thu | chinh-thuc)" >&2; exit 2 ;; esac
+SL=/var/backups/aitomonitoring; [ "$MT" = kiem-thu ] || SL=$SL/$MT   # sao lưu: môi trường kiểm thử giữ đường cũ
 h=${1:?thiếu mã commit}
 [[ "$h" =~ ^[0-9a-f]{7}$ ]] || { echo "mã commit không hợp lệ: $h" >&2; exit 2; }
-cd "${AITO_DIR:-/opt/aitomonitoring/kiem-thu}"   # AITO_DIR / AITO_PG_BACKUP_DIR chỉ cho kiểm thử (RS-16)
+cd "${AITO_DIR:-/opt/aitomonitoring/$MT}"   # AITO_DIR / AITO_PG_BACKUP_DIR chỉ cho kiểm thử (RS-16)
 env_dir=$PWD
-dir=${AITO_PG_BACKUP_DIR:-/var/backups/aitomonitoring/pg}
-C=aitomonitoring-kiem-thu-postgis-1
+dir=${AITO_PG_BACKUP_DIR:-$SL/pg}
+C=aitomonitoring-$MT-postgis-1
 ts=$(date +%Y%m%d-%H%M%S)
 f=$dir/truoc-$h-$ts.dump
 docker exec "$C" sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$f.tmp" || { echo "LỖI: pg_dump thất bại – không triển khai" >&2; rm -f "$f.tmp"; exit 1; }

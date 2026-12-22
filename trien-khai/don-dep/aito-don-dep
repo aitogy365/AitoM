@@ -5,6 +5,9 @@
 # Giữ: ảnh API đang chạy + 2 bản mới nhất khác; ảnh giả lập đang chạy (không chạy giả lập → giữ mọi ảnh giả lập); 3 thư mục mã nguồn và 3 gói /tmp/src-*.tgz mới nhất;
 #      bộ nhớ đệm build ≤ 2 GB.
 set -euo pipefail
+MT=${AITO_MOI_TRUONG:-kiem-thu}   # RS-25: kiem-thu | chinh-thuc – dự án compose aitomonitoring-$MT, thư mục /opt/aitomonitoring/$MT
+case "$MT" in kiem-thu|chinh-thuc) ;; *) echo "AITO_MOI_TRUONG không hợp lệ: $MT (kiem-thu | chinh-thuc)" >&2; exit 2 ;; esac
+SL=/var/backups/aitomonitoring; [ "$MT" = kiem-thu ] || SL=$SL/$MT   # sao lưu: môi trường kiểm thử giữ đường cũ
 MODE=${1:-xem}
 NGUONG_CANH_BAO=80   # % ổ đĩa – vượt thì ghi cảnh báo (mức err) vào nhật ký
 HEX='^[0-9a-f]{7}$'
@@ -14,9 +17,9 @@ if pgrep -f 'docker(-buildx)? (build|buildx build)|docker compose (build|up)|dot
   echo "Đang có build/triển khai chạy – bỏ qua lần dọn này"; exit 0
 fi
 
-cur_api=$(docker inspect -f '{{.Config.Image}}' aitomonitoring-kiem-thu-api-1 | sed 's/.*://')
+cur_api=$(docker inspect -f '{{.Config.Image}}' aitomonitoring-$MT-api-1 | sed 's/.*://')
 # RS-15: container giả lập là TÙY CHỌN (profile «mau»; môi trường chính thức không có – AR1). Trước: thiếu container → set -e dừng TRƯỚC mọi bước dọn.
-cur_sim=$(docker inspect -f '{{.Config.Image}}' aitomonitoring-kiem-thu-mau-thiet-bi-1 2>/dev/null | sed 's/.*://' || true)
+cur_sim=$(docker inspect -f '{{.Config.Image}}' aitomonitoring-$MT-mau-thiet-bi-1 2>/dev/null | sed 's/.*://' || true)
 [[ "$cur_api" =~ $HEX ]] || { echo "Không xác định được ảnh API đang chạy – dừng"; exit 1; }
 [[ "$cur_sim" =~ $HEX ]] || cur_sim=""
 echo "Ảnh API đang chạy: $cur_api · giả lập: ${cur_sim:-không chạy (giữ nguyên mọi ảnh giả lập)}"

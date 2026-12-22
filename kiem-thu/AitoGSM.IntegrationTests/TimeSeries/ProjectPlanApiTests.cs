@@ -557,6 +557,8 @@ public sealed class ProjectPlanApiTests(PostgresFixture fx) : IClassFixture<Post
             // trả lại: bắt buộc lý do, thiết lập giữ nguyên
             var l2 = Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray());
             var id2 = (await Ok(await a.SendAsync(W(HttpMethod.Post, "/api/v1/project-plan/submit", withTwo with { Dataloggers = [adl with { DataloggerId = did, Sensors = [adl.Sensors[0] with { PointId = pointId }] }] })))).GetProperty("changeId").GetGuid();
+            // RS-07: «hủy bản chờ duyệt của chính mình» – quản trị khác không hủy được (phải Trả lại, có lý do)
+            Assert.Equal(HttpStatusCode.Forbidden, (await a2.SendAsync(W(HttpMethod.Delete, $"/api/v1/setup-changes/{id2}"))).StatusCode);
             await Bad(await a2.SendAsync(W(HttpMethod.Post, $"/api/v1/setup-changes/{id2}/reject", new SetupReason(""))));
             Assert.Equal(HttpStatusCode.NoContent, (await a2.SendAsync(W(HttpMethod.Post, $"/api/v1/setup-changes/{id2}/reject", new SetupReason("Thiếu hệ số PZ-02")))).StatusCode);
             Assert.Equal(2, Assert.Single((await Ok(await a.GetAsync($"/api/v1/projects/{pid}/setup"))).EnumerateArray()).GetProperty("sensors").GetArrayLength());

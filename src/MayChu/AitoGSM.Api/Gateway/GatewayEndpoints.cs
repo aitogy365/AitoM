@@ -220,20 +220,23 @@ public static class GatewayEndpoints
         g.MapGet("/{gatewayId:guid}/node-red-flow", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, GatewayService svc, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
-            var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
+            var x = await db.Gateways.SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
             if (x is null) return ApiProblem.NotFound(http);
             if (x.Model != UsrM300.Model) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chương trình Node-RED chỉ dành cho USR-M300.");
+            if (GatewayService.EnsureIngestToken(x)) await db.SaveChangesAsync(ct); // RS-04: gateway cũ chưa có token
             await using var res = typeof(GatewayEndpoints).Assembly.GetManifestResourceStream("aito-m300-flow.json")!;
             var text = await new StreamReader(res).ReadToEndAsync(ct);
             static string J(string s) => JsonSerializer.Serialize(s)[1..^1]; // thoát ký tự cho chuỗi JSON
-            text = text.Replace("__AITO_GATEWAY_ID__", J(x.Code)).Replace("__AITO_SERVER__", J(svc.PublicBaseUrl));
+            text = text.Replace("__AITO_GATEWAY_ID__", J(x.Code)).Replace("__AITO_SERVER__", J(svc.PublicBaseUrl))
+                .Replace("__AITO_GATEWAY_TOKEN__", J(GatewayService.Str(x.Config.RootElement, GatewayService.IngestTokenKey) ?? ""));
             return Results.File(System.Text.Encoding.UTF8.GetBytes(text), "application/json", $"aito-m300-{x.Code}.json");
         });
 
         g.MapGet("/{gatewayId:guid}/config", async (HttpContext http, Guid projectId, Guid gatewayId, AitoDbContext db, GatewayService svc, CancellationToken ct) =>
         {
             if (await Admin(http) is { } d) return d;
-            var x = await db.Gateways.AsNoTracking().SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
+            var x = await db.Gateways.SingleOrDefaultAsync(z => z.GatewayId == gatewayId && z.ProjectId == projectId, ct);
+            if (x is not null && GatewayService.EnsureIngestToken(x)) await db.SaveChangesAsync(ct); // RS-04: gateway cũ chưa có token → cấp để cài vào thiết bị
             return x is null ? ApiProblem.NotFound(http) : Results.Text((await svc.BuildConfigAsync(x, ct)).ToJsonString(new JsonSerializerOptions { WriteIndented = true }), "application/json");
         });
 
@@ -270,6 +273,10 @@ public static class GatewayEndpoints
         // USR-M100 không dùng các endpoint này: số liệu do máy chủ tự hỏi qua MQTT
         // Gateway GENERIC (QĐ 15/12/2026) chỉ nhận qua /api/v1/ingest có token – không qua đường nhận diện bằng mã
         if (g is null || g.Model == UsrM100.Model || g.Model == VendorGateway.Model) return (null, default, Results.Json(new { status = "UNAUTHORIZED" }, statusCode: 401));
+        // RS-04: phải kèm token riêng của gateway (so hằng thời gian) – chỉ biết mã gateway không đủ để gửi số liệu / lấy cấu hình
+        var token = GatewayService.GatewayTokenFrom(http.Request.Headers.Authorization.ToString(), http.Request.Headers["X-Aito-Gateway-Token"].ToString(),
+            http.Request.Query["token"].ToString());
+        if (!GatewayService.TokenMatches(g, token)) return (null, default, Results.Json(new { status = "UNAUTHORIZED" }, statusCode: 401));
         return (g, payload, null);
     }
 

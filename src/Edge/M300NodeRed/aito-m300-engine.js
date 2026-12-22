@@ -21,7 +21,7 @@ function createEngine(opts) {
   opts = opts || {};
   const nowMs = opts.now || (() => Date.now());
   const S = {
-    gatewayId: opts.gatewayId || '', server: (opts.server || '').replace(/\/+$/, ''),
+    gatewayId: opts.gatewayId || '', server: (opts.server || '').replace(/\/+$/, ''), token: opts.token || '',
     cfg: null, cfgVersion: -1, clockOff: 0, tzOff: 0, lastSlot: null, seq: 0, bootId: 'N' + stamp(nowMs()),
     queue: [], dirty: false, lastSave: 0, inflight: null, nextSend: 0, backoff: 0, lastCfgAt: -1e15, cfgPending: false, lastHb: -1e15,
     ports: {}, cycle: null, clockOk: {}, clockTried: {},
@@ -29,6 +29,8 @@ function createEngine(opts) {
   };
 
   function out() { return [[], [], [], [], []]; }
+  // RS-04: máy chủ chỉ nhận yêu cầu kèm token riêng của gateway (website › Kết nối – có sẵn trong chương trình tải về)
+  function hdr(extra) { return Object.assign({ Authorization: 'Bearer ' + S.token }, extra || {}); }
   function log(o, text) { o[4].push({ payload: '[AITO] ' + text }); }
   function utcIso(ms) { return new Date(ms).toISOString().replace(/\.\d{3}Z$/, '.000Z'); }
   function serverNow() { return nowMs() + S.clockOff; }
@@ -243,7 +245,7 @@ function createEngine(opts) {
     if (S.inflight || S.queue.length === 0 || !S.cfg || nowMs() < S.nextSend) return;
     const m = S.queue[0];
     S.inflight = { kind: 'telemetry', id: m.messageId, at: nowMs() };
-    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.telemetryUrl, headers: { 'Content-Type': 'application/json' }, payload: JSON.stringify(m), aito: S.inflight });
+    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.telemetryUrl, headers: hdr({ 'Content-Type': 'application/json' }), payload: JSON.stringify(m), aito: S.inflight });
   }
 
   function onHttp(o, msg) {
@@ -277,7 +279,7 @@ function createEngine(opts) {
 
   function heartbeat(o) {
     if (!S.cfg) return;
-    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.heartbeatUrl, headers: { 'Content-Type': 'application/json' }, aito: { kind: 'heartbeat' },
+    o[2].push({ topic: 'http', method: 'POST', url: S.cfg.https.heartbeatUrl, headers: hdr({ 'Content-Type': 'application/json' }), aito: { kind: 'heartbeat' },
       payload: JSON.stringify({ messageType: 'heartbeat', gatewayId: S.gatewayId, gatewayModel: 'USR-M300', bootId: S.bootId, sequence: S.seq, timestamp: utcIso(serverNow()),
         configVersion: S.cfgVersion, clockOffsetSeconds: Math.round(S.clockOff / 1000), queueLength: S.queue.length, counters: S.counters }) });
   }
@@ -290,6 +292,7 @@ function createEngine(opts) {
       case 'boot':
         if (msg.gatewayId) S.gatewayId = String(msg.gatewayId).trim();
         if (msg.server) S.server = String(msg.server).trim().replace(/\/+$/, '');
+        if (msg.token) S.token = String(msg.token).trim();
         break;
       case 'restore':
         try {
@@ -306,7 +309,7 @@ function createEngine(opts) {
     const every = S.cfg ? (S.cfg.configCheckSeconds || 60) * 1000 : 10000;
     if (S.gatewayId && S.server && !S.cfgPending && t - S.lastCfgAt >= every) {
       S.lastCfgAt = t; S.cfgPending = true;
-      o[2].push({ topic: 'http', method: 'GET', url: S.server + '/api/v1/gateway-ingestion/config?gatewayId=' + encodeURIComponent(S.gatewayId), aito: { kind: 'config' } });
+      o[2].push({ topic: 'http', method: 'GET', url: S.server + '/api/v1/gateway-ingestion/config?gatewayId=' + encodeURIComponent(S.gatewayId), headers: hdr(), aito: { kind: 'config' } });
     }
     if (S.cfgPending && t - S.lastCfgAt > 60000) S.cfgPending = false; // không có phản hồi → cho thử lại
     if (S.inflight && t - S.inflight.at > 60000) { S.inflight = null; S.nextSend = t + 5000; }

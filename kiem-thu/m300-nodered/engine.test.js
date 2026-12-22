@@ -28,8 +28,8 @@ function config(over) {
 function harness(opts) {
   opts = opts || {};
   let t = T0;
-  const e = createEngine({ now: () => t, gatewayId: 'M300A', server: SERVER });
-  const sent = { COM1: [], COM2: [] }, posts = [], files = [], logs = [];
+  const e = createEngine({ now: () => t, gatewayId: 'M300A', server: SERVER, token: 'tok-M300A' });
+  const sent = { COM1: [], COM2: [] }, posts = [], files = [], logs = [], requests = [];
   const pendingRx = []; // [{at, port, payload}]
   const pendingHttp = [];
   let online = opts.online !== false;
@@ -72,6 +72,7 @@ function harness(opts) {
         else { const r = ace(m.payload.toString('latin1')); if (r) { const half = Math.floor(r.length / 2); pendingRx.push({ at: t + 800, port, payload: r.slice(0, half) }, { at: t + 900, port, payload: r.slice(half) }); } }
       }
     for (const m of o[2]) {
+      requests.push(m);
       if (m.method === 'POST' && /telemetry/.test(m.url)) posts.push(JSON.parse(m.payload));
       pendingHttp.push({ at: t + 100, msg: m });
     }
@@ -91,7 +92,7 @@ function harness(opts) {
     }
   }
   function run(ms) { const end = t + ms; while (t < end) { t += 250; deliver(); route(e.handle({ topic: 'tick' })); } }
-  return { e, run, inject: m => route(e.handle(m)), sent, posts, files, logs, now: () => t, setOnline: v => { online = v; }, setSkew: s => { deviceSkewS = s; }, regs };
+  return { e, run, inject: m => route(e.handle(m)), sent, posts, requests, files, logs, now: () => t, setOnline: v => { online = v; }, setSkew: s => { deviceSkewS = s; }, regs };
 }
 
 test('đo đúng mốc tròn (giờ dự án), ADL COM1 tuần tự + Z-8AI COM2 song song, một bản tin đúng schema, gửi HTTPS được xác nhận thì xóa khỏi hàng đợi', () => {
@@ -214,5 +215,14 @@ test('tệp chương trình Node-RED (aito-m300-flow.json) khớp lõi hiện t�
   const fn = nodes.find(x => x.type === 'function');
   assert.ok(fn.initialize.includes(fs.readFileSync(path.join(__dirname, '../../src/Edge/M300NodeRed/aito-m300-engine.js'), 'utf8')));
   const tab = nodes.find(x => x.type === 'tab');
-  assert.deepEqual(tab.env.map(e => e.value), ['__AITO_GATEWAY_ID__', '__AITO_SERVER__']);
+  assert.deepEqual(tab.env.map(e => e.value), ['__AITO_GATEWAY_ID__', '__AITO_SERVER__', '__AITO_GATEWAY_TOKEN__']);
+  assert.ok(fn.initialize.includes("token: env.get('AITO_GATEWAY_TOKEN')"));
+});
+
+test('RS-04: mọi yêu cầu HTTPS (cấu hình, số liệu, nhịp sống) kèm token gateway trong header Authorization', () => {
+  const h = harness();
+  h.run(16 * 60 * 1000);
+  const kinds = new Set(h.requests.map(m => m.aito && m.aito.kind));
+  assert.ok(kinds.has('config') && kinds.has('telemetry') && kinds.has('heartbeat'));
+  for (const m of h.requests) assert.equal((m.headers || {}).Authorization, 'Bearer tok-M300A', m.aito && m.aito.kind);
 });

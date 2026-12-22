@@ -67,6 +67,9 @@ public static class LinAlg
             for (var j = 0; j < u; j++) m[i, j] = a[i, j] * s;
             b[i] = l[i] * s;
         }
+        // chuẩn cột của √P·A – để ước lượng số điều kiện trên ma trận đã chuẩn hóa cột (bất biến theo đơn vị từng ẩn – TL-11)
+        var colNorm = new double[u];
+        for (var j = 0; j < u; j++) { double s2 = 0; for (var i = 0; i < n; i++) s2 += m[i, j] * m[i, j]; colNorm[j] = s2 > 0 ? Math.Sqrt(s2) : 1; }
         // Householder QR tại chỗ: R ở tam giác trên của m, Qᵀb ở b
         for (var k = 0; k < u; k++)
         {
@@ -132,7 +135,16 @@ public static class LinAlg
             vres[i] = s - l[i];
             omega += w[i] * vres[i] * vres[i];
         }
-        return new LsqResult(x, q, vres, omega, n - u, maxR / minR);
+        // số điều kiện chuẩn 1 của R·D⁻¹ (D = chuẩn cột): κ₁ = ‖R·D⁻¹‖₁·‖D·R⁻¹‖₁ – cùng κ với √P·A·D⁻¹ (sai khác κ₂ không quá hệ số u);
+        // thay cho maxR/minR của R chưa chuẩn hóa (phụ thuộc đơn vị cột, không phải số điều kiện thật)
+        double nR = 0, nRi = 0;
+        for (var j = 0; j < u; j++)
+        {
+            double cr = 0, ci = 0;
+            for (var i = 0; i <= j; i++) { cr += Math.Abs(m[i, j]) / colNorm[j]; ci += Math.Abs(rinv[i, j]) * colNorm[i]; }
+            nR = Math.Max(nR, cr); nRi = Math.Max(nRi, ci);
+        }
+        return new LsqResult(x, q, vres, omega, n - u, nR * nRi);
     }
 
     /// <summary>Nghịch đảo ma trận đối xứng xác định dương (Cholesky).</summary>

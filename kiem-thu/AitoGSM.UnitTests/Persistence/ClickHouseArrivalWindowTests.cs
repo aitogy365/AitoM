@@ -64,6 +64,16 @@ public sealed class ClickHouseArrivalWindowTests
         Assert.DoesNotContain("computed_at > {f:", AlarmService.BacklogSql("ENG", "aito"));
     }
 
+    /// <summary>RS-08: số đo gốc cũng đi theo con trỏ trong nhóm cùng persisted_at (lọc thô «≥» mốc nhỏ nhất + điều kiện con trỏ).</summary>
+    [Fact]
+    public void SoDoGoc_HangDoi_CoConTroTrongNhom()
+    {
+        var sql = AlarmService.BacklogSql("RAW", "aito");
+        Assert.Contains("persisted_at >= {f:DateTime64(3, 'UTC')}", sql);
+        Assert.DoesNotContain("persisted_at > {f:", sql);
+        Assert.Contains("measured_at > arrayElement({c:", sql);
+    }
+
     [Fact]
     public void Lo_La35NgayTruocMocDen() =>
         Assert.Equal("2026-11-16 03:00:00.000", ArrivalWindow.Lo(new DateTimeOffset(2026, 12, 21, 3, 0, 0, TimeSpan.Zero)));

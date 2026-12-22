@@ -81,15 +81,4 @@ public static class AlarmQueue
         if (kept.Count == 0) return new(ordered, new QueueCursor(lt, lm)); // cả lô cùng một khóa – không thể xảy ra với hạn mức hiện tại
         return new(kept, new QueueCursor(ts(kept[^1]), measuredAt(kept[^1])));
     }
-
-    /// <summary>
-    /// Số đo gốc (giữ ngữ nghĩa mốc theo persisted_at + chọn tại mốc): lô bị cắt → bỏ nhóm cùng thời điểm lưu cuối; nếu cả lô một nhóm thì giữ cả lô.
-    /// </summary>
-    public static IReadOnlyList<T> DropCutGroup<T>(IReadOnlyList<T> rows, Func<T, DateTime> ts, bool truncated)
-    {
-        if (!truncated || rows.Count == 0) return rows;
-        var lt = rows.Max(ts);
-        var kept = rows.Where(r => ts(r) != lt).ToList();
-        return kept.Count > 0 ? kept : rows;
-    }
 }

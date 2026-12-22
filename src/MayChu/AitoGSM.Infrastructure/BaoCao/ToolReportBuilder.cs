@@ -1,4 +1,5 @@
 using System.Globalization;
+using AitoGSM.Domain.GeoConvert;
 using AitoGSM.Domain.Reporting;
 using AitoGSM.Domain.Tools;
 
@@ -243,7 +244,7 @@ public static partial class ToolReportBuilder
         return $"{p[0]}°{p[1]}′{p[2]}″";
     }
 
-    public static ReportDocument PlanNet(PnResult r, PlanNetFormat f, string name, string? grade, DateTimeOffset now, string? promo)
+    public static ReportDocument PlanNet(PnResult r, PlanNetFormat f, string name, string? grade, DateTimeOffset now, string? promo, ProvinceMeridian? province = null)
     {
         int sd = Math.Clamp(f.SecDec, 0, 4), md = Math.Clamp(f.MDec, 0, 5);
         string M(double v) => F(Math.Round(v, md) == 0 ? 0 : v, md);   // không in "-0.000"
@@ -269,7 +270,8 @@ public static partial class ToolReportBuilder
         info.Add((L("Phương pháp bình sai", "Adjustment method"), r.Free ? L("Tự do – định vị theo các điểm có tọa độ", "Free – positioned on the points with coordinates") : L("Phụ thuộc", "Dependent")));
         if (r.K0 > 0) info.Add((L("Hệ tọa độ", "Coordinate system"), r.Projection switch
         {
-            "utm3" => L($"VN-2000 (UTM múi chiếu 3°) K = {Inv(r.K0)}", $"VN-2000 (UTM 3° zone) K = {Inv(r.K0)}"),
+            // TL-24: tỉnh chọn từ bảng kinh tuyến trục (TT 973/2001/TT-TCĐC) – ghi rõ L0 + tỉnh + văn bản; không chọn thì giữ dòng cũ
+            "utm3" => L($"VN-2000 (UTM múi chiếu 3°) K = {Inv(r.K0)}", $"VN-2000 (UTM 3° zone) K = {Inv(r.K0)}") + (province is null ? "" : "; " + Vn2000Meridians.ReportLine(province)),
             "utm6" => L($"VN-2000 (UTM múi chiếu 6°) K = {Inv(r.K0)}", $"VN-2000 (UTM 6° zone) K = {Inv(r.K0)}"),
             _ => "HN-72 (Gauss) K = 1",
         }));

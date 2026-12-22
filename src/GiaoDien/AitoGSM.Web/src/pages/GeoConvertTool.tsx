@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Ico, NumField } from '../ui'
 import { sha256File, Sha256 } from './sha256'
 import { pal } from '../palette'
+import { apDungTinh, conKhopTinh, nhanTinh, sapXepTinh, type BangKinhTuyen, type ThamSoTm } from '../kinhtuyen'
 
 /**
  * AitoGeoConvert R02 (chủ dự án 29/11/2026 – "lập trình module mới và để vào phần Tools").
@@ -20,6 +21,7 @@ const L = {
     mode: 'Cách chuyển', mRigid: 'Dời – xoay', mRigidSub: 'Phép cứng: giữ nguyên khoảng cách và góc (hệ giả định → hệ công trình…)',
     mSim: 'Dời – xoay – tỷ lệ', mSimSub: 'Phép đồng dạng: thêm hệ số tỷ lệ đồng nhất', mCrs: 'Chuyển hệ tọa độ', mCrsSub: 'VN-2000 ↔ WGS 84, UTM, múi 3°/6°, kinh tuyến trục tùy chỉnh',
     src: 'Hệ tọa độ nguồn', dst: 'Hệ tọa độ đích', choose: '— chọn theo hồ sơ —', custom: 'Tùy chỉnh kinh tuyến trục…', base: 'Datum', cm: 'Kinh tuyến trục L0', k0: 'Hệ số k0', fe: 'False Easting', fn: 'False Northing',
+    prov: 'Tỉnh – kinh tuyến trục', provManual: '— nhập tay —', provHint: 'Tên tỉnh theo văn bản năm 2001 (trước sắp xếp tỉnh 2025)',
     tm3: 'TM-3 (k0 = 0,9999)', tm6: 'TM-6 / UTM (k0 = 0,9996)', datumOp: 'Phép chuyển datum', resultCrs: 'Hệ của tọa độ kết quả (để xuất KML / kinh-vĩ độ)', none: 'Không xác định',
     params: 'Nhập tham số', fit: 'Tính từ cặp điểm', ox: 'Tâm quay E', oy: 'Tâm quay N', tx: 'Dời ΔE', ty: 'Dời ΔN', rot: 'Góc quay', ccw: 'Ngược chiều kim đồng hồ (+)', cw: 'Theo chiều kim đồng hồ (+)', scale: 'Tỷ lệ',
     ctrl: 'Điểm khống chế (xác định tham số)', chk: 'Điểm kiểm tra ĐỘC LẬP (không tham gia xác định)', pasteHint: 'Dán từ Excel: Tên · E · N · E mới · N mới (mỗi dòng một điểm)',
@@ -45,6 +47,7 @@ const L = {
     mode: 'Method', mRigid: 'Move – rotate', mRigidSub: 'Rigid: distances and angles preserved (local grid → site grid…)',
     mSim: 'Move – rotate – scale', mSimSub: 'Similarity: adds a uniform scale', mCrs: 'Change CRS', mCrsSub: 'VN-2000 ↔ WGS 84, UTM, 3°/6° zones, custom central meridian',
     src: 'Source CRS', dst: 'Target CRS', choose: '— choose from the record —', custom: 'Custom central meridian…', base: 'Datum', cm: 'Central meridian L0', k0: 'Scale k0', fe: 'False Easting', fn: 'False Northing',
+    prov: 'Province – central meridian', provManual: '— enter manually —', provHint: 'Province names as in the 2001 circular (before the 2025 merger)',
     tm3: 'TM-3 (k0 = 0.9999)', tm6: 'TM-6 / UTM (k0 = 0.9996)', datumOp: 'Datum transformation', resultCrs: 'CRS of the result (for KML / lon-lat)', none: 'Undefined',
     params: 'Enter parameters', fit: 'Compute from point pairs', ox: 'Pivot E', oy: 'Pivot N', tx: 'Shift ΔE', ty: 'Shift ΔN', rot: 'Rotation', ccw: 'Counter-clockwise (+)', cw: 'Clockwise (+)', scale: 'Scale',
     ctrl: 'Control points (determine parameters)', chk: 'INDEPENDENT check points (not used to determine)', pasteHint: 'Paste from Excel: Name · E · N · new E · new N (one point per line)',
@@ -68,7 +71,7 @@ type T = typeof L.vi
 interface Crs { id: string; name: string; datum: string; projection: string; centralMeridian: number | null; scaleFactor: number | null; falseEasting: number | null; falseNorthing: number | null
   axisOrder: string; linearUnit: string; parameterSource: string; verifiedStatus: string; supported: boolean; reason: string | null; proj4: string | null }
 interface DatumOp { id: string; name: string; datum: string; default: boolean; accuracyM: number; areaOfUse: string; note: string }
-interface Catalog { crs: Crs[]; datumOperations: DatumOp[]; datumSource: string }
+interface Catalog { crs: Crs[]; datumOperations: DatumOp[]; datumSource: string; meridians?: BangKinhTuyen }
 interface FileRow { key: string; file?: File; name: string; dir: string | null; size: number; format: string; fileId?: string; state: 'hash' | 'up' | 'inspect' | 'ready' | 'rejected' | 'failed'
   progress: number; error?: string; meta?: Record<string, unknown> }
 interface Check { code: string; message: string; blocking: boolean; fileId?: string | null; fix?: string | null }
@@ -167,8 +170,8 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
   const [sel, setSel] = useState(0)
   const [mode, setMode] = useState<'RIGID_2D' | 'SIMILARITY_2D' | 'CRS_OPERATION'>('CRS_OPERATION')
   const [srcCrs, setSrcCrs] = useState(''); const [dstCrs, setDstCrs] = useState('')
-  const [cs, setCs] = useState({ base: 'VN-2000', cm: '105.5', k0: '0.9999', fe: '500000', fn: '0' })
-  const [cd, setCd] = useState({ base: 'VN-2000', cm: '105.5', k0: '0.9999', fe: '500000', fn: '0' })
+  const [cs, setCs] = useState<ThamSoTm>({ base: 'VN-2000', cm: '105.5', k0: '0.9999', fe: '500000', fn: '0', prov: '' })
+  const [cd, setCd] = useState<ThamSoTm>({ base: 'VN-2000', cm: '105.5', k0: '0.9999', fe: '500000', fn: '0', prov: '' })
   const [datumOp, setDatumOp] = useState('')
   const [fit, setFit] = useState(false)
   const [p, setP] = useState({ ox: '0', oy: '0', tx: '0', ty: '0', rot: '0', conv: 'CCW', scale: '1' })
@@ -284,7 +287,9 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
   const formats = [...new Set(rows.map(r => r.format))]
   const outOptions = formats.length ? ['dwg', 'dxf', 'kml', 'kmz', 'csv', 'xlsx'].filter(x => formats.every(f => allowed(f).includes(x))) : []
   const hasTable = formats.some(f => f === 'csv' || f === 'txt' || f === 'xlsx'), hasCad = formats.some(f => f === 'dwg' || f === 'dxf'), hasKml = formats.some(f => f === 'kml' || f === 'kmz')
-  const customOf = (c: typeof cs) => ({ base: c.base, centralMeridian: n(c.cm), scaleFactor: n(c.k0), falseEasting: n(c.fe), falseNorthing: n(c.fn), latitudeOrigin: 0 })
+  // TL-24: gửi tỉnh chỉ khi tham số còn đúng bảng – máy chủ kiểm lại và ghi tỉnh vào tên hệ (kết quả, báo cáo)
+  const customOf = (c: typeof cs) => ({ base: c.base, centralMeridian: n(c.cm), scaleFactor: n(c.k0), falseEasting: n(c.fe), falseNorthing: n(c.fn), latitudeOrigin: 0,
+    province: conKhopTinh(c, cat?.meridians ?? null) ? c.prov : null })
   const crsById = (id: string) => cat?.crs.find(c => c.id === id)
   const involvesVn = [srcCrs, dstCrs].some(id => id === 'CUSTOM' ? (id === srcCrs ? cs.base : cd.base) === 'VN-2000' : crsById(id)?.datum === 'VN-2000')
   const spec = () => ({
@@ -351,13 +356,22 @@ export function GeoConvertTool({ lang }: { lang: Lang }) {
     {cat?.crs.filter(c => c.supported && (!geoOnly || true)).map(c => <option key={c.id} value={c.id} title={c.reason ?? ''}>{c.id} · {c.name}</option>)}
     <option value="CUSTOM">{t.custom}</option>
   </>
-  const CustomCrs = ({ v, set }: { v: typeof cs; set: (x: typeof cs) => void }) => <div className="form-grid gc-custom">
-    <label className="field"><span className="field-label">{t.base}</span><select value={v.base} onChange={e => set({ ...v, base: e.target.value })}><option value="VN-2000">VN-2000</option><option value="WGS84">WGS 84</option></select></label>
-    <NumField label={t.cm} unit="°" value={v.cm} onChange={x => set({ ...v, cm: x })} required />
-    <label className="field"><span className="field-label">{t.k0}</span><select value={v.k0} onChange={e => set({ ...v, k0: e.target.value })}><option value="0.9999">{t.tm3}</option><option value="0.9996">{t.tm6}</option></select></label>
-    <NumField label={t.fe} unit="m" value={v.fe} onChange={x => set({ ...v, fe: x })} />
-    <NumField label={t.fn} unit="m" value={v.fn} onChange={x => set({ ...v, fn: x })} />
-  </div>
+  const CustomCrs = ({ v, set: set0 }: { v: typeof cs; set: (x: typeof cs) => void }) => {
+    const bang = cat?.meridians ?? null
+    // sửa tay khác bảng → bỏ gắn tỉnh (không để tên tỉnh đi kèm tham số không đúng văn bản)
+    const set = (x: typeof cs) => set0(x.prov && !conKhopTinh(x, bang) ? { ...x, prov: '' } : x)
+    return <div className="form-grid gc-custom">
+      {bang && bang.rows.length > 0 && <label className="field" title={`${bang.source}. ${t.provHint}`}><span className="field-label">{t.prov}</span>
+        <select value={v.prov} onChange={e => set0(apDungTinh(v, bang, e.target.value))}><option value="">{t.provManual}</option>
+          {sapXepTinh(bang.rows).map(r => <option key={r.no} value={r.province}>{nhanTinh(r)}</option>)}</select>
+        <span className="hint">{bang.source}</span></label>}
+      <label className="field"><span className="field-label">{t.base}</span><select value={v.base} onChange={e => set({ ...v, base: e.target.value })}><option value="VN-2000">VN-2000</option><option value="WGS84">WGS 84</option></select></label>
+      <NumField label={t.cm} unit="°" value={v.cm} onChange={x => set({ ...v, cm: x })} required />
+      <label className="field"><span className="field-label">{t.k0}</span><select value={v.k0} onChange={e => set({ ...v, k0: e.target.value })}><option value="0.9999">{t.tm3}</option><option value="0.9996">{t.tm6}</option></select></label>
+      <NumField label={t.fe} unit="m" value={v.fe} onChange={x => set({ ...v, fe: x })} />
+      <NumField label={t.fn} unit="m" value={v.fn} onChange={x => set({ ...v, fn: x })} />
+    </div>
+  }
   const CrsCard = ({ id }: { id: string }) => {
     const c = crsById(id); if (!c) return null
     return <dl className="gc-crs"><dt>{t.datum}</dt><dd>{c.datum}</dd><dt>{t.proj}</dt><dd>{c.projection === 'longlat' ? 'Lon/Lat (°)' : `TM · L0 ${c.centralMeridian}° · k0 ${c.scaleFactor} · FE ${c.falseEasting} · FN ${c.falseNorthing}`}</dd>

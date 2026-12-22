@@ -38,6 +38,10 @@ public sealed class CsvImportApiTests(PostgresFixture fx) : IClassFixture<Postgr
     public async Task XemTruoc_Nhap_NhapLaiKhongTrung()
     {
         var c = await LoginAs(fx.Seed.Admin);
+        // RS-07: form multipart gửi chéo trang (không có header X-Aito-Csrf) → từ chối, như mọi nhóm ghi khác
+        c.DefaultRequestHeaders.Remove(UserAuth.CsrfHeader);
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsync($"/api/v1/projects/{fx.Seed.Project}/import/csv/commit", Form(Csv, "{}"))).StatusCode);
+        c.DefaultRequestHeaders.Add(UserAuth.CsrfHeader, "1");
         var pr = await c.PostAsync($"/api/v1/projects/{fx.Seed.Project}/import/csv/preview", Form(Csv));
         Assert.Equal(HttpStatusCode.OK, pr.StatusCode);
         var pv = JsonDocument.Parse(await pr.Content.ReadAsStringAsync()).RootElement;

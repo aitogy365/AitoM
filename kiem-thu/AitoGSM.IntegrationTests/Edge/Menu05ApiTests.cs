@@ -163,6 +163,12 @@ public sealed class Menu05ApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         var dup = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/signal-links", new CreateSignalLinkRequest(fx.Seed.Identity, ch2, m1, t0, "nhầm")));
         Assert.Equal(HttpStatusCode.Conflict, dup.StatusCode);
         Assert.Contains("MEASUREMENT_IN_USE", await dup.Content.ReadAsStringAsync());
+        // RS-07: người không có quyền ghi không được dùng kiểm trùng để dò mã phép đo / kênh (trước: 409 kèm mã, trước cả kiểm quyền)
+        var src0 = (await a.GetFromJsonAsync<List<SignalLinkDto>>($"/api/v1/projects/{p}/signal-links"))!.Single(l => l.ChannelId == ch1).SignalSourceId;
+        var viewer = await User(fx.Seed.Viewer);
+        var probe = await viewer.SendAsync(W(HttpMethod.Post, $"/api/v1/signal-sources/{src0}/mappings", new CreateMappingRequest(m1, ch2, null, t0, "dò")));
+        Assert.NotEqual(HttpStatusCode.Conflict, probe.StatusCode);
+        Assert.DoesNotContain("MEASUREMENT_IN_USE", await probe.Content.ReadAsStringAsync());
         // đổi phép đo của nguồn kênh 1 sang m2 → bản cũ đóng tại thời điểm đổi
         var src = (await a.GetFromJsonAsync<List<SignalLinkDto>>($"/api/v1/projects/{p}/signal-links"))!.Single(l => l.ChannelId == ch1).SignalSourceId;
         var t1 = DateTimeOffset.UtcNow.AddSeconds(-5);

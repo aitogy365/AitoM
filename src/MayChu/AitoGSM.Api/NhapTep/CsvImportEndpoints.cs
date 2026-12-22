@@ -22,7 +22,7 @@ public static class CsvImportEndpoints
 
     public static IEndpointRouteBuilder MapCsvImportEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/v1/projects/{projectId:guid}/import/csv").RequireAuthorization();
+        var g = app.MapGroup("/api/v1/projects/{projectId:guid}/import/csv").RequireAuthorization().RequireCsrfHeaderOnWrites(); // RS-07: form multipart chéo trang
 
         g.MapPost("/preview", async (HttpContext http, Guid projectId, [FromForm] IFormFile file, [FromForm] string? tz, [FromForm] string? dateOrder,
             AitoDbContext db, CsvImportService svc, CancellationToken ct) =>

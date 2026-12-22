@@ -127,6 +127,16 @@ public sealed class AlarmHandlingApiTests(PostgresFixture fx) : IClassFixture<Po
         var detail = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
         Assert.Equal(1, detail.GetProperty("fieldChecks").GetArrayLength());
 
+        // RS-07: tệp Dam Safe của DỰ ÁN KHÁC gắn nhầm / cố ý vào mã lần kiểm tra này → không hiện, không tải được trong hồ sơ cảnh báo
+        var checkId = detail.GetProperty("fieldChecks")[0].GetProperty("checkId").GetGuid();
+        var form = new MultipartFormDataContent();
+        var png = new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]); png.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(png, "file", "du-an-khac.png");
+        var up = await a.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.OtherProject}/damsafe/attachments?entryId={checkId}") { Content = form, Headers = { { UserAuth.CsrfHeader, "1" } } });
+        var other = (await Ok(up)).GetProperty("data").GetProperty("attachmentId").GetGuid();
+        Assert.DoesNotContain((await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"))).GetProperty("photos").EnumerateArray(), x => x.GetProperty("attachmentId").GetGuid() == other);
+        Assert.Equal(HttpStatusCode.NotFound, (await v.GetAsync($"/api/v1/alarms/{ep}/photos/{other}")).StatusCode);
+
         // Đóng: khách hàng không được; chưa hồi phục → phải có lý do; thiếu nguyên nhân → từ chối
         Assert.Equal(HttpStatusCode.Forbidden, (await v.SendAsync(W(HttpMethod.Post, $"/api/v1/alarms/{ep}/close", new CloseAlarmRequest("Đã kiểm tra", "Mưa lớn", null)))).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarms/{ep}/close", new CloseAlarmRequest("Đã kiểm tra", "Mưa lớn", null)))).StatusCode);

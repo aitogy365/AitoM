@@ -151,7 +151,11 @@ public static class ConfigEndpoints
         g.MapPost("/signal-sources/{id:guid}/mappings", async (HttpContext http, Guid id, CreateMappingRequest r, AitoDbContext db, AccessService svc, CancellationToken ct) =>
         {
             var src = await db.SignalSources.AsNoTracking().SingleOrDefaultAsync(s => s.SignalSourceId == id, ct);
-            if (src is not null && await StationEndpoints.MeasurementInUseAsync(db, r.MeasurementId, r.EffectiveFrom, id, ct) is { } used)
+            // RS-07: kiểm trùng (trả mã phép đo / kênh đang dùng) chỉ sau khi đã có quyền ghi dự án và phép đo thuộc đúng dự án –
+            // trước đây chạy trước kiểm quyền → ai đăng nhập cũng dò được thông tin phép đo của dự án khác.
+            if (src is not null && await http.ScopeAsync() is { IsAitogy: true } sc && sc.CanRead(src.ProjectId)
+                && await db.Measurements.AnyAsync(x => x.MeasurementId == r.MeasurementId && x.ProjectId == src.ProjectId, ct)
+                && await StationEndpoints.MeasurementInUseAsync(db, r.MeasurementId, r.EffectiveFrom, id, ct) is { } used)
                 return ApiProblem.Of(http, 409, "MEASUREMENT_IN_USE", used);
             return await AitogyWrite(http, db, svc, ct, "mapping.create", src?.ProjectId, async () =>
             {

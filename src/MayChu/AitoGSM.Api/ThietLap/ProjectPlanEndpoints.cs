@@ -240,6 +240,8 @@ public static class ProjectPlanEndpoints
             var c = await db.SetupChanges.SingleOrDefaultAsync(x => x.ChangeId == id, ct);
             if (c is null) return ApiProblem.NotFound(http);
             if (c.Status != ApprovalFlow.Pending) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chỉ hủy được bản đang chờ duyệt.");
+            // RS-07: chỉ người gửi hủy được; quản trị khác dùng «Trả lại» (bắt buộc lý do, có nhật ký)
+            if (c.CreatedBy != scope.AccountId) return ApiProblem.Of(http, 403, "FORBIDDEN", "Chỉ người gửi mới hủy được bản chờ duyệt – người khác dùng «Trả lại» kèm lý do.");
             c.Status = ApprovalFlow.Rejected; c.DecidedBy = scope.AccountId; c.DecidedAt = clock.GetUtcNow(); c.RejectReason = "Người gửi hủy";
             access.Audit(scope.AccountId.ToString(), "setup.withdraw", "setup_change", id, c.ProjectId, null, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);

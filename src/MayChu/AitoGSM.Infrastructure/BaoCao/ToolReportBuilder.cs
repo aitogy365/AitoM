@@ -250,13 +250,14 @@ public static partial class ToolReportBuilder
             (L("Số lượng cạnh đo", "Number of measured distances"), I(r.Distances)),
             (L("Số phương vị đo", "Number of measured azimuths"), I(r.AzimuthCount)),
             (L("Sai số trung phương đo góc", "Angle standard error"), F(r.SigmaAngleSec, 2) + "″"),
-            (L("Sai số trung phương đo cạnh", "Distance standard error"), $"{Inv(r.DistAMm)}+{Inv(r.DistBPpm)}ppm(mm)"),
+            (L("Sai số trung phương đo cạnh", "Distance standard error"), r.DistQuadratic ? $"√({Inv(r.DistAMm)}² + ({Inv(r.DistBPpm)}ppm·D)²) (mm)" : $"{Inv(r.DistAMm)}+{Inv(r.DistBPpm)}ppm(mm)"),
             (L("Loại cạnh đo", "Distance type"), r.Slope
                 ? L($"Cạnh nghiêng – quy về cạnh ngang (theo góc thiên đỉnh: độ cong Trái Đất, chiết quang k = {Inv(r.RefractionK)}; theo chênh cao: √(S² − Δh²))",
                     $"Slope – reduced to horizontal (zenith angle: earth curvature, refraction k = {Inv(r.RefractionK)}; height difference: √(S² − Δh²))")
                 : L("Cạnh ngang", "Horizontal")),
         };
         if (r.AzimuthCount > 0) info.Add((L("Sai số trung phương đo phương vị", "Azimuth standard error"), F(r.SigmaAzSec, 2) + "″"));
+        if (r.GeoidN != 0 && r.Surface == "ellipsoid") info.Add((L("Dị thường độ cao N (h = H + N)", "Geoid undulation N (h = H + N)"), F(r.GeoidN, 3) + " m"));
         info.Add((L("Phương pháp bình sai", "Adjustment method"), r.Free ? L("Tự do – định vị theo các điểm có tọa độ", "Free – positioned on the points with coordinates") : L("Phụ thuộc", "Dependent")));
         if (r.K0 > 0) info.Add((L("Hệ tọa độ", "Coordinate system"), r.Projection switch
         {

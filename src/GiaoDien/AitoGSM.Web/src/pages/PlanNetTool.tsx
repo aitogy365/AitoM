@@ -19,6 +19,8 @@ const PN = {
     method: 'Phương pháp', dep: 'Phụ thuộc', free: 'Tự do – định vị theo điểm gần đúng', acc: 'Độ chính xác đo', mb: 'SS góc mβ (″)', ma: 'SS cạnh a (mm)', mbppm: 'b (ppm)', maz: 'SS phương vị (″)',
     red: 'Cải chính cạnh', rNone: 'Không hiệu chỉnh', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Về mặt', sNone: 'Không hiệu chỉnh', sEll: 'Mặt ellipsoid', sH: 'Mặt có độ cao (m)', hMean: 'Độ cao TB khu đo (m)',
+    geoidN: 'Dị thường độ cao N (m)', geoidHint: 'Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.',
+    dForm: 'Dạng sai số cạnh', dLin: 'a + b·D', dQuad: '√(a² + (b·D)²)',
     azKind: 'Phương vị đo là', azGeo: 'Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ', azGrid: 'Phương vị tọa độ (lưới)',
     angIn: 'Đơn vị góc nhập', angAuto: 'Tự động', uDpg: 'đpg liền (DDDMMSS.ss)', uDmmss: 'D.MMSS (máy tính)', uDms: 'Độ phút giây tách', uDeg: 'Độ thập phân', uGon: 'Gon (grad)',
     forAng: 'Góc đo', forAz: 'Phương vị', got: (u: string) => `đã nhận: ${u}`, unsure: 'chưa chắc – chọn đơn vị ở ô bên trái trước khi bình sai', pickUnit: (s: string) => `Chưa chắc đơn vị góc của cột ${s} (số thập phân có thể là độ hoặc gon) – chọn đơn vị ở mục «Đơn vị góc nhập» rồi bình sai.`,
@@ -67,6 +69,8 @@ const PN = {
     method: 'Method', dep: 'Dependent', free: 'Free – positioned on approximate points', acc: 'Measurement accuracy', mb: 'Angle mβ (″)', ma: 'Distance a (mm)', mbppm: 'b (ppm)', maz: 'Azimuth (″)',
     red: 'Distance reduction', rNone: 'None', rHn72: 'HN-72 (Gauss)', rUtm3: 'VN-2000 (UTM – 3°)', rUtm6: 'VN-2000 (UTM – 6°)',
     surf: 'Reduce to', sNone: 'None', sEll: 'Ellipsoid', sH: 'Surface at height (m)', hMean: 'Mean site height (m)',
+    geoidN: 'Geoid undulation N (m)', geoidHint: 'Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height.',
+    dForm: 'Distance error form', dLin: 'a + b·D', dQuad: '√(a² + (b·D)²)',
     azKind: 'Measured azimuths are', azGeo: 'Geodetic (astronomic, gyro, GNSS) – convergence applied', azGrid: 'Grid azimuths',
     angIn: 'Input angle unit', angAuto: 'Automatic', uDpg: 'packed DDDMMSS.ss', uDmmss: 'D.MMSS (calculator)', uDms: 'Separate D M S', uDeg: 'Decimal degrees', uGon: 'Gon (grad)',
     forAng: 'Angles', forAz: 'Azimuths', got: (u: string) => `detected: ${u}`, unsure: 'not certain – choose the unit on the left before adjusting', pickUnit: (s: string) => `The angle unit of the ${s} column is not certain (decimals may be degrees or gon) – choose the unit under «Input angle unit», then adjust.`,
@@ -146,7 +150,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const [name, setName] = useState(''); const [cls, setCls] = useState('c2')
   const [mb, setMb] = useState('5'); const [da, setDa] = useState('3'); const [db, setDb] = useState('2'); const [mz, setMz] = useState('1')
   const [proj, setProj] = useState<'none' | 'hn72' | 'utm3' | 'utm6'>('none'); const [surf, setSurf] = useState<'none' | 'ellipsoid' | 'height'>('none')
-  const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0')
+  const [hMean, setHMean] = useState('0'); const [h0, setH0] = useState('0'); const [geoidN, setGeoidN] = useState('0'); const [dQuad, setDQuad] = useState(false)
   const [azKind, setAzKind] = useState<'geo' | 'grid'>('geo')   // 11/12/2026: phương vị trắc địa → lưới cần góc hội tụ kinh tuyến
   const [secDec, setSecDec] = useState(2); const [mDec, setMDec] = useState(3)
   const [stab, setStab] = useState('5'); const [autoDatum, setAutoDatum] = useState(true); const [prevSig, setPrevSig] = useState('0')
@@ -289,7 +293,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   const body = (accept = accepted) => ({
     acceptPartial: accept, name, grade: CLASSES.some(c => c.key === cls) ? L[cls as 'c1'] : null,
     sigmaAngleSec: toNum(mb), distAMm: toNum(da), distBPpm: toNum(db) || 0, sigmaAzSec: toNum(mz) || 1,
-    projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, prevSigmaMm: Math.max(0, toNum(prevSig) || 0), secDec, mDec,
+    projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', distQuadratic: dQuad, geoidN: surf === 'ellipsoid' ? toNum(geoidN) || 0 : 0, meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, prevSigmaMm: Math.max(0, toNum(prevSig) || 0), secDec, mDec,
     points: parsed.okP.map(p => ({ point: p.p, x: p.X, y: p.Y })),
     angles: parsed.okA.map(a => ({ left: a.l, mid: a.m, right: a.r, valueDeg: a.v, sigmaSec: a.s })),
     distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope, refractionK: kVal,
@@ -389,6 +393,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
             <label className="ln-inline">{L.mb}<input className="num" value={mb} onChange={e => { setMb(e.target.value); setCls('custom') }} inputMode="decimal" /></label>
             <label className="ln-inline">{L.ma}<input className="num" value={da} onChange={e => setDa(e.target.value)} inputMode="decimal" /></label>
             <label className="ln-inline">{L.mbppm}<input className="num" value={db} onChange={e => setDb(e.target.value)} inputMode="decimal" /></label>
+            <div className="ln-row"><span>{L.dForm}</span><select value={dQuad ? 'q' : 'l'} onChange={e => { setDQuad(e.target.value === 'q'); setRes(null) }} aria-label={L.dForm}><option value="l">{L.dLin}</option><option value="q">{L.dQuad}</option></select></div>
             <label className="ln-inline">{L.maz}<input className="num" value={mz} onChange={e => setMz(e.target.value)} inputMode="decimal" /></label>
           </fieldset>
           <fieldset><legend>{L.dKind}</legend>
@@ -404,6 +409,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
             {radio('none', surf, setSurf, L.sNone)}{radio('ellipsoid', surf, setSurf, L.sEll)}{radio('height', surf, setSurf, L.sH)}
             {surf === 'height' && <input className="num" value={h0} onChange={e => setH0(e.target.value)} inputMode="decimal" aria-label={L.sH} />}
             {surf !== 'none' && <label className="ln-inline">{L.hMean}<input className="num" value={hMean} onChange={e => setHMean(e.target.value)} inputMode="decimal" /></label>}
+            {surf === 'ellipsoid' && <><label className="ln-inline">{L.geoidN}<input className="num" value={geoidN} onChange={e => { setGeoidN(e.target.value); setRes(null) }} inputMode="decimal" /></label><small className="muted">{L.geoidHint}</small></>}
           </fieldset>
           <fieldset><legend>{L.outFmt}</legend>
             <div className="ln-row"><span>{L.secDec}</span><select value={secDec} onChange={e => setSecDec(+e.target.value)} aria-label={L.secDec}>{[1, 2, 3].map(d => <option key={d} value={d}>{(0).toFixed(d)}″</option>)}</select></div>

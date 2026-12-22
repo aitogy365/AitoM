@@ -176,6 +176,32 @@
         "vi": "Ở lưới mặt bằng tự do, AitoGSM không chỉ so Ds với tiêu chuẩn (mm) mà kiểm định thống kê: (1) kiểm định tương thích toàn cục nhóm mốc định vị Ω = dᵀQ⁺d, T = Ω/(h·Mo²) so với F(95 %; h, f) – không đạt thì loại dần mốc đóng góp lớn nhất rồi kiểm định lại (Pelzer); (2) từng mốc T = dᵀQ⁻¹d/(2·Mo²) so với F(95 %; 2, f), kèm σDs – sai số trung phương của Ds theo phương dịch chuyển. Mốc ổn định khi không có ý nghĩa thống kê VÀ Ds ≤ tiêu chuẩn (tiêu chí phụ TCVN). Kết quả «Không ổn định – dịch chuyển có ý nghĩa thống kê» nghĩa là Ds nhỏ hơn tiêu chuẩn nhưng vượt độ chính xác lưới; «vượt tiêu chuẩn Ds (chưa có ý nghĩa thống kê)» nghĩa là lưới chưa đủ chính xác để khẳng định. Ô «SS tọa độ chu kỳ trước (mm)» khai sai số tọa độ chu kỳ trước để σDs và T tính đủ cả hai chu kỳ.",
         "en": "Free networks: global congruence test (Pelzer, T = Ω/(h·Mo²) vs F) with step-by-step removal, per-benchmark T vs F(95 %; 2, f) and σDs; the Ds criterion is secondary. 'Previous-epoch coord. std.' adds the previous epoch accuracy."
       }
+    },
+    {
+      "id": "net-sai-so-canh-geoid",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Dạng sai số cạnh √(a² + (b·D)²), dị thường độ cao N và tọa độ Y kèm số hiệu múi",
+        "en": "Distance error √(a² + (b·D)²), geoid undulation N and Y with zone prefix"
+      },
+      "keys": [
+        "dang sai so canh",
+        "can bac hai a b",
+        "a + b d",
+        "di thuong do cao",
+        "geoid n",
+        "do cao trac dia h = h + n",
+        "so hieu mui",
+        "y kem so mui",
+        "distance error form",
+        "geoid undulation"
+      ],
+      "answer": {
+        "vi": "«Dạng sai số cạnh» chọn a + b·D (cộng thẳng, mặc định) hoặc √(a² + (b·D)²) (cộng bình phương theo lý lịch máy). Khi quy cạnh «Về mặt: Mặt ellipsoid», nhập «Dị thường độ cao N (m)» để dùng độ cao trắc địa h = H + N thay cho độ cao thủy chuẩn H; N lấy từ mô hình geoid tại khu đo, để 0 nếu độ cao nhập đã là độ cao trên ellipsoid. Khi chọn phép chiếu (cải chính cạnh), tọa độ Y phải trong khoảng 0–1 000 000 m: nếu Y kèm số hiệu múi (vd. 18 577 440) máy báo lỗi – bỏ số hiệu múi (577 440) rồi bình sai.",
+        "en": "Distance error form: a + b·D or √(a² + (b·D)²). For ellipsoid reduction enter the geoid undulation N (h = H + N). With a projection, Y must be within 0–1,000,000 m: remove a zone prefix such as 18 577 440 → 577 440."
+      }
     }
   ]
 }

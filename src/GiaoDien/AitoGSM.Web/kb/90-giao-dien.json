@@ -36465,6 +36465,64 @@
    ]
   },
   {
+   "id": "ui-di-thuong-do-cao-n-m-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Dị thường độ cao N (m)",
+    "en": "Geoid undulation N (m)"
+   },
+   "keys": [
+    "Dị thường độ cao N (m)",
+    "Geoid undulation N (m)"
+   ],
+   "answer": {
+    "vi": "«Dị thường độ cao N (m)» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Geoid undulation N (m)\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Dị thường độ cao N (m)",
+     "say": {
+      "vi": "Đây là «Dị thường độ cao N (m)» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Geoid undulation N (m)\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dang-sai-so-canh-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Dạng sai số cạnh",
+    "en": "Distance error form"
+   },
+   "keys": [
+    "Dạng sai số cạnh",
+    "Distance error form"
+   ],
+   "answer": {
+    "vi": "«Dạng sai số cạnh» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Distance error form\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Dạng sai số cạnh",
+     "say": {
+      "vi": "Đây là «Dạng sai số cạnh» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Distance error form\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-phuong-vi-do-la-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -46191,6 +46249,10 @@
     {
      "vi": "Tự do – định vị theo điểm gần đúng",
      "en": "Free – positioned on approximate points"
+    },
+    {
+     "vi": "Độ cao trắc địa h = H + N, N lấy từ mô hình geoid tại khu đo. 0 = coi H là độ cao trên ellipsoid.",
+     "en": "Ellipsoidal height h = H + N, N taken from a geoid model at the site. 0 = H is taken as the ellipsoidal height."
     },
     {
      "vi": "Phương vị trắc địa (thiên văn, con quay, GNSS) – cộng góc hội tụ",

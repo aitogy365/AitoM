@@ -21,7 +21,10 @@ public sealed record PnAzimuth(string From, string To, double ValueDeg, double? 
 /// </summary>
 public sealed record PnOptions(bool Free = false, double SigmaAngleSec = 5, double DistAMm = 3, double DistBPpm = 2, double SigmaAzSec = 1,
     string Projection = "none", string Surface = "none", double MeanHeightM = 0, double SurfaceHeightM = 0, double StabilityMm = 5, bool AutoDatum = true,
-    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = true, bool AzimuthGeodetic = true, bool Legacy = false, double PrevSigmaMm = 0);
+    bool Slope = false, double RefractionK = 0.13, bool AcceptPartial = true, bool AzimuthGeodetic = true, bool Legacy = false, double PrevSigmaMm = 0,
+    bool DistQuadratic = false, double GeoidN = 0);
+// Rà soát 22/12/2026 (mục THẤP): DistQuadratic – sai số cạnh √(a² + (b·D)²) thay cho a + b·D; GeoidN – dị thường độ cao N (m): quy cạnh về ellipsoid
+// theo độ cao trắc địa h = H + N (H – độ cao thường / thủy chuẩn nhập vào); chỉ chế độ chuẩn.
 // TL-16 (22/12/2026): PrevSigmaMm – sai số trung phương mỗi thành phần tọa độ chu kỳ trước (mm, 0 = coi như không sai số), dùng trong kiểm định ổn định mốc.
 // 11/12/2026 (chủ dự án – chuẩn quốc tế và Việt Nam, sửa từ AitoMap): AzimuthGeodetic – phương vị đo là phương vị trắc địa (thiên văn / con quay / GNSS) → cộng
 // góc hội tụ kinh tuyến + cải chính hướng (cần phép chiếu). Legacy = true: cách tính cũ (R = 6 371 km, không cải chính hướng, không kiểm định) – chỉ để
@@ -62,7 +65,7 @@ public sealed record PnResult(bool Free, string Projection, double K0, string Su
     IReadOnlyList<PnAngleRes> AngleRes, IReadOnlyList<PnDistRes> DistRes, IReadOnlyList<PnAzimuthRes> AzimuthRes, IReadOnlyList<PnClosure> Closures,
     IReadOnlyList<string> Warnings, IReadOnlyList<string> Steps, bool Slope = false, double RefractionK = 0.13,
     bool Standard = false, bool AzimuthGeodetic = false, string Ellipsoid = "", GlobalTest? Global = null, IReadOnlyList<ObsTest>? Tests = null,
-    PnCongruence? Congruence = null);
+    PnCongruence? Congruence = null, bool DistQuadratic = false, double GeoidN = 0);
 
 /// <summary>
 /// Bình sai lưới khống chế mặt bằng theo mẫu HHMaps 2019 (chủ dự án 28/11/2026) – góc, cạnh, phương vị; bình sai gián tiếp chặt chẽ lặp Gauss–Newton
@@ -284,6 +287,11 @@ public static class PlanNet
             if (!known.TryAdd(nm, (p.X, p.Y))) throw new ToolException(Lx.T($"Điểm {nm} khai hai lần trong bảng tọa độ.", $"Point {nm} is listed twice in the coordinate table."));
             initial.Add(new PnPoint(nm, p.X, p.Y));
         }
+        if (!double.IsFinite(o.GeoidN) || Math.Abs(o.GeoidN) > 200) throw new ToolException(Lx.T("Dị thường độ cao N phải trong khoảng ±200 m.", "The geoid undulation N must be within ±200 m."));
+        // tọa độ Y kèm số hiệu múi (vd. 18 577 440 m) – phép chiếu tính với E0 = 500 000 m nên Y phải trong (0; 1 000 000)
+        if (k0 > 0 && known.FirstOrDefault(kv => kv.Value.Y is <= 0 or >= 1_000_000) is { Key: not null } zoneBad)
+            throw new ToolException(Lx.T($"Tọa độ Y của điểm {zoneBad.Key} = {zoneBad.Value.Y:0.###} m nằm ngoài (0; 1 000 000) – có vẻ đang kèm số hiệu múi; bỏ số hiệu múi (vd. 18 577 440 → 577 440) trước khi cải chính cạnh về mặt chiếu.",
+                $"The Y coordinate of point {zoneBad.Key} = {zoneBad.Value.Y:0.###} m is outside (0; 1,000,000) – it seems to include a zone prefix; remove the zone number (e.g. 18,577,440 → 577,440) before reducing to the projection."));
         var warnings = new List<string>(); var steps = new List<string>();
         // 03/12/2026 (chủ dự án): kiểm tra điều kiện trước – phần không đạt (điểm gốc thừa, lưới hở, điểm thiếu trị đo) được tách ra, chỉ rõ dòng;
         // người dùng xác nhận (AcceptPartial) thì bình sai phần đạt, không thì trả danh sách vị trí cần sửa
@@ -372,7 +380,8 @@ public static class PlanNet
                 {
                     // cạnh ngang → ellipsoid: dây cung c0 = D / (1 + H/R_α), cung s0 = 2R_α·asin(c0 / 2R_α); → mặt có độ cao H0; → mặt chiếu theo tỷ lệ cạnh chính xác
                     var Ra = geo is not null ? geo.RadiusAlong(c[d.From], c[d.To]) : EarthR;
-                    if (surface == "ellipsoid") { var c0 = s / (1 + Hl / Ra); ce = 2 * Ra * Math.Asin(c0 / (2 * Ra)) - s; s += ce.Value; }
+                    // độ cao trắc địa h = H + N (N – dị thường độ cao / độ cao geoid)
+                    if (surface == "ellipsoid") { var c0 = s / (1 + (Hl + o.GeoidN) / Ra); ce = 2 * Ra * Math.Asin(c0 / (2 * Ra)) - s; s += ce.Value; }
                     else if (surface == "height") { ce = s * (Ra + o.SurfaceHeightM) / (Ra + Hl) - s; s += ce.Value; }
                     if (geo is not null) { cp = s * (geo.LineScale(c[d.From], c[d.To]) - 1); s += cp.Value; }
                 }
@@ -417,7 +426,9 @@ public static class PlanNet
         // ---------------- trọng số p = mβ²/σ²
         double mb = o.SigmaAngleSec;
         var sigA = angles.Select(a => a.SigmaSec ?? mb).ToArray();
-        var sigD = dists.Select((d, i) => d.SigmaMm ?? o.DistAMm + o.DistBPpm * distRed[i].red / 1000).ToArray();
+        var sigD = dists.Select((d, i) => d.SigmaMm ?? (o.DistQuadratic
+            ? Math.Sqrt(Sq(o.DistAMm) + Sq(o.DistBPpm * distRed[i].red / 1000))   // √(a² + (b·D)²)
+            : o.DistAMm + o.DistBPpm * distRed[i].red / 1000)).ToArray();
         var sigZ = azs.Select(a => a.SigmaSec ?? o.SigmaAzSec).ToArray();
 
         var fixedSet = o.Free ? new HashSet<string>() : known.Keys.ToHashSet();
@@ -696,7 +707,7 @@ public static class PlanNet
         return new PnResult(o.Free, proj, k0, surface, o.MeanHeightM, o.SurfaceHeightM, known.Count, newPts.Count, angles.Count, dists.Count, azs.Count,
             mb, o.DistAMm, o.DistBPpm, o.SigmaAzSec, initial, outPts, stab, o.StabilityMm, stab.Count(s => s.Stable), stab.Count(s => !s.Stable),
             rel, mo, dof, sol.Iterations, weakP, bestP, weakS, bestS, weakA, bestA, angRes, distRes, azRes, closures, warnings, steps, o.Slope, o.RefractionK,
-            std2, azGeo, geo is null ? "" : proj == "hn72" ? "Krasovsky 1940" : "WGS-84", global, tests, congr);
+            std2, azGeo, geo is null ? "" : proj == "hn72" ? "Krasovsky 1940" : "WGS-84", global, tests, congr, o.DistQuadratic, std2 ? o.GeoidN : 0);
     }
 
     /// <summary>

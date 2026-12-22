@@ -53,14 +53,19 @@ public static partial class UsrM100
 
     /// <summary>Chuỗi số thứ tự riêng mỗi (chu kỳ, cổng, logger): sequence = số mốc kể từ 1970 → thiếu chu kỳ = MISSING_SEQUENCE; cùng mốc = cùng messageId (không trùng).</summary>
     public static string BootId(int pollSeconds, string port, int logger) => $"S{pollSeconds}{port}L{logger}";
+    /// <summary>RS-10: chuỗi của một lần «Đo ngay» (theo giây đo).</summary>
+    public static string ManualBootId(DateTime atUtc, string port, int logger) =>
+        $"N{new DateTimeOffset(DateTime.SpecifyKind(atUtc, DateTimeKind.Utc)).ToUnixTimeSeconds()}{port}L{logger}";
     public static long Sequence(DateTime markUtc, int pollSeconds) => new DateTimeOffset(DateTime.SpecifyKind(markUtc, DateTimeKind.Utc)).ToUnixTimeSeconds() / pollSeconds;
 
     /// <summary>Bản tin telemetry (schema 1.0 + mở rộng ACE) cho MỘT logger tại một mốc – máy chủ tự dựng thay cho script gateway.</summary>
+    /// <param name="manual">RS-10: «Đo ngay» – chuỗi riêng mỗi lần (bootId theo giây đo, sequence 1): không trùng messageId với mốc định kỳ cùng chu kỳ
+    /// (trước: trùng → MESSAGE_ID_REUSED, số đo bị bỏ), không tạo «thiếu số thứ tự» giả; cùng giây (hỏi lại) vẫn cùng messageId.</param>
     public static JsonObject Envelope(string projectCode, string stationCode, string gatewayCode, DateTime markUtc, int pollSeconds, string port, int logger,
-        string serial, IReadOnlyList<string> lines, int measureMs, string? errorCode)
+        string serial, IReadOnlyList<string> lines, int measureMs, string? errorCode, bool manual = false)
     {
-        var boot = BootId(pollSeconds, port, logger);
-        var seq = Sequence(markUtc, pollSeconds);
+        var boot = manual ? ManualBootId(markUtc, port, logger) : BootId(pollSeconds, port, logger);
+        var seq = manual ? 1 : Sequence(markUtc, pollSeconds);
         var comm = new JsonObject { ["status"] = errorCode is null ? "GOOD" : "ERROR" };
         if (errorCode is not null) comm["errorCode"] = errorCode;
         return new JsonObject

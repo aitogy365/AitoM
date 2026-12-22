@@ -132,3 +132,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-nginx-tai-len.sh
       - name: Header bảo mật Nginx (RS-20)
         run: bash trien-khai/kiem-thu/kiem-thu-nginx-header.sh
+      - name: Ghim ảnh + không mật khẩu dự phòng (RS-24)
+        run: bash trien-khai/kiem-thu/kiem-thu-compose-anh.sh

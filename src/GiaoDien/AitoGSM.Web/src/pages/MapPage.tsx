@@ -1,3 +1,4 @@
+import { boYeuCau } from '../moinhat'
 import { soDo } from '../so'
 import { docToaDo, khoangCachM } from '../toado'
 import { NHAN_DIEM_LAYOUT } from '../bando-nhan'
@@ -404,7 +405,9 @@ export function MapPage({ me }: { me: Me }) {
   // ---------------------------------------------------------------- lớp Camera (AitoCamera R04) – nút «Camera» chỉ khi dự án có camera
   useEffect(() => {
     if (!project) { setCams([]); return }
-    camApi.list(project).then(setCams, () => setCams([]))
+    let alive = true // RS-19: phản hồi của dự án cũ về sau không ghi đè
+    camApi.list(project).then(c => { if (alive) setCams(c) }, () => { if (alive) setCams([]) })
+    return () => { alive = false }
   }, [project])
   useEffect(() => {
     const src = mapRef.current?.getSource('camera') as GeoJSONSource | undefined
@@ -421,15 +424,18 @@ export function MapPage({ me }: { me: Me }) {
   }, [show.cam, ready])
 
   // ---------------------------------------------------------------- tải dữ liệu dự án
+  const featReqs = useRef(boYeuCau()) // RS-19: chỉ áp lần tải điểm MỚI NHẤT (đổi dự án / bật-tắt lớp / số mới chồng nhau)
   const loadFeatures = useCallback(async (bbox?: string) => {
     if (!project) return
+    const conMoi = featReqs.current.bat()
     const layers = ['L06', 'L07'].filter(l => show[l as 'L06' | 'L07']).join(',')
     if (!layers) { setFc(EMPTY); setFcFor(project); return EMPTY }
     try {
       const r = await get<FeatureCollection>(`/api/v1/projects/${project}/map/features?layers=${layers}&limit=5000${bbox ? '&bbox=' + bbox : ''}`)
+      if (!conMoi()) return // dự án / lớp đã đổi – không vẽ điểm cũ, không căn khung theo dự án cũ
       setFc(r); setFcFor(project)
       return r
-    } catch (e) { setError(e) }
+    } catch (e) { if (conMoi()) setError(e) }
   }, [project, show.L06, show.L07]) // eslint-disable-line react-hooks/exhaustive-deps
   // Kiến trúc R01 tầng ④: có số mới / cảnh báo đổi → tải lại lớp điểm (màu, giá trị) ngay, không chờ F5
   useLive(project, () => { void loadFeatures(); if (project) get<{ reservoir: Reservoir | null }>(`/api/v1/projects/${project}/map/reservoir`).then(r => setReservoir(r.reservoir), () => undefined) })
@@ -445,10 +451,13 @@ export function MapPage({ me }: { me: Me }) {
   useEffect(() => {
     if (!project) return
     setSel(null); setStack(null); setPanel(null); setHits(null); setUnlocated(null); setError(null); setReservoir(null); setOverlays([])
-    get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(r => setLayerList(r.layers), setError)
-    get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(r => setUnlocated(r.items), setError)
-    get<{ reservoir: Reservoir | null }>(`/api/v1/projects/${project}/map/reservoir`).then(r => setReservoir(r.reservoir), () => setReservoir(null))
-    get<{ items: DrawingOverlay[] }>(`/api/v1/projects/${project}/map/drawing-overlays`).then(r => setOverlays(r.items), () => setOverlays([]))
+    let alive = true // RS-19: đổi dự án nhanh – phản hồi của dự án cũ không ghi đè
+    const neu = <T,>(f: (v: T) => void) => (v: T) => { if (alive) f(v) }
+    get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(neu(r => setLayerList(r.layers)), neu(setError))
+    get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(neu(r => setUnlocated(r.items)), neu(setError))
+    get<{ reservoir: Reservoir | null }>(`/api/v1/projects/${project}/map/reservoir`).then(neu(r => setReservoir(r.reservoir)), neu(() => setReservoir(null)))
+    get<{ items: DrawingOverlay[] }>(`/api/v1/projects/${project}/map/drawing-overlays`).then(neu(r => setOverlays(r.items)), neu(() => setOverlays([])))
+    return () => { alive = false }
   }, [project])
 
   // ---------------------------------------------------------------- GIS-W3: đại lượng + ảnh chụp theo asOf
@@ -458,7 +467,9 @@ export function MapPage({ me }: { me: Me }) {
   }, [project])
   useEffect(() => {
     if (!project) return
-    get<QuantityInfo[]>(`/api/v1/projects/${project}/map/analysis/quantities`).then(setQuantities, () => setQuantities([]))
+    let alive = true // RS-19
+    get<QuantityInfo[]>(`/api/v1/projects/${project}/map/analysis/quantities`).then(q => { if (alive) setQuantities(q) }, () => { if (alive) setQuantities([]) })
+    return () => { alive = false }
   }, [project, rev])
 
   useEffect(() => {

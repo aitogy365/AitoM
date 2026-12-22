@@ -173,8 +173,17 @@ public sealed class AlarmApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal("SUPERSEDED", rules.Single(x => x.Revision == 1).Status);
         var rid = r2.GetProperty("ruleId").GetGuid();
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarm-rules/{rid}/revoke", new ReasonBody(" ")))).StatusCode);
+        // RS-02: hồ sơ đang mở (vượt lại Đỏ theo bản 2) → thu hồi quy tắc → số đo kế tiếp kết thúc hồ sơ (không còn quy tắc để hồi phục)
+        var t5 = DateTimeOffset.UtcNow; await Ingest(t5, 250); await Evaluate(t5);
+        Assert.Equal(("ACTIVE", (Guid?)ep), ((await State(a)).State, (await State(a)).EpisodeId)); // mở lại chính hồ sơ (chưa đóng)
         await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/alarm-rules/{rid}/revoke", new ReasonBody("Kết thúc thử"))));
+        var t6 = DateTimeOffset.UtcNow; await Ingest(t6, 250); await Evaluate(t6);
         Assert.Equal(AlarmStates.NotConfigured, (await State(a)).State);
+        var end = await Ok(await a.GetAsync($"/api/v1/alarms/{ep}"));
+        Assert.Equal("CLEARED", end.GetProperty("alarm").GetProperty("status").GetString());
+        var last = end.GetProperty("transitions").EnumerateArray().Last();
+        Assert.Equal((JsonValueKind.Null, "RULE_REMOVED"), (last.GetProperty("toLevel").ValueKind, last.GetProperty("causeReadingKey").GetString()![..12]));
+        Assert.DoesNotContain((await v.GetFromJsonAsync<List<AlarmDto>>($"/api/v1/projects/{fx.Seed.Project}/alarms?status=ACTIVE"))!, x => x.EpisodeId == ep);
     }
     /// <summary>
     /// Lỗi bắt được 27/11/2026 (dự án mẫu nạp 10 tháng): mốc lấy từ phép đo CŨ NHẤT của cả nhóm → một phép đo không còn số mới làm mọi lượt

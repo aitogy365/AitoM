@@ -291,6 +291,15 @@ public static class EpisodeTracker
             return s.RunStart.TryGetValue(l.Rank, out var st) && (now - st).TotalMinutes >= md;
         }
 
+        // RS-02: bản quy tắc mới không còn cấp đang mở (bỏ cấp / đổi số cấp) → đồng bộ ngay về cấp theo quy tắc mới.
+        // Không có vùng trễ của cấp đã bỏ để chờ; trước đây levels.Single(...) ném lỗi làm đứng cả bộ đánh giá.
+        if (s.OpenRank > 0 && !levels.Any(l => l.Rank == s.OpenRank))
+        {
+            s.ClearCount = 0;
+            var sync = new Transition(s.OpenRank, rank);
+            s.OpenRank = rank;
+            return sync.FromRank == sync.ToRank ? null : sync;
+        }
         if (rank > s.OpenRank)
         {
             s.ClearCount = 0;

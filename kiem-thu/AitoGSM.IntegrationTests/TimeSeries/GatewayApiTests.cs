@@ -393,7 +393,9 @@ public sealed class GatewayApiTests(PostgresFixture fx) : IClassFixture<Postgres
                     var b = Encoding.ASCII.GetBytes(r); var half = b.Length / 2;
                     var up = topic[..^"/down".Length] + "/up";
                     await Task.Delay(60); await _h!(up, b[..half]);
-                    await Task.Delay(40); await _h!(up, b[half..]);
+                    // RS-27: mẩu thứ hai cách 40 ms ĐỒNG BỘ trong cùng tác vụ – «await Task.Delay(40)» trên máy CI quá tải có lúc trễ > 1 s (= khoảng im lặng
+                    // kết thúc phản hồi ADL) → phiên trao đổi chỉ nhận nửa dòng «<<!01,01,A», ACK chỉnh giờ bị coi là thiếu (CI PR #103, 22/12/2026)
+                    Thread.Sleep(40); await _h!(up, b[half..]);
                 });
             return Task.CompletedTask;
         }

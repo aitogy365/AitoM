@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { giaTriTamGiac } from './femluoi'
 import { CopyResult, SheetGrid } from './SheetGrid'
 import { toNum, type ColSpec } from './sheet'
 import { isoVn, parseWith, resolveOrder } from '../ngay'
@@ -380,7 +381,7 @@ function MeshPlot({ m, t }: { m: Any; t: ResT }) {
   const col = (x: number) => { const k = Math.max(-1, Math.min(1, x / a)); const r = k > 0 ? 255 : Math.round(255 * (1 + k)), b = k < 0 ? 255 : Math.round(255 * (1 - k)), g = Math.round(255 * (1 - Math.abs(k))); return `rgb(${r},${g},${b})` }
   return <figure className="ds-fig"><figcaption><b>{t.meshT}</b> · {t.minL} {fmt(lo)} · {t.maxL} {fmt(hi)}</figcaption>
     <svg viewBox={`0 0 ${W} ${H}`} className="tk-chart" role="img" aria-label={t.meshT}>
-      {tri.map((e, i) => <polygon key={i} points={e.map(j => `${10 + (X[j] - x0) * s},${H - 10 - (Yv[j] - y0) * s}`).join(' ')} fill={col((v[e[0]] + v[e[1]] + v[e[2]]) / 3)} stroke="rgba(0,0,0,.12)" strokeWidth={0.4} />)}
+      {tri.map((e, i) => <polygon key={i} points={e.map(j => `${10 + (X[j] - x0) * s},${H - 10 - (Yv[j] - y0) * s}`).join(' ')} fill={col(giaTriTamGiac(v, tri, i))} stroke="rgba(0,0,0,.12)" strokeWidth={0.4} />)}
     </svg>
     <div className="ds-scale"><span>{fmt(-a)}</span><i /><span>0</span><i className="hot" /><span>{fmt(a)} {m.unit}</span></div></figure>
 }

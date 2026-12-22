@@ -124,4 +124,40 @@ public sealed class FemTests
         Assert.InRange(a.CrownRadialDisplacementM / b.CrownRadialDisplacementM, 0.85, 1.15);
         Assert.Equal(-b.LeftAbutmentThrustN.X, b.RightAbutmentThrustN.X, 0);
     }
+
+    // TL-01 (22/12/2026): ứng suất CST tính THEO PHẦN TỬ – báo cáo phải dùng trọng tâm phần tử / giá trị làm trơn về nút, không đọc mảng phần tử bằng chỉ số nút.
+    private static readonly (double X, double Y)[] Dam = [(0, 0), (40, 0), (0, 50)];
+
+    [Fact]
+    public void TL01_NodalAverage_ConstantField_And_Length()
+    {
+        var m = Mesh2D.Build(Dam, 4);
+        var v = Section2D.NodalAverage(m, [.. Enumerable.Repeat(-2.5, m.Tri.Length)]);
+        Assert.Equal(m.Nodes, v.Length);
+        Assert.All(v, x => Assert.Equal(-2.5, x, 9));
+        Assert.Throws<ArgumentException>(() => Section2D.NodalAverage(m, new double[m.Nodes]));
+    }
+
+    [Fact]
+    public void TL01_GravityDam_BaseStressIsCompression_AndPeakTensionAtHeel()
+    {
+        var m = Mesh2D.Build(Dam, 2);
+        var r = Section2D.ThermoElastic(m, Concrete, null, 45, null, true);
+        Assert.Equal(ResultStatus.Valid, r.Status);
+        Assert.Equal(m.Tri.Length, r.Sy.Length); // ứng suất theo phần tử
+        var sy = Section2D.NodalAverage(m, r.Sy);
+        // nút đáy gần x = 4 m (giữa vùng nén dưới thân đập): σy phải là NÉN (bản lỗi báo +0,08 MPa kéo)
+        var near4 = Enumerable.Range(0, m.Nodes).Where(i => Math.Abs(m.Y[i]) < 1e-9).OrderBy(i => Math.Abs(m.X[i] - 4)).First();
+        Assert.True(sy[near4] < 0, $"σy({m.X[near4]:0.##}; 0) = {sy[near4] / 1e6:0.###} MPa");
+        // mỗi giá trị nút nằm giữa min/max các phần tử quanh nút
+        for (var i = 0; i < m.Nodes; i++)
+        {
+            var adj = Enumerable.Range(0, m.Tri.Length).Where(e => m.Tri[e].Contains(i)).Select(e => r.Sy[e]).ToList();
+            Assert.InRange(sy[i], adj.Min() - 1e-6, adj.Max() + 1e-6);
+        }
+        // kéo chính lớn nhất ở gót thượng lưu: trọng tâm phần tử cực đại sát (0; 0)
+        var e1 = Array.IndexOf(r.S1, r.S1.Max());
+        var (cx, cy) = Section2D.Centroid(m, e1);
+        Assert.True(cx < 3 && cy < 3, $"trọng tâm ({cx:0.##}; {cy:0.##})");
+    }
 }

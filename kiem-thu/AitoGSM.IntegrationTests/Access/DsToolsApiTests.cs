@@ -124,4 +124,32 @@ public sealed class DsToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var drain = new { drain = Enumerable.Range(0, 60).Select(i => new { t = T0.AddDays(10 * i), hUp = 150.0 + (i % 2), hDrain = 110 + (i > 40 ? 0.4 * (i - 40) : 0), hDown = 105.0 }) };
         Shape(await Ok(await c.PostAsJsonAsync("/api/v1/tools/ds/seepage", drain)));
     }
+
+    [PostgresFact] // TL-01 (22/12/2026): ứng suất CST theo PHẦN TỬ – báo cáo từng đọc bằng chỉ số NÚT → σy đáy sai dấu (+0,08 thay vì −0,57 MPa tại x = 4 m), tọa độ điểm cực trị sai
+    public async Task Fem2D_UngSuatTheoPhanTu_DayDapLaNen_ToaDoCucTriDung()
+    {
+        var c = Client();
+        var fem = new
+        {
+            name = "Đập tam giác (giả định)", mode = "SECTION", meshSize = 2.0, eGpa = 25.0, poisson = 0.2, alphaPerC = 1e-5, unitWeight = 24.0, waterUp = (double?)45.0, waterDown = (double?)null, gravity = true,
+            polygon = new[] { new { x = 0.0, y = 0.0 }, new { x = 40.0, y = 0.0 }, new { x = 0.0, y = 50.0 } },
+            temps = Array.Empty<object>(), tRef = (double?)null,
+            extradosRadius = 0.0, halfAngleDeg = 0.0, height = 0.0, thicknessBase = 0.0, thicknessCrest = 0.0, waterDepth = 0.0, deltaT = 0.0, selfWeight = false,
+        };
+        var j = await Ok(await c.PostAsJsonAsync("/api/v1/tools/ds/fem", fem)); Shape(j);
+        Assert.Equal("VALID", j.GetProperty("status").GetString());
+        var mesh = j.GetProperty("mesh");
+        Assert.Equal(mesh.GetProperty("tri").GetArrayLength(), mesh.GetProperty("value").GetArrayLength()); // tô màu theo phần tử
+        // đồ thị σy dọc đáy: tại x ≈ 4 m là NÉN
+        var pts = j.GetProperty("charts")[0].GetProperty("series")[0].GetProperty("points").EnumerateArray().Select(p => (X: p[0].GetDouble(), Y: p[1].GetDouble())).ToList();
+        var at4 = pts.OrderBy(p => Math.Abs(p.X - 4)).First();
+        Assert.True(at4.Y < 0, $"σy({at4.X}) = {at4.Y} MPa");
+        // bảng cực trị: mọi tọa độ (trọng tâm phần tử) nằm trong mặt cắt x/40 + y/50 ≤ 1
+        var tbl = j.GetProperty("tables")[0];
+        foreach (var row in tbl.GetProperty("rows").EnumerateArray())
+        {
+            double x = row[1].GetDouble(), y = row[2].GetDouble();
+            Assert.True(x > 0 && y > 0 && x / 40 + y / 50 < 1, $"({x}; {y})");
+        }
+    }
 }

@@ -76,6 +76,29 @@ public static class Section2D
         return outp;
     }
 
+    /// <summary>Trọng tâm phần tử tam giác e (m).</summary>
+    public static (double X, double Y) Centroid(Mesh2D m, int e)
+    {
+        var t = m.Tri[e];
+        return ((m.X[t[0]] + m.X[t[1]] + m.X[t[2]]) / 3, (m.Y[t[0]] + m.Y[t[1]] + m.Y[t[2]]) / 3);
+    }
+
+    /// <summary>
+    /// TL-01 (22/12/2026): làm trơn đại lượng THEO PHẦN TỬ (ứng suất CST) về NÚT bằng trung bình có trọng số diện tích các phần tử quanh nút.
+    /// Báo cáo trước đây đọc mảng theo phần tử bằng chỉ số nút → sai vị trí và sai dấu ứng suất đáy.
+    /// </summary>
+    public static double[] NodalAverage(Mesh2D m, double[] elementValues)
+    {
+        if (elementValues.Length != m.Tri.Length) throw new ArgumentException("Mảng giá trị phải có đúng một phần tử cho mỗi tam giác.", nameof(elementValues));
+        var sum = new double[m.Nodes]; var w = new double[m.Nodes];
+        for (var e = 0; e < m.Tri.Length; e++)
+        {
+            var a = Math.Abs(m.Area(e)); if (!double.IsFinite(elementValues[e])) continue;
+            foreach (var i in m.Tri[e]) { sum[i] += a * elementValues[e]; w[i] += a; }
+        }
+        return [.. Enumerable.Range(0, m.Nodes).Select(i => w[i] > 0 ? sum[i] / w[i] : double.NaN)];
+    }
+
     public sealed record ElasticMaterial(double EPa, double Poisson, double AlphaPerC, double UnitWeight); // Pa, –, 1/°C, N/m³
 
     public sealed record StressResult(double[] Ux, double[] Uy, double[] Sx, double[] Sy, double[] Txy, double[] Sz, double[] S1, double[] S3, SolveInfo Info,

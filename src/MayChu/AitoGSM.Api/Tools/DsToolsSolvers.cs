@@ -490,26 +490,37 @@ public static partial class ToolsEndpoints
         ];
         if (res.Status == ResultStatus.Valid)
         {
+            // TL-01 (22/12/2026): ứng suất CST tính THEO PHẦN TỬ (S1.Length = số tam giác) – cực trị báo tại TRỌNG TÂM phần tử; đồ thị đáy dùng giá trị
+            // làm trơn về nút (trung bình theo diện tích). Bản cũ đọc mảng phần tử bằng chỉ số nút → sai vị trí, sai dấu σy đáy, bỏ sót nửa số phần tử.
+            var ne = mesh.Tri.Length;
             var i1 = Array.IndexOf(res.S1, res.S1.Max()); var i3 = Array.IndexOf(res.S3, res.S3.Min());
+            var (x1, y1) = Section2D.Centroid(mesh, i1); var (x3, y3) = Section2D.Centroid(mesh, i3);
             var ud = Enumerable.Range(0, mesh.Nodes).Select(i => Math.Sqrt(res.Ux[i] * res.Ux[i] + res.Uy[i] * res.Uy[i])).ToArray(); var iu = Array.IndexOf(ud, ud.Max());
             kpis.Add(new(Lx.T("Ứng suất kéo chính lớn nhất σ₁", "Max principal tension σ₁"), $"{Fm(res.S1[i1] / 1e6, 2)} MPa", res.S1[i1] / 1e6 > 1.5 ? "warn" : ""));
             kpis.Add(new(Lx.T("Ứng suất nén chính lớn nhất σ₃", "Max principal compression σ₃"), $"{Fm(res.S3[i3] / 1e6, 2)} MPa"));
             kpis.Add(new(Lx.T("Chuyển vị lớn nhất", "Max displacement"), $"{Fm(ud[iu] * 1000, 2)} mm"));
-            summary.Add(Lx.T($"Kéo chính lớn nhất σ₁ = {Fm(res.S1[i1] / 1e6, 2)} MPa tại ({Fm(mesh.X[i1])}; {Fm(mesh.Y[i1])}) m – so với cường độ kéo cho phép của bê tông (vùng kéo thường ở gót thượng lưu).",
-                $"Max principal tension σ₁ = {Fm(res.S1[i1] / 1e6, 2)} MPa at ({Fm(mesh.X[i1])}; {Fm(mesh.Y[i1])}) m – compare with the allowable tensile strength (usually at the upstream heel)."));
-            summary.Add(Lx.T($"Nén chính lớn nhất σ₃ = {Fm(res.S3[i3] / 1e6, 2)} MPa tại ({Fm(mesh.X[i3])}; {Fm(mesh.Y[i3])}) m.", $"Max principal compression σ₃ = {Fm(res.S3[i3] / 1e6, 2)} MPa at ({Fm(mesh.X[i3])}; {Fm(mesh.Y[i3])}) m."));
-            summary.Add(Lx.T($"Chuyển vị lớn nhất {Fm(ud[iu] * 1000, 2)} mm tại ({Fm(mesh.X[iu])}; {Fm(mesh.Y[iu])}) m (thường ở đỉnh đập, về hạ lưu).", $"Max displacement {Fm(ud[iu] * 1000, 2)} mm at ({Fm(mesh.X[iu])}; {Fm(mesh.Y[iu])}) m."));
-            var top = Enumerable.Range(0, mesh.Nodes).OrderByDescending(i => res.S1[i]).Take(10).Concat(Enumerable.Range(0, mesh.Nodes).OrderBy(i => res.S3[i]).Take(10)).Distinct().ToList();
-            tables.Add(new(Lx.T("Các nút có ứng suất lớn nhất (10 kéo + 10 nén)", "Nodes with the largest stresses (10 tension + 10 compression)"),
-                [Lx.T("Nút", "Node"), "x (m)", "y (m)", "σx (MPa)", "σy (MPa)", "τxy (MPa)", "σ₁ (MPa)", "σ₃ (MPa)", "ux (mm)", "uy (mm)"],
-                [.. top.Select(i => new object?[] { (double)i, mesh.X[i], mesh.Y[i], res.Sx[i] / 1e6, res.Sy[i] / 1e6, res.Txy[i] / 1e6, res.S1[i] / 1e6, res.S3[i] / 1e6, res.Ux[i] * 1000, res.Uy[i] * 1000 })],
-                [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+            summary.Add(Lx.T($"Kéo chính lớn nhất σ₁ = {Fm(res.S1[i1] / 1e6, 2)} MPa tại phần tử có trọng tâm ({Fm(x1)}; {Fm(y1)}) m – so với cường độ kéo cho phép của bê tông (vùng kéo thường ở gót thượng lưu).",
+                $"Max principal tension σ₁ = {Fm(res.S1[i1] / 1e6, 2)} MPa in the element centred at ({Fm(x1)}; {Fm(y1)}) m – compare with the allowable tensile strength (usually at the upstream heel)."));
+            summary.Add(Lx.T($"Nén chính lớn nhất σ₃ = {Fm(res.S3[i3] / 1e6, 2)} MPa tại phần tử có trọng tâm ({Fm(x3)}; {Fm(y3)}) m.", $"Max principal compression σ₃ = {Fm(res.S3[i3] / 1e6, 2)} MPa in the element centred at ({Fm(x3)}; {Fm(y3)}) m."));
+            summary.Add(Lx.T($"Chuyển vị lớn nhất {Fm(ud[iu] * 1000, 2)} mm tại nút ({Fm(mesh.X[iu])}; {Fm(mesh.Y[iu])}) m (thường ở đỉnh đập, về hạ lưu).", $"Max displacement {Fm(ud[iu] * 1000, 2)} mm at node ({Fm(mesh.X[iu])}; {Fm(mesh.Y[iu])}) m."));
+            var syNode = Section2D.NodalAverage(mesh, res.Sy); // chỉ dùng cho đồ thị đáy
+            var top = Enumerable.Range(0, ne).OrderByDescending(e => res.S1[e]).Take(10).Concat(Enumerable.Range(0, ne).OrderBy(e => res.S3[e]).Take(10)).Distinct().ToList();
+            object?[] Row(int e)
+            {
+                var (cx, cy) = Section2D.Centroid(mesh, e); var t = mesh.Tri[e];
+                return [(double)e, cx, cy, res.Sx[e] / 1e6, res.Sy[e] / 1e6, res.Txy[e] / 1e6, res.S1[e] / 1e6, res.S3[e] / 1e6,
+                    t.Average(i => res.Ux[i]) * 1000, t.Average(i => res.Uy[i]) * 1000];
+            }
+            tables.Add(new(Lx.T("Các phần tử có ứng suất lớn nhất (10 kéo + 10 nén) – tọa độ trọng tâm", "Elements with the largest stresses (10 tension + 10 compression) – centroid coordinates"),
+                [Lx.T("Phần tử", "Element"), "x (m)", "y (m)", "σx (MPa)", "σy (MPa)", "τxy (MPa)", "σ₁ (MPa)", "σ₃ (MPa)", "ux (mm)", "uy (mm)"],
+                [.. top.Select(Row)], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
             var bx = Enumerable.Range(0, mesh.Nodes).Where(i => Math.Abs(mesh.Y[i]) < 1e-6).OrderBy(i => mesh.X[i]).ToList();
             if (bx.Count > 1) charts.Add(new(Lx.T("Ứng suất đứng σy dọc đáy đập (âm = nén)", "Vertical stress σy along the base (negative = compression)"), "xy", Lx.T("Khoảng cách từ gót x (m)", "Distance from heel x (m)"), "σy", "MPa",
-                [new("σy", [.. bx.Select(i => new[] { mesh.X[i], res.Sy[i] / 1e6 })], false, true)]));
+                [new("σy", [.. bx.Select(i => new[] { mesh.X[i], syNode[i] / 1e6 })], false, true)],
+                Lx.T("Giá trị tại nút = trung bình theo diện tích các phần tử quanh nút.", "Nodal value = area-weighted average of the surrounding elements.")));
             tables.Add(new(Lx.T("Lời giải", "Solver"), [Lx.T("Số vòng lặp", "Iterations"), Lx.T("Phần dư tương đối", "Relative residual"), Lx.T("Hội tụ", "Converged")],
                 [[(double)res.Info.Iterations, res.Info.RelativeResidual, res.Info.Converged ? Lx.T("có", "yes") : Lx.T("KHÔNG", "NO")]], [0, 1]));
-            defs.Add(Lx.T("Biến dạng phẳng, phần tử tam giác 3 nút (CST), đáy ngàm (nền cứng); σ₁ ≥ σ₃ ứng suất chính trong mặt phẳng; dương = kéo", "Plane strain, 3-node triangles (CST), fixed base (rigid foundation); principal stresses σ₁ ≥ σ₃; positive = tension"));
+            defs.Add(Lx.T("Biến dạng phẳng, phần tử tam giác 3 nút (CST – ứng suất hằng trong phần tử), đáy ngàm (nền cứng); σ₁ ≥ σ₃ ứng suất chính trong mặt phẳng; dương = kéo", "Plane strain, 3-node triangles (CST – constant stress per element), fixed base (rigid foundation); principal stresses σ₁ ≥ σ₃; positive = tension"));
         }
         else notes.Add(res.Reason ?? "");
         notes.Add(Lx.T("FEM mặt cắt 2D: hỗ trợ đánh giá, không thay thẩm định thiết kế; nền cứng làm ứng suất gót lớn hơn thực tế.", "2D section FEM: supports assessment, not a design review; the rigid base overstates heel stresses."));

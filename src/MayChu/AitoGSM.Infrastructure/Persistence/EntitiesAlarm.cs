@@ -176,9 +176,18 @@ public sealed class AlarmNotification
     public Guid EpisodeId { get; set; }
     public Guid TransitionId { get; set; }
     public required string Channel { get; set; }
-    /// <summary>CREATED (trong ứng dụng); kênh ngoài khi cấu hình: SENT/FAILED.</summary>
+    /// <summary>CREATED (trong ứng dụng); kênh ngoài (RS-26 leo thang): SENT / FAILED / SKIPPED (chưa có địa chỉ nhận) / UNSUPPORTED (CALL, SMS chưa có nhà cung cấp).</summary>
     public required string State { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    /// <summary>RS-26: bậc leo thang 1–3 (0 = thông báo trong ứng dụng khi mở / lên cấp).</summary>
+    public int Tier { get; set; }
+    /// <summary>RS-26: lần nhắc lại sau bậc 3 (0 = lượt chính).</summary>
+    public int Reminder { get; set; }
+    /// <summary>RS-26: địa chỉ nhận (email / mã chat Telegram); rỗng với IN_APP và lượt không gửi được.</summary>
+    public string Target { get; set; } = "";
+    public int Attempts { get; set; }
+    public DateTimeOffset? LastAttemptAt { get; set; }
+    public string? Error { get; set; }
 }
 
 // =====================================================================================

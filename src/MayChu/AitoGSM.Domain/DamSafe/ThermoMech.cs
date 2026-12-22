@@ -47,7 +47,8 @@ public static class ThermoMech
 
     /// <summary>
     /// TC-05 khe / vết nứt: w(t) = a + b·T(t) + c·τ (τ năm) – b phần nhiệt thuận nghịch, c xu thế không hồi phục. Phân loại:
-    /// "khe nhiệt chu kỳ" khi xu thế |c| ≤ 2σ/năm và biên độ nhiệt chiếm phần lớn; "mở dần" khi c &gt; 2σ/năm. Khe thi công không mặc nhiên là nứt kết cấu (R07.3 T10).
+    /// "mở dần" / "đóng dần" khi xu thế có ý nghĩa thống kê (|c| &gt; 2·SE(c)) VÀ độ mở tích lũy |c|·thời gian đo &gt; 2σ; ngược lại "khe nhiệt chu kỳ" khi
+    /// biên độ nhiệt &gt; 2σ, còn lại "ổn định". Khe thi công không mặc nhiên là nứt kết cấu (R07.3 T10).
     /// </summary>
     public static JointFit Joint(IReadOnlyList<(DateTimeOffset T, double W, double Temp)> data, int minPoints = 20)
     {
@@ -65,10 +66,14 @@ public static class ThermoMech
         var recent = p.Where(d => d.T >= p[^1].T.AddDays(-90)).ToList();
         var rate = recent.Count >= 5 ? Seepage.Slope(recent.Select(d => (d.T - recent[0].T).TotalDays / 365.2425).ToList(), recent.Select(d => d.W - ls.X[1] * d.Temp).ToList()) : double.NaN;
         var amp = Math.Abs(ls.X[1]) * (p.Max(d => d.Temp) - p.Min(d => d.Temp));
+        // TL-03 (22/12/2026): xu thế c (mm/năm) có ý nghĩa khi (1) có ý nghĩa THỐNG KÊ |c|/SE(c) > 2 và (2) có ý nghĩa THỰC TẾ: độ mở tích lũy |c|·span > 2σ (mm).
+        // Bản cũ so c (mm/năm) với 2σ (mm) – khác thứ nguyên: khe mở 0,1 mm/năm suốt 10 năm (≈ 7σ) vẫn bị xếp «khe nhiệt chu kỳ».
+        var seC = sigma * Math.Sqrt(Math.Max(0, ls.Qxx[2, 2]));
+        var trendSig = seC > 0 && Math.Abs(ls.X[2]) > 2 * seC && Math.Abs(ls.X[2]) * span > 2 * sigma;
         string cls;
         if (span < 1) cls = "CHUA_DU_CHU_KY";
-        else if (ls.X[2] > 2 * sigma) cls = "MO_DAN";
-        else if (ls.X[2] < -2 * sigma) cls = "DONG_DAN";
+        else if (trendSig && ls.X[2] > 0) cls = "MO_DAN";
+        else if (trendSig) cls = "DONG_DAN";
         else cls = amp > 2 * sigma ? "KHE_NHIET_CHU_KY" : "ON_DINH";
         var status = span < 1 ? ResultStatus.Provisional : ResultStatus.Valid;
         return new(ls.X[0], ls.X[1], ls.X[2], sigma, r2, rate, amp, cls, status, span < 1 ? Lx.T("Số liệu chưa đủ một chu kỳ năm – chưa tách được nhiệt mùa", "Less than one year of data – the seasonal temperature effect cannot be separated yet") : null, res);

@@ -120,3 +120,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh
       - name: Kiểm thử nhật ký hệ thống ClickHouse (QM-18)
         run: bash trien-khai/kiem-thu/kiem-thu-clickhouse-nhat-ky.sh
+      - name: Giới hạn tải lên Nginx ↔ API bản vẽ (RS-17)
+        run: bash trien-khai/kiem-thu/kiem-thu-nginx-tai-len.sh

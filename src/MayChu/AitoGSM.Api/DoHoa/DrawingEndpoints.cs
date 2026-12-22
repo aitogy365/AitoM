@@ -162,7 +162,7 @@ public static class DrawingEndpoints
                 return Results.Ok(new { d.DrawingId, d.Name, d.Kind, d.SourceType, d.ItemCount, bbox = new[] { d.MinX, d.MinY, d.MaxX, d.MaxY }, d.UnitToMetre });
             }
             finally { try { File.Delete(tmp); } catch (IOException) { /* bỏ qua */ } }
-        }).DisableAntiforgery();
+        }).DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(101L * 1024 * 1024)); // RS-17: tệp ≤ MaxBytes (100 MB) + phần form – Kestrel mặc định chỉ ≈ 28,6 MB
 
         // sửa tên / loại / hệ tọa độ / nắn ảnh 2 điểm
         g.MapPut("/{drawingId:guid}", async (HttpContext http, Guid projectId, Guid drawingId, DrawingMetaIn r, AitoDbContext db, GcCatalog catalog, CancellationToken ct) =>
@@ -283,7 +283,7 @@ public static class DrawingEndpoints
                     warning = shift > 0.05 ? $"Khung bản vẽ mới lệch {shift:P0} so với bản cũ – kiểm tra vị trí cảm biến và vẽ thêm (vẫn giữ nguyên tọa độ cũ)." : null });
             }
             finally { try { File.Delete(tmp); } catch (IOException) { /* bỏ qua */ } }
-        }).DisableAntiforgery();
+        }).DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(101L * 1024 * 1024)); // RS-17: tệp ≤ MaxBytes (100 MB) + phần form – Kestrel mặc định chỉ ≈ 28,6 MB
 
         // DH-1: đường cắt TỰ SINH trên Tổng mặt bằng – mỗi mặt cắt ngang có tuyến + lý trình → đoạn vuông góc tuyến (bấm được → mở mặt cắt)
         g.MapGet("/{drawingId:guid}/section-lines", async (HttpContext http, Guid projectId, Guid drawingId, AitoDbContext db, CancellationToken ct) =>

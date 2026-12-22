@@ -7,6 +7,8 @@
   { "q": "trị đo không kiểm tra được MDB vô cùng", "want": "net-baarda" },
   { "q": "elip sai số a b là gì", "want": "net-elip-sai-so" },
   { "q": "góc hội tụ kinh tuyến phương vị GNSS", "want": "net-cai-chinh-chuan" },
-  { "q": "cải chính hướng dây cung", "want": "net-cai-chinh-chuan" }
+  { "q": "cải chính hướng dây cung", "want": "net-cai-chinh-chuan" },
+  { "q": "hệ số chiết quang k nhập ở đâu", "want": "net-chiet-quang-k" },
+  { "q": "cột cạnh ngang xem trước khác kết quả bình sai", "want": "net-chiet-quang-k" }
  ]
 }

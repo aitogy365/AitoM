@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CopyResult, SheetGrid } from './SheetGrid'
 import { fold, mapCells, toNum, type ColSpec, type SheetData } from './sheet'
 import { detectAngleUnit, fmtDms, fmtDmsSp, parseAngle, type AngMode, type AngUnit } from './angle'
-import { CLASSES, preClosures, samplePn } from './plannet'
+import { CLASSES, horizontalFromSlope, preClosures, samplePn } from './plannet'
 import { NetCheck, issueCells, type NetRef, type NetScreen } from './NetCheck'
 import { NetTests, testIndex, vClass } from './NetTests'
 
@@ -52,7 +52,7 @@ const PN = {
     lim: 'Giới hạn (″)', ok: 'Đạt', over: 'Vượt hạn', fixedOk: 'Phù hợp', fixedBad: 'Lệch – xem ổn định mốc', warnT: 'Lưu ý về số liệu', steps: 'Định vị lưới',
     stable: 'Ổn định', unstable: 'Không ổn định', showAll: (n: number) => `Hiện cả ${n} dòng`, accT: 'Kết quả đánh giá độ chính xác lưới', dof: 'Bậc tự do',
     dKind: 'Loại cạnh đo', kH: 'Cạnh ngang', kS: 'Cạnh nghiêng (máy tự quy về ngang)', zen: 'Góc thiên đỉnh Z', dhL: 'Chênh cao Δh (m)', distS: 'Cạnh nghiêng (m)', hzPrev: 'Cạnh ngang (m)',
-    kSHint: 'Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ có hiệu chỉnh độ cong Trái Đất và chiết quang (k = 0,13); Δh: D = √(S² − Δh²).',
+    kSHint: 'Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (độ cong Trái Đất và chiết quang, k mặc định 0,13); Δh: D = √(S² − Δh²).', refK: 'Hệ số chiết quang k',
     hintDistS: 'Cạnh nghiêng đã đo (m) kèm Z hoặc Δh – cột "Cạnh ngang" là giá trị máy sẽ dùng. Sai số riêng để trống = a + b·ppm.',
     iZdh: 'Cần góc thiên đỉnh Z hoặc chênh cao Δh', iZ: 'Z phải trong khoảng (0°, 180°)', iDh: 'Δh phải nhỏ hơn cạnh nghiêng', slopeC: 'Cải chính nghiêng',
     ellA: 'Elip a (m)', ellB: 'Elip b (m)', ellAz: 'PV trục lớn', ellHint: 'Elip sai số 1σ (a – bán trục lớn, b – bán trục nhỏ; a² + b² = Mp²). Elip 95 %: nhân a, b với 2,4477.',
@@ -97,7 +97,7 @@ const PN = {
     lim: 'Limit (″)', ok: 'Passed', over: 'Exceeded', fixedOk: 'Consistent', fixedBad: 'Deviates – see stability', warnT: 'Data notes', steps: 'Network positioning',
     stable: 'Stable', unstable: 'Unstable', showAll: (n: number) => `Show all ${n} rows`, accT: 'Network accuracy assessment', dof: 'Degrees of freedom',
     dKind: 'Distance type', kH: 'Horizontal', kS: 'Slope (reduced to horizontal)', zen: 'Zenith angle Z', dhL: 'Height diff. Δh (m)', distS: 'Slope distance (m)', hzPrev: 'Horizontal (m)',
-    kSHint: 'Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ with earth curvature and refraction (k = 0.13); Δh: D = √(S² − Δh²).',
+    kSHint: 'Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (earth curvature and refraction, k default 0.13); Δh: D = √(S² − Δh²).', refK: 'Refraction coefficient k',
     hintDistS: 'Measured slope distances (m) with Z or Δh – the "Horizontal" column is the value used. Own std. empty = a + b·ppm.',
     iZdh: 'A zenith angle Z or a height difference Δh is needed', iZ: 'Z must be within (0°, 180°)', iDh: 'Δh must be smaller than the slope distance', slopeC: 'Slope corr.',
     ellA: 'Ellipse a (m)', ellB: 'Ellipse b (m)', ellAz: 'Major axis az.', ellHint: '1σ error ellipse (a – semi-major, b – semi-minor axis; a² + b² = Mp²). 95 % ellipse: multiply a, b by 2.4477.',
@@ -163,12 +163,9 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
   // góc thiên đỉnh: cùng máy đo với góc bằng – tự nhận riêng nếu cột Z có số liệu, không thì theo đơn vị góc đo
   const zDet = useMemo(() => detectAngleUnit(slope ? dist.map(r => r[3] ?? '') : []), [dist, slope])
   const zUnit: AngUnit = angMode === 'auto' ? (zDet.why !== 'none' ? zDet.unit : angUnit) : angMode
-  /** Cạnh ngang từ cạnh nghiêng (như máy chủ): Z → Y − A·X·Y, A = (1 − k/2)/R; Δh → √(S² − Δh²). */
-  const horiz = (S: number, zDeg: number | null, dh: number | null) => {
-    if (zDeg != null) { const z = zDeg * Math.PI / 180; const X = S * Math.cos(z), Y = S * Math.abs(Math.sin(z)); return Y - (1 - 0.13 / 2) / 6371000 * X * Y }
-    if (dh != null) return Math.sqrt(S * S - dh * dh)
-    return S
-  }
+  /** Hệ số chiết quang k (TL-18): gửi lên máy chủ và dùng cho cột xem trước "Cạnh ngang" – cùng công thức với máy chủ. */
+  const [refK, setRefK] = useState('0.13')
+  const kVal = (() => { const v = toNum(refK); return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.13 })()
 
   const parsed = useMemo(() => {
     const filled = (r: string[]) => r.some(v => (v ?? '').trim() !== '')
@@ -286,7 +283,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     projection: proj, surface: surf, azimuthGeodetic: azKind === 'geo', meanHeightM: toNum(hMean) || 0, surfaceHeightM: toNum(h0) || 0, stabilityMm: toNum(stab) || 5, autoDatum, secDec, mDec,
     points: parsed.okP.map(p => ({ point: p.p, x: p.X, y: p.Y })),
     angles: parsed.okA.map(a => ({ left: a.l, mid: a.m, right: a.r, valueDeg: a.v, sigmaSec: a.s })),
-    distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope,
+    distances: parsed.okD.map(d => ({ from: d.f, to: d.t, valueM: d.v, sigmaMm: d.s, zenithDeg: slope ? d.z : null, dhM: slope ? d.dh : null })), slope, refractionK: kVal,
     azimuths: parsed.okZ.map(d => ({ from: d.f, to: d.t, valueDeg: d.v, sigmaSec: d.s })),
   })
   const nObs = parsed.okA.length + parsed.okD.length + parsed.okZ.length
@@ -345,7 +342,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
     let z: number | null = null, dh: number | null = null
     if (zr) { const pz = parseAngle(zr, zUnit); if (pz.err || !(pz.deg > 0 && pz.deg < 180)) return '✗'; z = pz.deg }
     else if (hr) { dh = toNum(hr); if (!Number.isFinite(dh) || Math.abs(dh) >= S) return '✗' } else return undefined
-    return horiz(S, z, dh).toFixed(4)
+    return horizontalFromSlope(S, z, dh, kVal).toFixed(4)
   }
   const azPrev = (r: number) => { const v = az[r]?.[2]; if (!v?.trim()) return undefined; const p = parseAngle(v, azUnit); return p.err ? '✗' : fmtDms(p.deg, 2) }
   const pre = parsed.pre
@@ -384,7 +381,7 @@ export function PlanNetTool({ id, office, onUnlock, lang, api, tx, plot }: {
           </fieldset>
           <fieldset><legend>{L.dKind}</legend>
             {radio<'h' | 's'>('h', slope ? 's' : 'h', v => pickSlope(v === 's'), L.kH)}{radio<'h' | 's'>('s', slope ? 's' : 'h', v => pickSlope(v === 's'), L.kS)}
-            {slope && <small className="muted">{L.kSHint}</small>}
+            {slope && <><label className="ln-inline">{L.refK}<input className="num" value={refK} onChange={e => { setRefK(e.target.value); setRes(null) }} inputMode="decimal" /></label><small className="muted">{L.kSHint}</small></>}
           </fieldset>
           <fieldset><legend>{L.angIn}</legend>{unitSel(angMode, setAngMode, angDet, L.forAng)}{unitSel(azMode, setAzMode, azDet, L.forAz)}</fieldset>
           <fieldset><legend>{L.red}</legend>

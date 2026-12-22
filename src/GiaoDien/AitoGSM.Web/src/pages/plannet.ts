@@ -83,3 +83,15 @@ export function preClosures(angles: PreAng[]) {
   return { station, tri }
 }
 
+/** Bán kính Trái Đất dùng khi quy cạnh nghiêng (m) – như máy chủ PlanNet.EarthR. */
+export const EARTH_R = 6371000
+/**
+ * Cạnh nghiêng → cạnh ngang, TRÙNG máy chủ (PlanNet.HorizontalStd, Rüeger – ở độ cao trung bình cạnh):
+ * có Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R; chỉ có Δh: D = √(S² − Δh²); không có cả hai: D = S. k – hệ số chiết quang người dùng nhập.
+ */
+export function horizontalFromSlope(S: number, zDeg: number | null, dh: number | null, k: number): number {
+  if (zDeg != null) { const z = zDeg * Math.PI / 180; return S * Math.sin(z) - (1 - k) / 2 * S * S * Math.sin(z) * Math.cos(z) / EARTH_R }
+  if (dh != null) return Math.sqrt(S * S - dh * dh)
+  return S
+}
+

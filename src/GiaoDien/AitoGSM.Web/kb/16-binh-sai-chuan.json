@@ -102,6 +102,29 @@
         "vi": "Cạnh nghiêng quy về cạnh ngang ở độ cao trung bình của cạnh (độ cao từng cạnh suy từ đo cao lượng giác), rồi về ellipsoid theo bán kính cong theo phương cạnh, rồi lên mặt chiếu bằng tỷ lệ cạnh chính xác (WGS-84 cho VN-2000, Krasovsky cho HN-72). Góc đo được cộng cải chính hướng (dây cung – cung) – cột «CC hướng» ở bảng góc. Phương vị đo bằng thiên văn, con quay hoặc GNSS là phương vị trắc địa: chọn «Phương vị đo là: trắc địa» để cộng góc hội tụ kinh tuyến γ và cải chính hướng (cột «Hội tụ γ»); nếu phương vị đã là phương vị tọa độ thì chọn «Phương vị tọa độ (lưới)». Cải chính tính lại theo tọa độ bình sai tới khi ổn định.",
         "en": "Slope distances reduced at mean line height, to the ellipsoid with the azimuthal radius, then exact line scale. Angles get arc-to-chord corrections; geodetic azimuths get meridian convergence γ (choose 'Geodetic' azimuth type)."
       }
+    },
+    {
+      "id": "net-chiet-quang-k",
+      "kind": "concept",
+      "route": "tools/plan-fixed",
+      "role": "all",
+      "title": {
+        "vi": "Hệ số chiết quang k khi quy cạnh nghiêng về cạnh ngang",
+        "en": "Refraction coefficient k when reducing slope distances"
+      },
+      "keys": [
+        "he so chiet quang",
+        "chiet quang k",
+        "k 0,13",
+        "canh nghieng ve canh ngang",
+        "cot canh ngang xem truoc",
+        "refraction coefficient",
+        "slope to horizontal"
+      ],
+      "answer": {
+        "vi": "Khi chọn «Cạnh nghiêng», ô «Hệ số chiết quang k» (mặc định 0,13) được gửi lên máy chủ và dùng cho cả cột xem trước «Cạnh ngang (m)». Công thức (độ cao trung bình cạnh): D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R, R = 6 371 km; chỉ có Δh thì D = √(S² − Δh²). Cột xem trước và kết quả bình sai dùng cùng một công thức nên trùng nhau.",
+        "en": "With slope distances, the 'Refraction coefficient k' box (default 0.13) is sent to the server and used by the 'Horizontal (m)' preview: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R; with Δh only, D = √(S² − Δh²)."
+      }
     }
   ]
 }

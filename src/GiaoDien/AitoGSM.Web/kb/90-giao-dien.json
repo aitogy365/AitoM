@@ -38292,6 +38292,35 @@
    ]
   },
   {
+   "id": "ui-he-so-chiet-quang-k-tools-plan-fixed",
+   "kind": "ui",
+   "route": "tools/plan-fixed",
+   "role": "all",
+   "title": {
+    "vi": "Hệ số chiết quang k",
+    "en": "Refraction coefficient k"
+   },
+   "keys": [
+    "Hệ số chiết quang k",
+    "Refraction coefficient k"
+   ],
+   "answer": {
+    "vi": "«Hệ số chiết quang k» nằm ở Tools kỹ thuật › Bình sai lưới mặt bằng.",
+    "en": "\"Refraction coefficient k\" is on Engineering tools › Horizontal network."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools/plan-fixed",
+     "text": "Hệ số chiết quang k",
+     "say": {
+      "vi": "Đây là «Hệ số chiết quang k» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
+      "en": "This is \"Refraction coefficient k\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-z-phai-trong-khoang-0-180-tools-plan-fixed",
    "kind": "ui",
    "route": "tools/plan-fixed",
@@ -46264,8 +46293,8 @@
      "en": "Network accuracy assessment"
     },
     {
-     "vi": "Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ có hiệu chỉnh độ cong Trái Đất và chiết quang (k = 0,13); Δh: D = √(S² − Δh²).",
-     "en": "Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ with earth curvature and refraction (k = 0.13); Δh: D = √(S² − Δh²)."
+     "vi": "Mỗi cạnh nhập kèm góc thiên đỉnh Z (cùng đơn vị với góc đo) hoặc chênh cao Δh theo tia ngắm. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (độ cong Trái Đất và chiết quang, k mặc định 0,13); Δh: D = √(S² − Δh²).",
+     "en": "Enter each distance with its zenith angle Z (same unit as the angles) or the line-of-sight height difference Δh. Z: D = S·sinZ − (1 − k)/2·S²·sinZ·cosZ / R (earth curvature and refraction, k default 0.13); Δh: D = √(S² − Δh²)."
     },
     {
      "vi": "Cạnh nghiêng đã đo (m) kèm Z hoặc Δh – cột \"Cạnh ngang\" là giá trị máy sẽ dùng. Sai số riêng để trống = a + b·ppm.",

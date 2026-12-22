@@ -25,6 +25,13 @@ public sealed record SettleMethod(string Method, bool Ok, double? Ultimate, doub
     /// <summary>TL-09: sai số chuẩn của S∞ (mm) – dùng làm trọng số 1/σ² khi tổng hợp.</summary>
     public double? UltimateSigma { get; init; }
 }
+/// <summary>TL-23: một phương pháp tham gia giá trị tổng hợp – S∞, sai số chuẩn σ và trọng số chuẩn hóa w/Σw (tổng = 1).</summary>
+public sealed record SettleWeight(string Code, string Method, double Ultimate, double Sigma, double Weight);
+/// <summary>
+/// TL-09/TL-23: giá trị tổng hợp S∞ theo trọng số nghịch đảo phương sai: S̄ = Σw·S/Σw, w = 1/σ², σ(S̄) = 1/√Σw, khoảng 95 % = S̄ ± 1,96·σ.
+/// Kiểm định χ² = Σw(S − S̄)² với k − 1 bậc tự do; Consistent = χ² ≤ χ²₀,₉₅ (một phương pháp ⇒ không kiểm định, coi là phù hợp).
+/// </summary>
+public sealed record SettleCombined(double Ultimate, double Sigma, double Lo, double Hi, IReadOnlyList<SettleWeight> Methods, double? Chi2, double? Chi2Crit, int Dof, bool Consistent);
 public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, double SLast, int Used, IReadOnlyList<SettleMethod> Methods,
     double? UltimateMean, double? SpreadPct, IReadOnlyList<XY> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, double AsaokaStep, IReadOnlyList<string> Notes)
 {
@@ -38,6 +45,8 @@ public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, doub
     public double? UltimateSigma { get; init; }
     public double? Heterogeneity { get; init; }
     public double? HeterogeneityCrit { get; init; }
+    /// <summary>TL-23: giá trị tổng hợp có trọng số (null khi không phương pháp nào áp dụng hoặc có phương pháp thiếu σ) – hiện trên giao diện và báo cáo.</summary>
+    public SettleCombined? Combined { get; init; }
     // ---- báo cáo khoa học (30/11/2026): hệ số, bảng tính, mốc dự báo, thời điểm đạt U
     /// <summary>Hyperbol t/ΔS = α + β·t: α (ngày/mm), β (1/mm), R² của đường thẳng hóa, điểm (t, t/ΔS).</summary>
     public double? HyperAlpha { get; init; }
@@ -325,22 +334,14 @@ public static class SettlementForecast
 
         // ---- TL-09 (rà soát 22/12/2026): tổng hợp theo trọng số nghịch đảo phương sai w = 1/σ² (σ = sai số chuẩn S∞ của từng phương pháp, sàn 0,01 mm),
         //      không phải trung bình cộng; độ tin cậy xét bằng kiểm định χ² độ phù hợp giữa các phương pháp (theo sai số của chính chúng),
-        //      không dùng "U" của chính mô hình (vòng tròn). E1 (R04): giá trị tổng hợp KHÔNG in trong báo cáo/giao diện – chỉ trả qua API.
+        //      không dùng "U" của chính mô hình (vòng tròn).
+        //      E1 (R04, 16/12/2026: giá trị tổng hợp không in trên giao diện/báo cáo) ĐÃ ĐƯỢC THAY ngày 22/12/2026 theo quyết định chủ dự án (TL-23):
+        //      giá trị tổng hợp có trọng số hiện trên giao diện Tools và báo cáo PDF/Word/Excel kèm σ, khoảng 95 %, trọng số và kiểm định χ²
+        //      (không phù hợp ⇒ cảnh báo không dựa vào giá trị tổng hợp); mỗi phương pháp vẫn hiện riêng.
         var ok = methods.Where(m => m.Ok && m.Ultimate is not null).ToList();
-        var wts = ok.Select(m => m.UltimateSigma is { } sg && sg > 0 ? 1 / Math.Pow(Math.Max(sg, 0.01), 2) : 0).ToList();
-        double? meanU = null, sigU = null, chi2 = null, chi2Crit = null;
-        if (ok.Count > 0 && wts.All(w => w > 0))
-        {
-            var sw = wts.Sum();
-            meanU = ok.Select((m, i) => wts[i] * m.Ultimate!.Value).Sum() / sw;
-            sigU = 1 / Math.Sqrt(sw);
-            if (ok.Count > 1)
-            {
-                chi2 = ok.Select((m, i) => wts[i] * Math.Pow(m.Ultimate!.Value - meanU.Value, 2)).Sum();
-                chi2Crit = Dist.ChiSquareQuantile(0.95, ok.Count - 1);
-            }
-        }
-        else if (ok.Count > 0) meanU = ok.Average(m => m.Ultimate!.Value);
+        var combined = Combine(methods);
+        double? meanU = combined?.Ultimate, sigU = combined?.Sigma, chi2 = combined?.Chi2, chi2Crit = combined?.Chi2Crit;
+        if (combined is null && ok.Count > 0) meanU = ok.Average(m => m.Ultimate!.Value);
         double? spread = ok.Count > 1 ? (ok.Max(m => m.Ultimate!.Value) - ok.Min(m => m.Ultimate!.Value)) / Math.Abs(meanU!.Value) * 100 : null;
         if (spread is > 15) notes.Add(Lx.T($"Độ lún cuối cùng giữa các phương pháp chênh {spread:0}% – số liệu có thể chưa đủ dài (độ cố kết còn thấp) hoặc có lún từ biến; nên tiếp tục quan trắc.",
             $"The final settlement differs by {spread:0}% between methods – the record may be too short (low consolidation) or include creep; keep monitoring."));
@@ -389,7 +390,7 @@ public static class SettlementForecast
         }).ToList();
         return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes)
         {
-            UltimateSigma = sigU, Heterogeneity = chi2, HeterogeneityCrit = chi2Crit,
+            UltimateSigma = sigU, Heterogeneity = chi2, HeterogeneityCrit = chi2Crit, Combined = combined,
             AsaokaFrom = asaFrom, AsaokaResampled = resampled, AsaokaB1Lo = b1lo, AsaokaB1Hi = b1hi, AsaokaCodes = codes,
             HyperAlpha = hyp?.Raw.A, HyperBeta = hyp?.Raw.B, HyperR2Lin = r2lin, HyperPoints = hpts,
             HyperSegmentFrom = hyp is { } hq ? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(hq.SegFrom)) : null,
@@ -402,6 +403,31 @@ public static class SettlementForecast
             AsaokaR2 = asa?.R2, AsaokaSigma = asa?.Sigma, AsaokaDurbinWatson = asa?.DurbinWatson, AsaokaRows = asaRows,
             TerzCv = terzCv, TerzAmplitude = terzAmp, TerzCvLo = terzCvLo, TerzCvHi = terzCvHi, TerzSInfLo = terzSLo, TerzSInfHi = terzSHi, DrainageM = o.DrainageM, Table = table, Milestones = milestones, TimeToU = ttu,
         };
+    }
+
+    /// <summary>
+    /// TL-09/TL-23: tổng hợp S∞ của các phương pháp áp dụng được theo trọng số nghịch đảo phương sai w = 1/σ² (σ sàn 0,01 mm).
+    /// Null khi không phương pháp nào áp dụng hoặc có phương pháp áp dụng được nhưng thiếu σ (không cân được trọng số).
+    /// </summary>
+    public static SettleCombined? Combine(IReadOnlyList<SettleMethod> methods)
+    {
+        var ok = methods.Where(m => m.Ok && m.Ultimate is not null).ToList();
+        if (ok.Count == 0 || ok.Any(m => m.UltimateSigma is not >= 0)) return null; // σ = 0 (khớp tuyệt đối) ⇒ sàn 0,01 mm
+        var sg = ok.Select(m => Math.Max(m.UltimateSigma!.Value, 0.01)).ToList();
+        var w = sg.Select(s => 1 / (s * s)).ToList();
+        var sw = w.Sum();
+        var mean = ok.Select((m, i) => w[i] * m.Ultimate!.Value).Sum() / sw;
+        var sigma = 1 / Math.Sqrt(sw);
+        var z = Dist.NormalQuantile(0.975);
+        double? chi2 = null, crit = null;
+        if (ok.Count > 1)
+        {
+            chi2 = ok.Select((m, i) => w[i] * Math.Pow(m.Ultimate!.Value - mean, 2)).Sum();
+            crit = Dist.ChiSquareQuantile(0.95, ok.Count - 1);
+        }
+        return new SettleCombined(mean, sigma, mean - z * sigma, mean + z * sigma,
+            [.. ok.Select((m, i) => new SettleWeight(m.Code, m.Method, m.Ultimate!.Value, sg[i], w[i] / sw))],
+            chi2, crit, ok.Count - 1, chi2 is not { } c || c <= crit!.Value);
     }
 
     /// <summary>

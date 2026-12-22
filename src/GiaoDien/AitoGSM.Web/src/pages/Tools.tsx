@@ -103,7 +103,7 @@ const L = {
     heights: 'Độ cao sau bình sai', point: 'Điểm', height: 'Độ cao (m)', sd: 'σ (mm)', obs: 'Trị đo & phép thử sai số thô', from: 'Từ', to: 'Đến', dh: 'Chênh cao (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Nghi sai số thô', spill: 'Vượt tới hạn – có thể do ảnh hưởng lan', fixedPt: 'Gốc', dof: 'Bậc tự do',
     datum: 'Mốc ổn định', unstable: 'Mốc gốc bị loại', steps: 'Các bước kiểm định', disp: 'Chuyển dịch (mm)', test: 'T', crit: 'F tới hạn', status: 'Kết luận', none: 'Không',
-    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết / tỷ lệ', cv: 'Cv (m²/năm)', t90: 'Đạt 90 % (theo mô hình)', reached: 'Đã đạt', asaFrom: 'Đầu cửa sổ Asaoka (giai đoạn giữ tải; trống = giữa chuỗi số liệu)', resample: 'Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)', asaTitle: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)', line45: 'Đường 45°', reg: 'Hồi quy', pairsL: 'Cặp đo', interp: 'nút nội suy', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
+    method: 'Phương pháp', ult: 'Độ lún cuối (mm)', degree: 'Cố kết / tỷ lệ', cv: 'Cv (m²/năm)', t90: 'Đạt 90 % (theo mô hình)', reached: 'Đã đạt', asaFrom: 'Đầu cửa sổ Asaoka (giai đoạn giữ tải; trống = giữa chuỗi số liệu)', hypFrom: 'Hyperbol: đầu đoạn thẳng (trống = tự dò U 60–90 %)', hypTo: 'Hyperbol: cuối đoạn thẳng (trống = tự dò)', resample: 'Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)', asaTitle: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)', line45: 'Đường 45°', reg: 'Hồi quy', pairsL: 'Cặp đo', interp: 'nút nội suy', rmse: 'RMSE (mm)', settle: 'Độ lún', mean: 'Độ lún cuối trung bình', spread: 'Chênh lệch giữa phương pháp',
     over100: '> 100 năm', expert: 'Kết quả là tính toán từ số liệu bạn nhập – cần kỹ sư chuyên ngành đánh giá trước khi dùng cho quyết định kỹ thuật.',
     email: 'Email', fullName: 'Họ tên', org: 'Đơn vị / công ty', phone: 'Điện thoại', consent: 'Tôi đồng ý để Aitogy Co.,Ltd liên hệ qua thông tin này. Số liệu tính toán không được lưu.',
     send: 'Mở khóa', cancel: 'Đóng', unlocked: 'Đã mở khóa – bạn có thể xuất Word/Excel và tính số liệu lớn hơn.', forget: 'Đăng xuất email',
@@ -161,7 +161,7 @@ const L = {
     heights: 'Adjusted heights', point: 'Point', height: 'Height (m)', sd: 'σ (mm)', obs: 'Observations & blunder test', from: 'From', to: 'To', dh: 'Δh (m)', len: 'L (km)',
     v: 'v (mm)', r: 'r', w: 'w', suspect: 'Suspected blunder', spill: 'Over critical – may be spill-over', fixedPt: 'Fixed', dof: 'Degrees of freedom',
     datum: 'Stable benchmarks', unstable: 'Excluded benchmarks', steps: 'Test steps', disp: 'Displacement (mm)', test: 'T', crit: 'Critical F', status: 'Conclusion', none: 'None',
-    method: 'Method', ult: 'Final settlement (mm)', degree: 'Consolidation / ratio', cv: 'Cv (m²/year)', t90: '90 % reached (model)', reached: 'Reached', asaFrom: 'Asaoka window start (load-holding stage; empty = middle of the record)', resample: 'Asaoka: allow interpolation at missing nodes (flagged – not original readings)', asaTitle: 'Chart 3 – Asaoka: S(k) versus S(k−1)', line45: '45° line', reg: 'Regression', pairsL: 'Pairs', interp: 'interpolated nodes', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
+    method: 'Method', ult: 'Final settlement (mm)', degree: 'Consolidation / ratio', cv: 'Cv (m²/year)', t90: '90 % reached (model)', reached: 'Reached', asaFrom: 'Asaoka window start (load-holding stage; empty = middle of the record)', hypFrom: 'Hyperbolic: straight segment start (empty = auto U 60–90 %)', hypTo: 'Hyperbolic: straight segment end (empty = auto)', resample: 'Asaoka: allow interpolation at missing nodes (flagged – not original readings)', asaTitle: 'Chart 3 – Asaoka: S(k) versus S(k−1)', line45: '45° line', reg: 'Regression', pairsL: 'Pairs', interp: 'interpolated nodes', rmse: 'RMSE (mm)', settle: 'Settlement', mean: 'Mean final settlement', spread: 'Spread between methods',
     over100: '> 100 years', expert: 'Results are computed from the data you entered – have them reviewed by a qualified engineer before technical decisions.',
     email: 'Email', fullName: 'Full name', org: 'Organisation / company', phone: 'Phone', consent: 'I agree that Aitogy Co.,Ltd may contact me with these details. Calculation data is not stored.',
     send: 'Unlock', cancel: 'Close', unlocked: 'Unlocked – you can export Word/Excel and process larger data.', forget: 'Forget email',
@@ -323,18 +323,18 @@ const tagOf = (code: string) => code === 'STABLE' ? 'ok' : code === 'MOVED' || c
 
 const SL = {
   vi: {
-    kU: 'Độ cố kết hiện tại (Hyperbol)', kLast: 'Lần đo cuối', ch1: 'Đồ thị 1 – Độ lún theo thời gian', ch2: 'Đồ thị 2 – Hyperbol: t/ΔS theo t', ch3: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)',
+    kU: 'Tỷ lệ ΔS/ΔS∞ hiện tại (Hyperbol, theo mô hình)', kLast: 'Lần đo cuối', ch1: 'Đồ thị 1 – Độ lún theo thời gian', ch2: 'Đồ thị 2 – Hyperbol: t/ΔS theo t', ch3: 'Đồ thị 3 – Asaoka: S(k) theo S(k−1)',
     ch4: 'Đồ thị 4 – Độ cố kết U theo thời gian', coef: 'Hệ số và hàm số nội suy', ttu: 'Thời điểm đạt các mức cố kết', fc: 'Dự báo theo mốc thời gian', calc: 'Bảng số liệu nhập và bảng tính',
     pairs: 'Bảng cặp Asaoka', milestone: 'Mốc', date: 'Ngày', fn: 'Hàm số', na: 'Không áp dụng', points: 'Điểm đo', line: 'Hồi quy', days: 'ngày', ratio: 'S/S∞',
-    note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – khớp hàm mũ trên thời điểm đo thật, khoảng tin cậy hồ sơ; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
-    summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm', classic: 'Hồi quy cặp cổ điển (đối chiếu)', eqB1: 'β₁ tương đương', profile: 'hợp lý hồ sơ',
+    note: 'Ghi chú', interp: 'nội suy', res: 'Phần dư', fit: 'S(k) tính', basis: 'Cơ sở: Hyperbol t/ΔS = α + β·t trên đoạn thẳng (U ≈ 60–90 %), ΔS∞ = 0,82/β (Tan & Chew 1996); Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – khớp hàm mũ trên thời điểm đo thật, khoảng tin cậy hồ sơ; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.',
+    summary: 'Số liệu', readings: 'lần đo', span: 'ngày', maxS: 'S lớn nhất', cvU: 'm²/năm', classic: 'Hồi quy cặp cổ điển (đối chiếu)', seg: 'Đoạn thẳng', segAuto: 'tự dò U 60–90 %', segManual: 'chọn tay', corr: 'hệ số hiệu chỉnh Tan & Chew', raw: 'chưa hiệu chỉnh', eqB1: 'β₁ tương đương', profile: 'hợp lý hồ sơ',
   },
   en: {
-    kU: 'Current degree of consolidation (hyperbolic)', kLast: 'Last reading', ch1: 'Chart 1 – Settlement versus time', ch2: 'Chart 2 – Hyperbolic: t/ΔS versus t', ch3: 'Chart 3 – Asaoka: S(k) versus S(k−1)',
+    kU: 'Current ratio ΔS/ΔS∞ (hyperbolic, model)', kLast: 'Last reading', ch1: 'Chart 1 – Settlement versus time', ch2: 'Chart 2 – Hyperbolic: t/ΔS versus t', ch3: 'Chart 3 – Asaoka: S(k) versus S(k−1)',
     ch4: 'Chart 4 – Degree of consolidation U versus time', coef: 'Coefficients and fitted functions', ttu: 'Time to reach degrees of consolidation', fc: 'Forecast at milestones', calc: 'Input data and calculation table',
     pairs: 'Asaoka pairs', milestone: 'Milestone', date: 'Date', fn: 'Function', na: 'Not applicable', points: 'Readings', line: 'Regression', days: 'days', ratio: 'S/S∞',
-    note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – exponential fitted on the real reading times, profile confidence interval; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
-    summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year', classic: 'Classic pair regression (comparison)', eqB1: 'Equivalent β₁', profile: 'profile likelihood',
+    note: 'Note', interp: 'interpolated', res: 'Residual', fit: 'S(k) fitted', basis: 'Basis: hyperbolic t/ΔS = α + β·t on the straight segment (U ≈ 60–90 %), ΔS∞ = 0.82/β (Tan & Chew 1996); Asaoka S(k) = β₀ + β₁·S(k−1) ⇔ S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt) – exponential fitted on the real reading times, profile confidence interval; Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞.',
+    summary: 'Data', readings: 'readings', span: 'days', maxS: 'max S', cvU: 'm²/year', classic: 'Classic pair regression (comparison)', seg: 'Straight segment', segAuto: 'auto U 60–90 %', segManual: 'manual', corr: 'Tan & Chew correction factor', raw: 'uncorrected', eqB1: 'Equivalent β₁', profile: 'profile likelihood',
   },
 }
 const pc = (v: number | null | undefined) => v == null ? '—' : `${n3(v * 100, 1)} %`
@@ -355,7 +355,7 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
   return <>
     {/* E1 (R04): không hiện "độ lún cuối trung bình" – xem từng phương pháp ở bảng bên dưới */}
     <Kpis items={[[t.spread, r.spreadPct == null ? '—' : `${n3(r.spreadPct, 1)} %`, r.spreadPct > 15 ? 'warn' : ''],
-      [s.kU, pc(hyp?.degreeNow), hyp?.degreeNow != null && hyp.degreeNow < 0.6 ? 'warn' : ''], ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [s.kLast, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
+      [s.kU, pc(hyp?.degreeNow), ''], ['S₀', `${n3(r.s0, 1)} mm · ${dmy(r.start)}`], [s.kLast, `${n3(r.sLast, 1)} mm · ${dmy(r.last)}`]]} />
     <p className="muted small">{s.basis}</p>
     <h4>{s.ch1}</h4>
     <Chart series={series} yNames={{ mm: t.settle }} />
@@ -371,7 +371,8 @@ function SettleView({ r, rows, t }: { r: any; rows: (string | number)[][]; t: Di
         <tr><th>{s.fn}</th><td className="mono">t/ΔS = {n3(r.hyperAlpha, 4)} + {n3(r.hyperBeta, 6)}·t</td></tr>
         <tr><th>α · β</th><td className="mono">{n3(r.hyperAlpha, 5)} {s.days}/mm · {n3(r.hyperBeta, 7)} 1/mm</td></tr>
         <tr><th>R² (t/ΔS) · R² (S) · RMSE</th><td className="mono">{n3(r.hyperR2Lin, 4)} · {n3(hyp.r2, 4)} · {n3(hyp.rmseMm, 2)} mm</td></tr>
-        <tr><th>ΔS∞ = 1/β · S∞</th><td className="mono">{n3(1 / r.hyperBeta, 1)} · {n3(hyp.ultimate, 1)} mm</td></tr>
+        <tr><th>{s.seg}</th><td className="mono">{r.hyperSegmentFrom ? dmy(r.hyperSegmentFrom) : '—'} → {r.hyperSegmentTo ? dmy(r.hyperSegmentTo) : '—'} · {r.hyperSegmentCount} · {r.hyperSegmentAuto ? s.segAuto : s.segManual}</td></tr>
+        <tr><th>ΔS∞ = R_f/β · S∞</th><td className="mono">R_f = {n3(r.hyperCorrection, 2)} ({s.corr}) · {n3(r.hyperCorrection / r.hyperBeta, 1)} · {n3(hyp.ultimate, 1)} mm · 1/β = {n3(1 / r.hyperBeta, 1)} ({s.raw})</td></tr>
         <tr><th>U · t₉₀</th><td className="mono">{pc(hyp.degreeNow)} · {dd(hyp.t90, hyp)}</td></tr></tbody></table> : <p className="muted small">{hyp?.detail}</p>}</section>
       <section><h5>Asaoka</h5>{asa?.ok && r.asaokaLambda != null ? <table className="grid small"><tbody>
         <tr><th>{s.fn}</th><td className="mono">S(t) = {n3(asa.ultimate, 1)} − {n3(r.asaokaAmplitude, 2)}·e^(−{n3(r.asaokaLambda, 6)}·(t − t_a)){r.asaokaOrigin ? <>, t_a = {dmy(r.asaokaOrigin)}</> : null}</td></tr>
@@ -963,7 +964,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const [rows, setRows] = useState<string[][]>([])
   const [name, setName] = useState(''); const [unit, setUnit] = useState('mm')
   const [hdeg, setHdeg] = useState(4); const [harm, setHarm] = useState(2); const [tlin, setTlin] = useState(true); const [tlog, setTlog] = useState(true)
-  const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [resample, setResample] = useState(false)
+  const [start, setStart] = useState(''); const [hdr, setHdr] = useState(''); const [step, setStep] = useState('0'); const [asaFrom, setAsaFrom] = useState(''); const [hypFrom, setHypFrom] = useState(''); const [hypTo, setHypTo] = useState(''); const [resample, setResample] = useState(false)
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<unknown>(null); const [usedRows, setUsedRows] = useState<(string | number)[][]>([])
   const [dateMode, setDateMode] = useState<DateMode>('auto')
@@ -998,7 +999,7 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
   const clear = () => { setRows([]); setRes(null); setErr(null) }
   const body = (): unknown => {
     if (id === 'hst') return { name, unit, hDegree: hdeg, harmonics: harm, timeLinear: tlin, timeLog: tlog, rows: parsed.rows.map(r => ({ date: r[0], h: r[1], y: r[2] })) }
-    return { name, start: start ? isoDate(start, det.order) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: num(step) || 0, asaokaFrom: asaFrom ? isoDate(asaFrom, det.order) : null, asaokaResample: resample, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
+    return { name, start: start ? isoDate(start, det.order) : null, drainageM: hdr ? num(hdr) : null, asaokaStepDays: num(step) || 0, asaokaFrom: asaFrom ? isoDate(asaFrom, det.order) : null, asaokaResample: resample, hyperFrom: hypFrom ? isoDate(hypFrom, det.order) : null, hyperTo: hypTo ? isoDate(hypTo, det.order) : null, rows: parsed.rows.map(r => ({ date: r[0], s: r[1] })) }
   }
   const solve = async () => {
     setBusy(true); setErr(null)
@@ -1042,6 +1043,8 @@ function ToolView({ id, cat, onUnlock, t, lang }: { id: ToolId; cat: Catalog | n
           <label>{t.hdr}<input value={hdr} onChange={e => setHdr(e.target.value)} inputMode="decimal" /></label>
           <label>{t.step}<input value={step} onChange={e => setStep(e.target.value)} inputMode="decimal" /></label>
           <label>{t.asaFrom}<input value={asaFrom} onChange={e => setAsaFrom(e.target.value)} placeholder="dd/mm/yyyy" /></label>
+          <label>{t.hypFrom}<input value={hypFrom} onChange={e => setHypFrom(e.target.value)} placeholder="dd/mm/yyyy" /></label>
+          <label>{t.hypTo}<input value={hypTo} onChange={e => setHypTo(e.target.value)} placeholder="dd/mm/yyyy" /></label>
         </>}
       </div>
       {id === 'hst' && <>

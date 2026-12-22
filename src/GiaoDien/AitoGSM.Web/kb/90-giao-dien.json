@@ -29650,35 +29650,6 @@
    ]
   },
   {
-   "id": "ui-do-co-ket-hien-tai-hyperbol-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Độ cố kết hiện tại (Hyperbol)",
-    "en": "Current degree of consolidation (hyperbolic)"
-   },
-   "keys": [
-    "Độ cố kết hiện tại (Hyperbol)",
-    "Current degree of consolidation (hyperbolic)"
-   ],
-   "answer": {
-    "vi": "«Độ cố kết hiện tại (Hyperbol)» nằm ở Tools kỹ thuật.",
-    "en": "\"Current degree of consolidation (hyperbolic)\" is on Engineering tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Độ cố kết hiện tại (Hyperbol)",
-     "say": {
-      "vi": "Đây là «Độ cố kết hiện tại (Hyperbol)» (Tools kỹ thuật).",
-      "en": "This is \"Current degree of consolidation (hyperbolic)\" (Engineering tools)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-lan-do-cuoi-tools",
    "kind": "ui",
    "route": "tools",
@@ -29964,6 +29935,238 @@
      "say": {
       "vi": "Đây là «S lớn nhất» (Tools kỹ thuật).",
       "en": "This is \"max S\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hoi-quy-cap-co-dien-doi-chieu-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Hồi quy cặp cổ điển (đối chiếu)",
+    "en": "Classic pair regression (comparison)"
+   },
+   "keys": [
+    "Hồi quy cặp cổ điển (đối chiếu)",
+    "Classic pair regression (comparison)"
+   ],
+   "answer": {
+    "vi": "«Hồi quy cặp cổ điển (đối chiếu)» nằm ở Tools kỹ thuật.",
+    "en": "\"Classic pair regression (comparison)\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Hồi quy cặp cổ điển (đối chiếu)",
+     "say": {
+      "vi": "Đây là «Hồi quy cặp cổ điển (đối chiếu)» (Tools kỹ thuật).",
+      "en": "This is \"Classic pair regression (comparison)\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-doan-thang-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Đoạn thẳng",
+    "en": "Straight segment"
+   },
+   "keys": [
+    "Đoạn thẳng",
+    "Straight segment"
+   ],
+   "answer": {
+    "vi": "«Đoạn thẳng» nằm ở Tools kỹ thuật.",
+    "en": "\"Straight segment\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Đoạn thẳng",
+     "say": {
+      "vi": "Đây là «Đoạn thẳng» (Tools kỹ thuật).",
+      "en": "This is \"Straight segment\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tu-do-u-60-90-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "tự dò U 60–90 %",
+    "en": "auto U 60–90 %"
+   },
+   "keys": [
+    "tự dò U 60–90 %",
+    "auto U 60–90 %"
+   ],
+   "answer": {
+    "vi": "«tự dò U 60–90 %» nằm ở Tools kỹ thuật.",
+    "en": "\"auto U 60–90 %\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "tự dò U 60–90 %",
+     "say": {
+      "vi": "Đây là «tự dò U 60–90 %» (Tools kỹ thuật).",
+      "en": "This is \"auto U 60–90 %\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chon-tay-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "chọn tay",
+    "en": "manual"
+   },
+   "keys": [
+    "chọn tay",
+    "manual"
+   ],
+   "answer": {
+    "vi": "«chọn tay» nằm ở Tools kỹ thuật.",
+    "en": "\"manual\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "chọn tay",
+     "say": {
+      "vi": "Đây là «chọn tay» (Tools kỹ thuật).",
+      "en": "This is \"manual\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-he-so-hieu-chinh-tan-chew-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "hệ số hiệu chỉnh Tan & Chew",
+    "en": "Tan & Chew correction factor"
+   },
+   "keys": [
+    "hệ số hiệu chỉnh Tan & Chew",
+    "Tan & Chew correction factor"
+   ],
+   "answer": {
+    "vi": "«hệ số hiệu chỉnh Tan & Chew» nằm ở Tools kỹ thuật.",
+    "en": "\"Tan & Chew correction factor\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "hệ số hiệu chỉnh Tan & Chew",
+     "say": {
+      "vi": "Đây là «hệ số hiệu chỉnh Tan & Chew» (Tools kỹ thuật).",
+      "en": "This is \"Tan & Chew correction factor\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-chua-hieu-chinh-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "chưa hiệu chỉnh",
+    "en": "uncorrected"
+   },
+   "keys": [
+    "chưa hiệu chỉnh",
+    "uncorrected"
+   ],
+   "answer": {
+    "vi": "«chưa hiệu chỉnh» nằm ở Tools kỹ thuật.",
+    "en": "\"uncorrected\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "chưa hiệu chỉnh",
+     "say": {
+      "vi": "Đây là «chưa hiệu chỉnh» (Tools kỹ thuật).",
+      "en": "This is \"uncorrected\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-tuong-duong-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "β₁ tương đương",
+    "en": "Equivalent β₁"
+   },
+   "keys": [
+    "β₁ tương đương",
+    "Equivalent β₁"
+   ],
+   "answer": {
+    "vi": "«β₁ tương đương» nằm ở Tools kỹ thuật.",
+    "en": "\"Equivalent β₁\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "β₁ tương đương",
+     "say": {
+      "vi": "Đây là «β₁ tương đương» (Tools kỹ thuật).",
+      "en": "This is \"Equivalent β₁\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-hop-ly-ho-so-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "hợp lý hồ sơ",
+    "en": "profile likelihood"
+   },
+   "keys": [
+    "hợp lý hồ sơ",
+    "profile likelihood"
+   ],
+   "answer": {
+    "vi": "«hợp lý hồ sơ» nằm ở Tools kỹ thuật.",
+    "en": "\"profile likelihood\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "hợp lý hồ sơ",
+     "say": {
+      "vi": "Đây là «hợp lý hồ sơ» (Tools kỹ thuật).",
+      "en": "This is \"profile likelihood\" (Engineering tools)."
      }
     }
    ]
@@ -45936,6 +46139,14 @@
      "en": "Asaoka window start (load-holding stage; empty = middle of the record)"
     },
     {
+     "vi": "Hyperbol: đầu đoạn thẳng (trống = tự dò U 60–90 %)",
+     "en": "Hyperbolic: straight segment start (empty = auto U 60–90 %)"
+    },
+    {
+     "vi": "Hyperbol: cuối đoạn thẳng (trống = tự dò)",
+     "en": "Hyperbolic: straight segment end (empty = auto)"
+    },
+    {
      "vi": "Asaoka: cho phép nội suy nút thiếu (có cờ – không phải số đo gốc)",
      "en": "Asaoka: allow interpolation at missing nodes (flagged – not original readings)"
     },
@@ -45980,6 +46191,10 @@
      "en": "Adjusted coordinates and error ellipses"
     },
     {
+     "vi": "Tỷ lệ ΔS/ΔS∞ hiện tại (Hyperbol, theo mô hình)",
+     "en": "Current ratio ΔS/ΔS∞ (hyperbolic, model)"
+    },
+    {
      "vi": "Đồ thị 1 – Độ lún theo thời gian",
      "en": "Chart 1 – Settlement versus time"
     },
@@ -45990,10 +46205,6 @@
     {
      "vi": "Đồ thị 4 – Độ cố kết U theo thời gian",
      "en": "Chart 4 – Degree of consolidation U versus time"
-    },
-    {
-     "vi": "Cơ sở: Hyperbol t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka dùng tỷ lệ S/S∞ theo mô hình.",
-     "en": "Basis: hyperbolic t/ΔS = α + β·t; Asaoka S(k) = β₀ + β₁·S(k−1), S∞ = β₀/(1 − β₁); Terzaghi S = S₀ + A·U(Tv), Tv = Cv·t/H². U = (S − S₀)/(S∞ − S₀); Asaoka uses the model ratio S/S∞."
     },
     {
      "vi": "Kiểm tra chênh cao không hợp lệ, điểm treo",

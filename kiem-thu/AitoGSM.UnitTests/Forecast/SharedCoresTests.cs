@@ -31,9 +31,13 @@ public sealed class SharedCoresTests
     public void Hyperbol_Tools_Va_DuBao_CungTiemCan()
     {
         var rows = Enumerable.Range(0, 30).Select(i => new SettleRow(D0.AddDays(10 * i), 20 + 10.0 * i / (2 + 0.01 * 10 * i))).ToList();
-        var tools = SettlementForecast.Forecast(rows, new SettleOptions(null, null, 0)).Methods.Single(m => m.Code == "HYPERBOLIC");
+        // TL-07: Tools dùng cùng lõi HyperbolicCurve trên ĐOẠN THẲNG (ở đây chọn tay cả chuỗi) rồi hiệu chỉnh ΔS∞ = 0,82/β (Tan & Chew 1996);
+        // mô hình dự báo HYPERBOLIC vẫn là đường cong tổng quát không hiệu chỉnh.
+        var r = SettlementForecast.Forecast(rows, new SettleOptions(HyperFrom: D0, HyperTo: D0.AddDays(290)));
+        var tools = r.Methods.Single(m => m.Code == "HYPERBOLIC");
         var fc = Asymptotic.Fit(Asymptotic.Hyperbolic, new SeriesSet([.. rows.Select(x => new ObsPoint(U(x.Date), x.S))], new Dictionary<string, IReadOnlyList<ObsPoint>>()), U(D0.AddYears(5)));
-        Assert.Equal(tools.Ultimate!.Value, fc.Coefficients.Single(c => c.Name == "y∞").Value, 9);
-        Assert.Equal(120, tools.Ultimate!.Value, 6);
+        Assert.Equal(r.HyperRawUltimate!.Value, fc.Coefficients.Single(c => c.Name == "y∞").Value, 9);
+        Assert.Equal(120, r.HyperRawUltimate!.Value, 6);
+        Assert.Equal(20 + 0.82 * 100, tools.Ultimate!.Value, 6);
     }
 }

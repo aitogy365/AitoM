@@ -400,8 +400,10 @@ public static partial class ToolReportBuilder
         var basis = Sec("CO_SO", L("2. Cơ sở tính toán", "2. Calculation basis"),
             Para(L("Quy ước: S – độ lún đo (mm, lún xuống dương); t – thời gian kể từ bắt đầu cố kết (ngày); ΔS = S − S₀. Độ cố kết U = (S − S₀)/(S∞ − S₀).",
                    "Convention: S – measured settlement (mm, downward positive); t – time since consolidation start (days); ΔS = S − S₀. Degree of consolidation U = (S − S₀)/(S∞ − S₀).")),
-            Para(L("Phương pháp Hyperbol (Tan và cs.): t/ΔS = α + β·t (hồi quy tuyến tính bình phương nhỏ nhất) ⇒ ΔS(t) = t/(α + β·t); ΔS∞ = 1/β; S∞ = S₀ + 1/β; thời điểm đạt U: t_U = α·U/[β·(1 − U)].",
-                   "Hyperbolic method (Tan et al.): t/ΔS = α + β·t (linear least squares) ⇒ ΔS(t) = t/(α + β·t); ΔS∞ = 1/β; S∞ = S₀ + 1/β; time to U: t_U = α·U/[β·(1 − U)].")),
+            Para(L("Phương pháp Hyperbol (Tan & Chew 1996): t/ΔS = α + β·t chỉ khớp trên ĐOẠN THẲNG của đồ thị t/ΔS – t (ứng với U ≈ 60–90 %; tự dò lặp theo U, kiểm tra độ cong, hoặc chọn tay); "
+                   + "độ dốc đoạn thẳng lớn hơn 1/ΔS∞ thật nên ΔS∞ = R_f/β với hệ số hiệu chỉnh R_f ≈ 0,82 (lời giải Terzaghi); S∞ = S₀ + R_f/β. Sau lần đo cuối dự báo theo hyperbol có tiệm cận đã hiệu chỉnh, nối liên tục tại lần đo cuối.",
+                   "Hyperbolic method (Tan & Chew 1996): t/ΔS = α + β·t fitted only on the STRAIGHT SEGMENT of the t/ΔS – t plot (U ≈ 60–90 %; auto-detected iteratively with a curvature check, or chosen manually); "
+                   + "the slope of the segment exceeds the true 1/ΔS∞, so ΔS∞ = R_f/β with the correction factor R_f ≈ 0.82 (Terzaghi solution); S∞ = S₀ + R_f/β. After the last reading the forecast follows a hyperbola with the corrected asymptote, continuous at the last reading.")),
             Para(L("Phương pháp Asaoka (1978): mô hình bậc 1 S(k) = β₀ + β₁·S(k−1) tương đương hàm mũ liên tục S(t) = S∞ − A·e^(−λt), β₁ = e^(−λΔt), β₀ = S∞·(1 − β₁). "
                    + "Ước lượng chính: khớp S(t) bằng bình phương nhỏ nhất phi tuyến trên thời điểm đo thật của cửa sổ (không cần Δt đều, không chệch do sai số đo ở S(k−1)); "
                    + "khoảng tin cậy 95 % của S∞ và λ theo hợp lý hồ sơ; khoảng rộng hơn ±25 % độ lún cố kết ⇒ không công bố. Đồ thị S(k) theo S(k−1) (hồi quy cặp, Δt chọn theo tín hiệu/nhiễu) chỉ để đối chiếu. "
@@ -433,9 +435,13 @@ public static partial class ToolReportBuilder
         if (hyp is { Ok: true } && r.HyperAlpha is { } a && r.HyperBeta is { } b)
         {
             hypBlocks.Add(Kv((L("Hàm số nội suy", "Fitted function"), $"t/ΔS = {N(a, 4)} + {N(b, 6)}·t   ⇒   S(t) = {N(r.S0, 1)} + t/({N(a, 4)} + {N(b, 6)}·t)"),
+                (L("Đoạn thẳng đã khớp", "Fitted straight segment"), (r.HyperSegmentFrom is { } sf ? D(sf) : "—") + " → " + (r.HyperSegmentTo is { } st ? D(st) : "—")
+                    + $" ({I(r.HyperSegmentCount)} {L("lần đo", "readings")}, " + (r.HyperSegmentAuto ? L("tự dò theo U ≈ 60–90 %", "auto-detected at U ≈ 60–90 %") : L("chọn tay", "chosen manually")) + ")"),
                 ("α (" + L("ngày/mm", "days/mm") + ")", N(a, 5)), ("β (1/mm)", N(b, 7)),
-                (L("R² đường thẳng t/ΔS – t", "R² of the t/ΔS – t line"), N(r.HyperR2Lin, 4)), (L("R² / RMSE theo độ lún", "R² / RMSE on settlement"), $"{N(hyp.R2, 4)} / {N(hyp.RmseMm, 2)} mm"),
-                ("ΔS∞ = 1/β", $"{N(1 / b, 1)} mm"), ("S∞", $"{N(hyp.Ultimate, 1)} mm"), (L("Độ cố kết hiện tại U", "Current degree of consolidation U"), Pc(hyp.DegreeNow)),
+                (L("R² đường thẳng t/ΔS – t (trên đoạn)", "R² of the t/ΔS – t line (segment)"), N(r.HyperR2Lin, 4)), (L("R² / RMSE theo độ lún (trên đoạn)", "R² / RMSE on settlement (segment)"), $"{N(hyp.R2, 4)} / {N(hyp.RmseMm, 2)} mm"),
+                ("1/β " + L("(chưa hiệu chỉnh)", "(uncorrected)"), $"{N(1 / b, 1)} mm"),
+                ($"ΔS∞ = R_f/β, R_f = {N(r.HyperCorrection, 2)} (Tan & Chew 1996)", $"{N(r.HyperCorrection is { } rf ? rf / b : null, 1)} mm"), ("S∞", $"{N(hyp.Ultimate, 1)} mm"),
+                (L("Tỷ lệ ΔS/ΔS∞ hiện tại (theo mô hình)", "Current ratio ΔS/ΔS∞ (model)"), Pc(hyp.DegreeNow)),
                 (L("Thời điểm đạt U = 90 %", "Time to U = 90 %"), Dd(hyp.T90, true, hyp.DegreeNow))));
             var hp = r.HyperPoints;
             if (hp.Count > 0)

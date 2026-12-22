@@ -10,8 +10,10 @@ public sealed record SettleRow(DateOnly Date, double S);
 /// <remarks>
 /// Asaoka R02 (QĐ Q-04, 28/11/2026 – dùng chung lõi <see cref="AitoGSM.Domain.Forecast.Asaoka"/>): AsaokaFrom = đầu cửa sổ Asaoka
 /// (giai đoạn giữ tải; trống = giữa chuỗi số liệu – giai đoạn cuối cố kết); AsaokaResample = cho phép nội suy tại nút thiếu (có cờ).
+/// TL-07: HyperFrom/HyperTo = đoạn thẳng t/ΔS – t chọn tay cho Hyperbol (trống = tự dò theo U 60–90 %).
 /// </remarks>
-public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, double AsaokaStepDays = 0, DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
+public sealed record SettleOptions(DateOnly? Start = null, double? DrainageM = null, double AsaokaStepDays = 0, DateOnly? AsaokaFrom = null, bool AsaokaResample = false,
+    DateOnly? HyperFrom = null, DateOnly? HyperTo = null);
 
 public sealed record SettlePoint(DateOnly Date, double S);
 public sealed record XY(double X, double Y);
@@ -35,6 +37,13 @@ public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, doub
     public double? HyperAlpha { get; init; }
     public double? HyperBeta { get; init; }
     public double? HyperR2Lin { get; init; }
+    /// <summary>TL-07: đoạn thẳng đã dùng để khớp (ngày đầu/cuối, số điểm, tự dò hay chọn tay), hệ số hiệu chỉnh và 1/β chưa hiệu chỉnh.</summary>
+    public DateOnly? HyperSegmentFrom { get; init; }
+    public DateOnly? HyperSegmentTo { get; init; }
+    public int HyperSegmentCount { get; init; }
+    public bool HyperSegmentAuto { get; init; } = true;
+    public double? HyperCorrection { get; init; }
+    public double? HyperRawUltimate { get; init; }
     public IReadOnlyList<XY> HyperPoints { get; init; } = [];
     public double? AsaokaSInfSigma { get; init; }
     /// <summary>TL-06: khoảng tin cậy 95 % của S∞ (hợp lý hồ sơ của hàm mũ liên tục).</summary>
@@ -95,7 +104,7 @@ public static class SettlementForecast
         var horizon = Math.Max(Dt(last.Date) * 2.5, Dt(last.Date) + 365);
         var methods = new List<SettleMethod>();
         var notes = new List<string>();
-        AitoGSM.Domain.Forecast.HyperbolicCurve.Fit? hyp = null;
+        AitoGSM.Domain.Forecast.HyperbolicSettlement.Result? hyp = null;
         AitoGSM.Domain.Forecast.AsaokaFit? asa = null; AitoGSM.Domain.Forecast.AsaokaExpFit? asaExp = null; double asaTn = 0, asaSn = 0;
         double? terzCv = null, terzAmp = null;
         List<SettlePoint> Curve(Func<double, double> f, double tEnd) =>
@@ -103,19 +112,36 @@ public static class SettlementForecast
         double Rmse(Func<double, double> f) => Math.Sqrt(used.Average(r => Math.Pow(f(Dt(r.Date)) - r.S, 2)));
         double R2(Func<double, double> f) => LinAlg.R2(used.Select(r => r.S).ToList(), used.Select(r => f(Dt(r.Date))).ToList());
 
-        // 1. Hyperbol: t/ΔS = α + β·t
+        // 1. Hyperbol – TL-07 (rà soát 22/12/2026): Tan & Chew (1996) – chỉ khớp ĐOẠN THẲNG của t/ΔS – t (tự dò U ≈ 60–90 % hoặc chọn tay),
+        //    ΔS∞ = 0,82/β (hệ số hiệu chỉnh), dự báo sau lần đo cuối theo tiệm cận đã hiệu chỉnh (Forecast/HyperbolicSettlement).
         try
         {
-            // lõi dùng chung với mô hình dự báo HYPERBOLIC (Forecast/HyperbolicCurve – hợp nhất 28/11/2026)
-            AitoGSM.Domain.Forecast.HyperbolicCurve.Fit hf;
-            try { hf = AitoGSM.Domain.Forecast.HyperbolicCurve.Solve(used.Select(r => (Dt(r.Date), r.S)), s0); }
+            (double, double)? manual = o.HyperFrom is not null || o.HyperTo is not null
+                ? (o.HyperFrom is { } hf0 ? Dt(hf0) : 0, o.HyperTo is { } ht0 ? Dt(ht0) : double.MaxValue) : null;
+            AitoGSM.Domain.Forecast.HyperbolicSettlement.Result hs;
+            try { hs = AitoGSM.Domain.Forecast.HyperbolicSettlement.Solve([.. used.Select(r => (Dt(r.Date), r.S))], s0, Dt(last.Date), manual); }
             catch (AitoGSM.Domain.Forecast.ForecastException e) { throw new ToolException(e.Message.TrimEnd('.')); }
-            double al = hf.A, be = hf.B; hyp = hf;
-            var sult = hf.YInf;
-            double F(double t) => hf.At(t);
-            var t90 = hf.T90;
-            methods.Add(new SettleMethod(HyperName, true, sult, (last.S - s0) / (sult - s0), null, t90 is { } x ? Day(start, x) : null,
-                R2(F), Rmse(F), Lx.T($"t/ΔS = {al:0.####} + {be:0.######}·t (t: ngày, ΔS: mm)", $"t/ΔS = {al:0.####} + {be:0.######}·t (t: days, ΔS: mm)"), Curve(F, horizon)) { Code = "HYPERBOLIC" });
+            hyp = hs;
+            double al = hs.Raw.A, be = hs.Raw.B;
+            var sult = hs.SInf;
+            var seg = used.Where(r => Dt(r.Date) >= hs.SegFrom - 1e-9 && Dt(r.Date) <= hs.SegTo + 1e-9).ToList();
+            double F(double t) => hs.At(t) ?? double.NaN;
+            var segR2 = LinAlg.R2([.. seg.Select(r => r.S)], [.. seg.Select(r => F(Dt(r.Date)))]);
+            var segRmse = Math.Sqrt(seg.Average(r => Math.Pow(F(Dt(r.Date)) - r.S, 2)));
+            var t90 = hs.TimeTo(0.9);
+            var tEnd = Math.Max(horizon, hs.SegFrom + 1);
+            var curve = Enumerable.Range(0, 121).Select(i => { var t = hs.SegFrom + (tEnd - hs.SegFrom) * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), F(t)); })
+                .Where(q => double.IsFinite(q.S)).ToList();
+            var dFrom = DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(hs.SegFrom)); var dTo = DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(hs.SegTo));
+            var kap = hs.Curvature is { } kv ? Lx.T($", độ cong κ = {kv:0.00}", $", curvature κ = {kv:0.00}") : "";
+            methods.Add(new SettleMethod(HyperName, true, sult, (last.S - s0) / (sult - s0), null, t90 is { } x ? Day(start, x) : null, segR2, segRmse,
+                Lx.T($"t/ΔS = {al:0.####} + {be:0.######}·t (t: ngày, ΔS: mm) khớp trên đoạn thẳng {dFrom:dd/MM/yyyy} → {dTo:dd/MM/yyyy} ({hs.N} lần đo, {(hs.Auto ? "tự dò theo U ≈ 60–90 %" : "chọn tay")}{kap}); "
+                        + $"ΔS∞ = {AitoGSM.Domain.Forecast.HyperbolicSettlement.CorrectionFactor:0.00}/β = {hs.DsInf:0.#} mm (hệ số hiệu chỉnh Tan & Chew 1996 ≈ 0,82; chưa hiệu chỉnh 1/β = {1 / be:0.#} mm); R²/RMSE trên đoạn thẳng; "
+                        + "độ cố kết U theo ΔS∞ đã hiệu chỉnh – chỉ là tỷ lệ theo mô hình",
+                     $"t/ΔS = {al:0.####} + {be:0.######}·t (t: days, ΔS: mm) fitted on the straight segment {dFrom:yyyy-MM-dd} → {dTo:yyyy-MM-dd} ({hs.N} readings, {(hs.Auto ? "auto-detected at U ≈ 60–90 %" : "chosen manually")}{kap}); "
+                        + $"ΔS∞ = {AitoGSM.Domain.Forecast.HyperbolicSettlement.CorrectionFactor:0.00}/β = {hs.DsInf:0.#} mm (Tan & Chew 1996 correction factor ≈ 0.82; uncorrected 1/β = {1 / be:0.#} mm); R²/RMSE on the straight segment; "
+                        + "degree of consolidation U from the corrected ΔS∞ – a model ratio only"),
+                curve) { Code = "HYPERBOLIC" });
         }
         catch (ToolException e) { methods.Add(new SettleMethod(HyperName, false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message}.", $"Not applicable: {e.Message}."), []) { Code = "HYPERBOLIC" }); }
 
@@ -252,13 +278,13 @@ public static class SettlementForecast
         double? spread = ok.Count > 1 ? (ok.Max(m => m.Ultimate!.Value) - ok.Min(m => m.Ultimate!.Value)) / Math.Abs(meanU!.Value) * 100 : null;
         if (spread is > 15) notes.Add(Lx.T($"Độ lún cuối cùng giữa các phương pháp chênh {spread:0}% – số liệu có thể chưa đủ dài (độ cố kết còn thấp) hoặc có lún từ biến; nên tiếp tục quan trắc.",
             $"The final settlement differs by {spread:0}% between methods – the record may be too short (low consolidation) or include creep; keep monitoring."));
-        var dmin = ok.Where(m => m.DegreeNow is not null).Select(m => m.DegreeNow!.Value).DefaultIfEmpty(1).Min();
+        var dmin = ok.Where(m => m.DegreeNow is not null && m.Code != "HYPERBOLIC").Select(m => m.DegreeNow!.Value).DefaultIfEmpty(1).Min();
         if (dmin < 0.6) notes.Add(Lx.T($"Tỷ lệ lún đã xảy ra (theo mô hình) chỉ khoảng {dmin * 100:0}% – dự báo độ lún cuối cùng còn kém tin cậy (thường cần U ≥ 60 %).", $"The settlement ratio reached (model) is only about {dmin * 100:0}% – the final settlement forecast is still unreliable (usually U ≥ 60 % is needed)."));
         // ---- hàm số từng phương pháp → bảng tính, mốc dự báo, thời điểm đạt U
-        Func<double, double>? fh = hyp is { } hh ? hh.At : null;
+        Func<double, double?>? fh = hyp is { } hh ? hh.At : null;
         var hdrv = o.DrainageM ?? 0;
         Func<double, double>? ft = terzCv is { } cvy && terzAmp is { } ta ? t => s0 + ta * U(cvy / 365.25 * Math.Max(0, t) / (hdrv * hdrv)) : null;
-        double? Uh(double t) => hyp is { } h1 && fh is not null ? (fh(t) - s0) / (h1.YInf - s0) : null;
+        double? Uh(double t) => hyp is { } h1 && h1.At(t) is { } v ? (v - s0) / h1.DsInf : null;
         double? Ut(double t) => ft is not null && terzAmp is { } a1 ? (ft(t) - s0) / a1 : null;
         double? Sa(double t) => asaExp is { } a2 && t >= asaTn ? AitoGSM.Domain.Forecast.AsaokaExp.Predict(a2, asaTn, asaSn, t) : null;
         double? Ra(double t) => asaExp is { } a3 && Sa(t) is { } v2 && a3.SInf != 0 ? v2 / a3.SInf : null;
@@ -269,7 +295,8 @@ public static class SettlementForecast
                 t >= 0 ? ft?.Invoke(t) : null, t >= 0 ? Ut(t) : null);
         }).ToList();
         var hpts = rows.Where(r => Dt(r.Date) > 0 && r.S - s0 > 1e-9).Select(r => new XY(Dt(r.Date), Dt(r.Date) / (r.S - s0))).ToList();
-        double? r2lin = hyp is { } h2 && hpts.Count >= 3 ? LinAlg.R2([.. hpts.Select(q => q.Y)], [.. hpts.Select(q => h2.A + h2.B * q.X)]) : null;
+        var hseg = hyp is { } hz ? hpts.Where(q => q.X >= hz.SegFrom - 1e-9 && q.X <= hz.SegTo + 1e-9).ToList() : [];
+        double? r2lin = hyp is { } h2 && hseg.Count >= 3 ? LinAlg.R2([.. hseg.Select(q => q.Y)], [.. hseg.Select(q => h2.Raw.A + h2.Raw.B * q.X)]) : null;
         var asaRows = asa is { } a4 ? a4.Pairs.Select(q => new AsaokaRow(q.K, DateOnly.FromDateTime(q.TPrev.UtcDateTime), DateOnly.FromDateTime(q.T.UtcDateTime), q.SPrev, q.S, q.Fit, q.Residual, q.Resampled)).ToList() : [];
         var tl = Dt(last.Date);
         var marks = new (string Vi, string En, double Add)[] { ("Lần đo cuối", "Last reading", 0), ("+1 tháng", "+1 month", 30), ("+3 tháng", "+3 months", 91), ("+6 tháng", "+6 months", 182),
@@ -282,7 +309,7 @@ public static class SettlementForecast
         }).ToList();
         var ttu = new[] { 0.5, 0.7, 0.8, 0.9, 0.95 }.Select(u =>
         {
-            DateOnly? th = hyp is { } h3 && h3.A > 0 && h3.B > 0 ? Day(start, h3.A * u / (h3.B * (1 - u))) : null;
+            DateOnly? th = hyp is { } h3 && h3.TimeTo(u) is { } tu ? Day(start, tu) : null;
             DateOnly? tz = terzCv is { } cv3 && hdrv > 0 ? Day(start, TvOf(u) * hdrv * hdrv / (cv3 / 365.25)) : null;
             DateOnly? taa = asaExp is { } a5 && AitoGSM.Domain.Forecast.AsaokaExp.TimeToRatio(a5, asaTn, asaSn, u) is { } dd ? Day(start, dd) : null;
             return new SettleTimeToU(u, th, taa, tz);
@@ -290,7 +317,11 @@ public static class SettlementForecast
         return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes)
         {
             AsaokaFrom = asaFrom, AsaokaResampled = resampled, AsaokaB1Lo = b1lo, AsaokaB1Hi = b1hi, AsaokaCodes = codes,
-            HyperAlpha = hyp?.A, HyperBeta = hyp?.B, HyperR2Lin = r2lin, HyperPoints = hpts,
+            HyperAlpha = hyp?.Raw.A, HyperBeta = hyp?.Raw.B, HyperR2Lin = r2lin, HyperPoints = hpts,
+            HyperSegmentFrom = hyp is { } hq ? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(hq.SegFrom)) : null,
+            HyperSegmentTo = hyp is { } hr ? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(hr.SegTo)) : null,
+            HyperSegmentCount = hyp?.N ?? 0, HyperSegmentAuto = hyp?.Auto ?? true, HyperCorrection = hyp is null ? null : AitoGSM.Domain.Forecast.HyperbolicSettlement.CorrectionFactor,
+            HyperRawUltimate = hyp?.RawSInf,
             AsaokaSInfSigma = asaExp is { SInfLo: { } sl, SInfHi: { } sh } ? (sh - sl) / 3.92 : null, AsaokaSInfLo = asaExp?.SInfLo, AsaokaSInfHi = asaExp?.SInfHi,
             AsaokaLambda = asaExp?.Lambda, AsaokaLambdaLo = asaExp?.LambdaLo, AsaokaLambdaHi = asaExp?.LambdaHi, AsaokaAmplitude = asaExp?.A,
             AsaokaOrigin = asaExp is null ? null : win[0].Date, AsaokaExpSigma = asaExp?.Sigma, AsaokaClassicSInf = clsSInf,

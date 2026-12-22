@@ -22,6 +22,8 @@ public sealed record SettleMethod(string Method, bool Ok, double? Ultimate, doub
 {
     /// <summary>HYPERBOLIC · ASAOKA · TERZAGHI – giao diện/kiểm thử dựa vào mã, Method chỉ để hiển thị theo ngôn ngữ.</summary>
     public string Code { get; init; } = "";
+    /// <summary>TL-09: sai số chuẩn của S∞ (mm) – dùng làm trọng số 1/σ² khi tổng hợp.</summary>
+    public double? UltimateSigma { get; init; }
 }
 public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, double SLast, int Used, IReadOnlyList<SettleMethod> Methods,
     double? UltimateMean, double? SpreadPct, IReadOnlyList<XY> AsaokaPairs, double? AsaokaB0, double? AsaokaB1, double AsaokaStep, IReadOnlyList<string> Notes)
@@ -32,6 +34,10 @@ public sealed record SettleResult(DateOnly Start, double S0, DateOnly Last, doub
     public double? AsaokaB1Lo { get; init; }
     public double? AsaokaB1Hi { get; init; }
     public IReadOnlyList<string> AsaokaCodes { get; init; } = [];
+    /// <summary>TL-09: UltimateMean = trung bình có trọng số 1/σ²; UltimateSigma = 1/√Σw; Heterogeneity = χ² = Σw(S − S̄)² (k − 1 bậc tự do), HeterogeneityCrit = χ²₀,₉₅.</summary>
+    public double? UltimateSigma { get; init; }
+    public double? Heterogeneity { get; init; }
+    public double? HeterogeneityCrit { get; init; }
     // ---- báo cáo khoa học (30/11/2026): hệ số, bảng tính, mốc dự báo, thời điểm đạt U
     /// <summary>Hyperbol t/ΔS = α + β·t: α (ngày/mm), β (1/mm), R² của đường thẳng hóa, điểm (t, t/ΔS).</summary>
     public double? HyperAlpha { get; init; }
@@ -111,7 +117,7 @@ public static class SettlementForecast
         var notes = new List<string>();
         AitoGSM.Domain.Forecast.HyperbolicSettlement.Result? hyp = null;
         AitoGSM.Domain.Forecast.AsaokaFit? asa = null; AitoGSM.Domain.Forecast.AsaokaExpFit? asaExp = null; double asaTn = 0, asaSn = 0;
-        double? terzCv = null, terzAmp = null, terzCvLo = null, terzCvHi = null, terzSLo = null, terzSHi = null;
+        var terzOpen = false; double? terzCv = null, terzAmp = null, terzCvLo = null, terzCvHi = null, terzSLo = null, terzSHi = null;
         List<SettlePoint> Curve(Func<double, double> f, double tEnd) =>
             Enumerable.Range(0, 121).Select(i => { var t = tEnd * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), f(t)); }).ToList();
         double Rmse(Func<double, double> f) => Math.Sqrt(used.Average(r => Math.Pow(f(Dt(r.Date)) - r.S, 2)));
@@ -133,6 +139,18 @@ public static class SettlementForecast
             double F(double t) => hs.At(t) ?? double.NaN;
             var segR2 = LinAlg.R2([.. seg.Select(r => r.S)], [.. seg.Select(r => F(Dt(r.Date)))]);
             var segRmse = Math.Sqrt(seg.Average(r => Math.Pow(F(Dt(r.Date)) - r.S, 2)));
+            // TL-09: σ(S∞) = R_f·σβ/β² (phương pháp delta trên hồi quy t/ΔS = α + β·t của đoạn thẳng)
+            double? hypSigma = null;
+            {
+                var sp = seg.Where(r => r.S - s0 > 1e-9).ToList();
+                if (sp.Count >= 3)
+                {
+                    var am = new double[sp.Count, 2]; var lv = new double[sp.Count];
+                    for (var k = 0; k < sp.Count; k++) { var tk = (double)Dt(sp[k].Date); am[k, 0] = 1; am[k, 1] = tk; lv[k] = tk / (sp[k].S - s0); }
+                    try { var lsq = LinAlg.LeastSquares(am, lv); var s2 = lsq.Omega / Math.Max(1, sp.Count - 2); hypSigma = AitoGSM.Domain.Forecast.HyperbolicSettlement.CorrectionFactor * Math.Sqrt(Math.Max(0, s2 * lsq.Qxx[1, 1])) / (be * be); }
+                    catch (ToolException) { hypSigma = null; }
+                }
+            }
             var t90 = hs.TimeTo(0.9);
             var tEnd = Math.Max(horizon, hs.SegFrom + 1);
             var curve = Enumerable.Range(0, 121).Select(i => { var t = hs.SegFrom + (tEnd - hs.SegFrom) * i / 120; return new SettlePoint(DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(t)), F(t)); })
@@ -146,7 +164,7 @@ public static class SettlementForecast
                      $"t/ΔS = {al:0.####} + {be:0.######}·t (t: days, ΔS: mm) fitted on the straight segment {dFrom:yyyy-MM-dd} → {dTo:yyyy-MM-dd} ({hs.N} readings, {(hs.Auto ? "auto-detected at U ≈ 60–90 %" : "chosen manually")}{kap}); "
                         + $"ΔS∞ = {AitoGSM.Domain.Forecast.HyperbolicSettlement.CorrectionFactor:0.00}/β = {hs.DsInf:0.#} mm (Tan & Chew 1996 correction factor ≈ 0.82; uncorrected 1/β = {1 / be:0.#} mm); R²/RMSE on the straight segment; "
                         + "degree of consolidation U from the corrected ΔS∞ – a model ratio only"),
-                curve) { Code = "HYPERBOLIC" });
+                curve) { Code = "HYPERBOLIC", UltimateSigma = hypSigma });
         }
         catch (ToolException e) { methods.Add(new SettleMethod(HyperName, false, null, null, null, null, null, null, Lx.T($"Không áp dụng được: {e.Message}.", $"Not applicable: {e.Message}."), []) { Code = "HYPERBOLIC" }); }
 
@@ -225,7 +243,7 @@ public static class SettlementForecast
                 : "";
             var cvText = cv is { } c ? Lx.T($"; Cv = 4H²·λ/π² = {c:0.###} m²/năm{cvRange} (tham khảo – chưa đối chiếu bản gốc Asaoka 1978)", $"; Cv = 4H²·λ/π² = {c:0.###} m²/year{cvRange} (reference only – not yet checked against Asaoka 1978)")
                 : Lx.T("; nhập chiều dài đường thấm để tính Cv (tham khảo)", "; enter the drainage path length to compute Cv (reference)");
-            methods.Add(new SettleMethod("Asaoka", true, sult, sn / sult, cv, t90 is { } d9 ? Day(start, d9) : null, exf.R2, exf.Rmse, main + classic + cvText, curve) { Code = "ASAOKA" });
+            methods.Add(new SettleMethod("Asaoka", true, sult, sn / sult, cv, t90 is { } d9 ? Day(start, d9) : null, exf.R2, exf.Rmse, main + classic + cvText, curve) { Code = "ASAOKA", UltimateSigma = (exf.SInfHi!.Value - exf.SInfLo!.Value) / 3.92 });
         }
         catch (ToolException e)
         {
@@ -281,8 +299,11 @@ public static class SettlementForecast
                 var closed = sHi is not null && cvLo is not null && DoubleBound(ProfA, amp, +1, cut3, Math.Max(1e-3 * amp, 1e-6), 20 * range) is not null && ScanBound(g => FitA(g).Sse, gBest, GLo, cut3) is not null;
                 string? why = null;
                 if (sLo is null || sHi is null || cvLo is null || cvHi is null || !closed)
+                {
+                    terzOpen = true;
                     why = Lx.T($"Khoảng tin cậy của S∞ và Cv không đóng trong miền dò (S∞ ∈ [{sLo:0.#}; {(sHi is null ? "∞" : $"{sHi:0.#}")}] mm ở mức 95 %; mức 99,9 % {(closed ? "đóng" : "không đóng")})",
                                $"The confidence intervals of S∞ and Cv are open within the search range (S∞ ∈ [{sLo:0.#}; {(sHi is null ? "∞" : $"{sHi:0.#}")}] mm at 95 %; {(closed ? "closed" : "open")} at 99.9 %)");
+                }
                 else if ((sHi.Value - sLo.Value) / 2 / amp > MaxCiHalfWidthRatio)
                     why = Lx.T($"Khoảng tin cậy 95 % của S∞ [{sLo:0.#}; {sHi:0.#}] mm rộng ±{(sHi.Value - sLo.Value) / 2 / amp * 100:0} % độ lún cố kết (> ±{MaxCiHalfWidthRatio * 100:0} %)",
                                $"The 95 % confidence interval of S∞ [{sLo:0.#}; {sHi:0.#}] mm is ±{(sHi.Value - sLo.Value) / 2 / amp * 100:0} % of the consolidation settlement (> ±{MaxCiHalfWidthRatio * 100:0} %)");
@@ -294,7 +315,7 @@ public static class SettlementForecast
                         ? Lx.T($"{why}: Cv và độ lún cuối không tách riêng được với số liệu hiện có (thường do số liệu còn ở giai đoạn đầu cố kết – lún tỉ lệ √t) – cần quan trắc thêm. Ước lượng tốt nhất Cv = {cvYear:0.###} m²/năm, S∞ = {sult:0.#} mm (không công bố).",
                                $"{why}: Cv and the final settlement cannot be separated with the current data (usually early-stage data – settlement ∝ √t) – keep monitoring. Best estimate Cv = {cvYear:0.###} m²/year, S∞ = {sult:0.#} mm (not reported).")
                         : Lx.T($"S(t) = S₀ + {amp:0.##}·U(Tv), Tv = Cv·t/H², H = {hdr:0.###} m, Cv = {cvYear:0.###} m²/năm, Tv cuối = {tvEnd:0.00}; ", $"S(t) = S₀ + {amp:0.##}·U(Tv), Tv = Cv·t/H², H = {hdr:0.###} m, Cv = {cvYear:0.###} m²/year, final Tv = {tvEnd:0.00}; ") + ciText,
-                    why is null ? Curve(F, Math.Max(horizon, Math.Min(t90 * 1.2, span * 20))) : []) { Code = "TERZAGHI" });
+                    why is null ? Curve(F, Math.Max(horizon, Math.Min(t90 * 1.2, span * 20))) : []) { Code = "TERZAGHI", UltimateSigma = why is null ? (sHi!.Value - sLo!.Value) / 3.92 : null });
             }
             else methods.Add(new SettleMethod(TerzName, false, null, null, null, null, null, null, Lx.T("Không khớp được (Cv ra ngoài khoảng hợp lý 10⁻⁴–10⁴ m²/năm) – số liệu không theo dạng cố kết một chiều.",
                 "No fit (Cv outside the plausible range 10⁻⁴–10⁴ m²/year) – the data does not follow one-dimensional consolidation."), []) { Code = "TERZAGHI" });
@@ -302,13 +323,36 @@ public static class SettlementForecast
         else methods.Add(new SettleMethod(TerzName, false, null, null, null, null, null, null, Lx.T("Cần nhập chiều dài đường thấm H (m) để khớp lời giải Terzaghi và tính Cv.",
             "Enter the drainage path length H (m) to fit the Terzaghi solution and compute Cv."), []) { Code = "TERZAGHI" });
 
+        // ---- TL-09 (rà soát 22/12/2026): tổng hợp theo trọng số nghịch đảo phương sai w = 1/σ² (σ = sai số chuẩn S∞ của từng phương pháp, sàn 0,01 mm),
+        //      không phải trung bình cộng; độ tin cậy xét bằng kiểm định χ² độ phù hợp giữa các phương pháp (theo sai số của chính chúng),
+        //      không dùng "U" của chính mô hình (vòng tròn). E1 (R04): giá trị tổng hợp KHÔNG in trong báo cáo/giao diện – chỉ trả qua API.
         var ok = methods.Where(m => m.Ok && m.Ultimate is not null).ToList();
-        double? meanU = ok.Count > 0 ? ok.Average(m => m.Ultimate!.Value) : null;
+        var wts = ok.Select(m => m.UltimateSigma is { } sg && sg > 0 ? 1 / Math.Pow(Math.Max(sg, 0.01), 2) : 0).ToList();
+        double? meanU = null, sigU = null, chi2 = null, chi2Crit = null;
+        if (ok.Count > 0 && wts.All(w => w > 0))
+        {
+            var sw = wts.Sum();
+            meanU = ok.Select((m, i) => wts[i] * m.Ultimate!.Value).Sum() / sw;
+            sigU = 1 / Math.Sqrt(sw);
+            if (ok.Count > 1)
+            {
+                chi2 = ok.Select((m, i) => wts[i] * Math.Pow(m.Ultimate!.Value - meanU.Value, 2)).Sum();
+                chi2Crit = Dist.ChiSquareQuantile(0.95, ok.Count - 1);
+            }
+        }
+        else if (ok.Count > 0) meanU = ok.Average(m => m.Ultimate!.Value);
         double? spread = ok.Count > 1 ? (ok.Max(m => m.Ultimate!.Value) - ok.Min(m => m.Ultimate!.Value)) / Math.Abs(meanU!.Value) * 100 : null;
         if (spread is > 15) notes.Add(Lx.T($"Độ lún cuối cùng giữa các phương pháp chênh {spread:0}% – số liệu có thể chưa đủ dài (độ cố kết còn thấp) hoặc có lún từ biến; nên tiếp tục quan trắc.",
             $"The final settlement differs by {spread:0}% between methods – the record may be too short (low consolidation) or include creep; keep monitoring."));
-        var dmin = ok.Where(m => m.DegreeNow is not null && m.Code != "HYPERBOLIC").Select(m => m.DegreeNow!.Value).DefaultIfEmpty(1).Min();
-        if (dmin < 0.6) notes.Add(Lx.T($"Tỷ lệ lún đã xảy ra (theo mô hình) chỉ khoảng {dmin * 100:0}% – dự báo độ lún cuối cùng còn kém tin cậy (thường cần U ≥ 60 %).", $"The settlement ratio reached (model) is only about {dmin * 100:0}% – the final settlement forecast is still unreliable (usually U ≥ 60 % is needed)."));
+        if (chi2 is { } c2 && chi2Crit is { } cc && c2 > cc)
+            notes.Add(Lx.T($"Độ lún cuối cùng giữa các phương pháp khác nhau vượt quá sai số thống kê của từng phương pháp (χ² = {c2:0.#} > {cc:0.#}, {ok.Count - 1} bậc tự do): khác biệt do giả thiết mô hình (cố kết một chiều, lún từ biến, giai đoạn số liệu) – đọc riêng từng phương pháp theo điều kiện áp dụng, không gộp.",
+                $"The final settlement differs between methods by more than their statistical errors (χ² = {c2:0.#} > {cc:0.#}, {ok.Count - 1} degrees of freedom): the difference comes from model assumptions (1D consolidation, creep, data stage) – read each method under its conditions of use, do not combine."));
+        // dấu hiệu độc lập (không dựa "U" của chính mô hình): Terzaghi không nhận dạng được = số liệu tương thích với lún ∝ √t (giai đoạn đầu)
+        if (terzOpen && ok.Count > 0)
+            notes.Add(Lx.T($"Lời giải Terzaghi không nhận dạng được Cv và S∞ (khoảng tin cậy không đóng – số liệu tương thích với lún tỉ lệ √t, giai đoạn đầu cố kết): S∞ của {string.Join(", ", ok.Select(m => m.Method))} có thể thấp hơn nhiều so với thực tế – chỉ tham khảo, cần quan trắc thêm.",
+                $"The Terzaghi solution cannot identify Cv and S∞ (open confidence interval – the data are compatible with settlement ∝ √t, early consolidation stage): the S∞ of {string.Join(", ", ok.Select(m => m.Method))} may be much lower than the actual value – for reference only, keep monitoring."));
+        if (ok.Count == 0) notes.Add(Lx.T("Không phương pháp nào xác định được độ lún cuối cùng với độ tin cậy đủ (khoảng tin cậy không đóng hoặc quá rộng) – cần quan trắc thêm.",
+            "No method can determine the final settlement with sufficient confidence (confidence interval open or too wide) – keep monitoring."));
         // ---- hàm số từng phương pháp → bảng tính, mốc dự báo, thời điểm đạt U
         Func<double, double?>? fh = hyp is { } hh ? hh.At : null;
         var hdrv = o.DrainageM ?? 0;
@@ -345,6 +389,7 @@ public static class SettlementForecast
         }).ToList();
         return new SettleResult(start, s0, last.Date, last.S, used.Count, methods, meanU, spread, pairs, b0, b1, step, notes)
         {
+            UltimateSigma = sigU, Heterogeneity = chi2, HeterogeneityCrit = chi2Crit,
             AsaokaFrom = asaFrom, AsaokaResampled = resampled, AsaokaB1Lo = b1lo, AsaokaB1Hi = b1hi, AsaokaCodes = codes,
             HyperAlpha = hyp?.Raw.A, HyperBeta = hyp?.Raw.B, HyperR2Lin = r2lin, HyperPoints = hpts,
             HyperSegmentFrom = hyp is { } hq ? DateOnly.FromDayNumber(start.DayNumber + (int)Math.Round(hq.SegFrom)) : null,

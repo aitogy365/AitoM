@@ -513,9 +513,9 @@ public static partial class ToolReportBuilder
 
         // ---- 7. tổng hợp, dự báo, đồ thị
         var methods = new TableBlock(L("Bảng 7.1 – So sánh các phương pháp", "Table 7.1 – Method comparison"),
-            [L("Phương pháp", "Method"), L("S∞ (mm)", "S∞ (mm)"), L("U hiện tại (%)", "Current U (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt 90 %", "90 % reached"), "R²", "RMSE (mm)"],
-            [.. r.Methods.Select(m => new object?[] { m.Method + (m.Ok ? "" : L(" (không áp dụng)", " (not applicable)")), m.Ultimate, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear,
-                m.Ok ? Dd(m.T90, m.Ok, m.DegreeNow) : "—", m.R2, m.RmseMm })], [1, 2, 3, 5, 6],
+            [L("Phương pháp", "Method"), L("S∞ (mm)", "S∞ (mm)"), L("Sai số chuẩn σ S∞ (mm)", "Standard error σ S∞ (mm)"), L("U hiện tại (%)", "Current U (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt 90 %", "90 % reached"), "R²", "RMSE (mm)"],
+            [.. r.Methods.Select(m => new object?[] { m.Method + (m.Ok ? "" : L(" (không áp dụng)", " (not applicable)")), m.Ultimate, m.Ok ? m.UltimateSigma : null, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear,
+                m.Ok ? Dd(m.T90, m.Ok, m.DegreeNow) : "—", m.R2, m.RmseMm })], [1, 2, 3, 4, 6, 7],
             // E1 (R04, 16/12/2026): không in S∞ trung bình – các phương pháp khác giả thiết, mỗi phương pháp đọc riêng theo điều kiện áp dụng.
             L($"Chênh lệch giữa các phương pháp {N(r.SpreadPct, 1)} %. Điều kiện áp dụng: Hyperbol – chuỗi lún dưới tải không đổi, đã qua giai đoạn đầu; "
               + "Asaoka – giai đoạn giữ tải, lún đã vào giai đoạn tắt dần dạng mũ (U là tỷ lệ S_n/S∞ theo mô hình); Terzaghi – cố kết thấm một chiều, cần chiều dài đường thoát nước.",

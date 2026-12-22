@@ -137,6 +137,13 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(HttpStatusCode.OK, st.StatusCode);
         var sr = await st.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(sr.GetProperty("methods").EnumerateArray().First(m => m.GetProperty("method").GetString() == "Asaoka").GetProperty("curve").GetArrayLength() > 10);
+        // TL-23: giá trị tổng hợp có trọng số trả kèm σ, khoảng 95 %, trọng số từng phương pháp (tổng = 1) và kết quả kiểm định
+        var cb = sr.GetProperty("combined");
+        Assert.Equal(sr.GetProperty("ultimateMean").GetDouble(), cb.GetProperty("ultimate").GetDouble(), 6);
+        Assert.True(cb.GetProperty("sigma").GetDouble() > 0);
+        Assert.True(cb.GetProperty("lo").GetDouble() < cb.GetProperty("ultimate").GetDouble() && cb.GetProperty("ultimate").GetDouble() < cb.GetProperty("hi").GetDouble());
+        Assert.Equal(1, cb.GetProperty("methods").EnumerateArray().Sum(m => m.GetProperty("weight").GetDouble()), 6);
+        Assert.True(cb.TryGetProperty("consistent", out _));
 
         // số liệu sai → 422 tiếng Việt
         var bad = await c.PostAsJsonAsync("/api/v1/tools/level-fixed", new { observations = new[] { new { from = "A", to = "A", dh = 1.0, weight = 1.0 } } });

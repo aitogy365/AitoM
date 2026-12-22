@@ -40,7 +40,7 @@ Một PR, mỗi mã một commit (kèm commit test đỏ trước). Trạng thá
 | C1 (1) | Màn hình Nhật ký thao tác (chỉ AITOGY, lọc dự án/người/thao tác/thời gian, tên người, chi tiết JSON) | AuditLogApiTests |
 | F2 | Bỏ câu nội bộ «17/7 menu», «G2–G5» | – |
 | C3 (BC) + D4 | Biểu đồ mặc định gấp khúc, làm trơn có nhãn «đã làm trơn»; chuỗi 1 điểm luôn có chấm | – |
-| E1 | Bỏ «độ lún cuối trung bình» (giao diện + báo cáo), in điều kiện áp dụng từng phương pháp – CẦN kỹ sư địa kỹ thuật xác nhận câu chữ | SettlementNoMeanTests |
+| E1 | Bỏ «độ lún cuối trung bình» (giao diện + báo cáo), in điều kiện áp dụng từng phương pháp – CẦN kỹ sư địa kỹ thuật xác nhận câu chữ. **ĐÃ THAY 22/12/2026 theo quyết định chủ dự án (TL-23):** hiện giá trị tổng hợp có trọng số 1/σ² (S∞ ± σ, khoảng 95 %, trọng số, kiểm định χ²; không phù hợp ⇒ cảnh báo không dựa vào giá trị tổng hợp) trên giao diện Tools và báo cáo PDF/Word/Excel; vẫn không dùng trung bình cộng | SettlementNoMeanTests, SettlementTL23Tests |
 | D5, C5 | Mô tả ADL-200A theo USR-M100; Permissions-Policy (nginx); không lộ tên biến Assistant__ApiKey | – |
 | KT3 | stations / lengthKm thay weight (giữ weight một phiên bản) | LevelObsFieldTests |
 

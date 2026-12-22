@@ -30201,6 +30201,151 @@
    ]
   },
   {
+   "id": "ui-s-tong-hop-trong-so-1-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "S∞ tổng hợp (trọng số 1/σ²)",
+    "en": "Combined S∞ (1/σ² weights)"
+   },
+   "keys": [
+    "S∞ tổng hợp (trọng số 1/σ²)",
+    "Combined S∞ (1/σ² weights)"
+   ],
+   "answer": {
+    "vi": "«S∞ tổng hợp (trọng số 1/σ²)» nằm ở Tools kỹ thuật.",
+    "en": "\"Combined S∞ (1/σ² weights)\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "S∞ tổng hợp (trọng số 1/σ²)",
+     "say": {
+      "vi": "Đây là «S∞ tổng hợp (trọng số 1/σ²)» (Tools kỹ thuật).",
+      "en": "This is \"Combined S∞ (1/σ² weights)\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khoang-tin-cay-95-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Khoảng tin cậy 95 %",
+    "en": "95 % confidence interval"
+   },
+   "keys": [
+    "Khoảng tin cậy 95 %",
+    "95 % confidence interval"
+   ],
+   "answer": {
+    "vi": "«Khoảng tin cậy 95 %» nằm ở Tools kỹ thuật.",
+    "en": "\"95 % confidence interval\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Khoảng tin cậy 95 %",
+     "say": {
+      "vi": "Đây là «Khoảng tin cậy 95 %» (Tools kỹ thuật).",
+      "en": "This is \"95 % confidence interval\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-trong-so-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Trọng số",
+    "en": "Weight"
+   },
+   "keys": [
+    "Trọng số",
+    "Weight"
+   ],
+   "answer": {
+    "vi": "«Trọng số» nằm ở Tools kỹ thuật.",
+    "en": "\"Weight\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Trọng số",
+     "say": {
+      "vi": "Đây là «Trọng số» (Tools kỹ thuật).",
+      "en": "This is \"Weight\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-phuong-phap-tham-gia-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Phương pháp tham gia",
+    "en": "Methods included"
+   },
+   "keys": [
+    "Phương pháp tham gia",
+    "Methods included"
+   ],
+   "answer": {
+    "vi": "«Phương pháp tham gia» nằm ở Tools kỹ thuật.",
+    "en": "\"Methods included\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Phương pháp tham gia",
+     "say": {
+      "vi": "Đây là «Phương pháp tham gia» (Tools kỹ thuật).",
+      "en": "This is \"Methods included\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-khong-phu-hop-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "KHÔNG phù hợp",
+    "en": "NOT consistent"
+   },
+   "keys": [
+    "KHÔNG phù hợp",
+    "NOT consistent"
+   ],
+   "answer": {
+    "vi": "«KHÔNG phù hợp» nằm ở Tools kỹ thuật.",
+    "en": "\"NOT consistent\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "KHÔNG phù hợp",
+     "say": {
+      "vi": "Đây là «KHÔNG phù hợp» (Tools kỹ thuật).",
+      "en": "This is \"NOT consistent\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-cap-luoi-tools",
    "kind": "ui",
    "route": "tools",
@@ -33241,35 +33386,6 @@
      "say": {
       "vi": "Đây là «Bỏ điểm này» (Tools kỹ thuật).",
       "en": "This is \"Remove this point\" (Engineering tools)."
-     }
-    }
-   ]
-  },
-  {
-   "id": "ui-trong-so-tools",
-   "kind": "ui",
-   "route": "tools",
-   "role": "all",
-   "title": {
-    "vi": "Trọng số",
-    "en": "Weights"
-   },
-   "keys": [
-    "Trọng số",
-    "Weights"
-   ],
-   "answer": {
-    "vi": "«Trọng số» nằm ở Tools kỹ thuật.",
-    "en": "\"Weights\" is on Engineering tools."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "tools",
-     "text": "Trọng số",
-     "say": {
-      "vi": "Đây là «Trọng số» (Tools kỹ thuật).",
-      "en": "This is \"Weights\" (Engineering tools)."
      }
     }
    ]
@@ -46874,6 +46990,34 @@
      "en": "Chart 4 – Degree of consolidation U versus time"
     },
     {
+     "vi": "Giá trị tổng hợp có trọng số (1/σ²)",
+     "en": "Weighted combined value (1/σ²)"
+    },
+    {
+     "vi": "Kiểm định χ² độ phù hợp giữa các phương pháp",
+     "en": "χ² consistency test between methods"
+    },
+    {
+     "vi": "Phù hợp – các phương pháp thống nhất trong phạm vi sai số của chính chúng",
+     "en": "Consistent – the methods agree within their own errors"
+    },
+    {
+     "vi": "Chỉ một phương pháp áp dụng được – không kiểm định",
+     "en": "Only one applicable method – no test"
+    },
+    {
+     "vi": "Không tính được giá trị tổng hợp có trọng số (không phương pháp nào áp dụng được hoặc thiếu sai số chuẩn của S∞).",
+     "en": "The weighted combined value cannot be computed (no applicable method or a missing standard error of S∞)."
+    },
+    {
+     "vi": "Cảnh báo: các phương pháp cho độ lún cuối cùng mâu thuẫn nhau vượt quá sai số thống kê của chính chúng – không nên dựa vào giá trị tổng hợp; đọc riêng từng phương pháp theo điều kiện áp dụng.",
+     "en": "Warning: the methods give final settlements that disagree by more than their own statistical errors – do not rely on the combined value; read each method under its conditions of use."
+    },
+    {
+     "vi": "S∞ = Σw·S∞ᵢ/Σw, w = 1/σᵢ², σ(S∞) = 1/√Σw – chỉ gồm các phương pháp áp dụng được; không phải trung bình cộng. Kết quả từng phương pháp vẫn ở bảng trên.",
+     "en": "S∞ = Σw·S∞ᵢ/Σw, w = 1/σᵢ², σ(S∞) = 1/√Σw – applicable methods only; not an arithmetic mean. The result of each method remains in the table above."
+    },
+    {
      "vi": "Kiểm tra chênh cao không hợp lệ, điểm treo",
      "en": "Check invalid height differences, hanging points"
     },
@@ -46980,34 +47124,6 @@
     {
      "vi": "Bấm «Bình sai» để có độ cao sau bình sai.",
      "en": "Click «Adjust» to get the adjusted heights."
-    },
-    {
-     "vi": "Sơ đồ lưới hiện khi bảng có chênh cao đo.",
-     "en": "The network diagram appears once height differences are entered."
-    },
-    {
-     "vi": "Bấm một điểm để tô sáng các trị đo liên quan.",
-     "en": "Click a point to highlight its observations."
-    },
-    {
-     "vi": "Tùy chọn nâng cao – cấp lưới, đơn vị, tuyến kiểm tra khép, sơ đồ lưới PDF",
-     "en": "Advanced options – network grade, units, closure check routes, PDF network diagram"
-    },
-    {
-     "vi": "Chi tiết bình sai – trị đo, kiểm định, tuyến khép",
-     "en": "Adjustment details – observations, tests, closure routes"
-    },
-    {
-     "vi": "Bộ nhớ tạm không có bảng số liệu.",
-     "en": "The clipboard holds no data table."
-    },
-    {
-     "vi": "Trình duyệt chưa cho đọc bộ nhớ tạm – bấm vào một ô của bảng rồi nhấn Ctrl+V.",
-     "en": "The browser does not allow reading the clipboard – click a table cell and press Ctrl+V."
-    },
-    {
-     "vi": "Không đọc được tệp – dùng .xlsx, .csv hoặc .txt.",
-     "en": "Cannot read the file – use .xlsx, .csv or .txt."
     }
    ]
   },

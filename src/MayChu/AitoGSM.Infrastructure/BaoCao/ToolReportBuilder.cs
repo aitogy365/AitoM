@@ -537,7 +537,8 @@ public static partial class ToolReportBuilder
             [L("Phương pháp", "Method"), L("S∞ (mm)", "S∞ (mm)"), L("Sai số chuẩn σ S∞ (mm)", "Standard error σ S∞ (mm)"), L("U hiện tại (%)", "Current U (%)"), L("Cv (m²/năm)", "Cv (m²/year)"), L("Đạt 90 %", "90 % reached"), "R²", "RMSE (mm)"],
             [.. r.Methods.Select(m => new object?[] { m.Method + (m.Ok ? "" : L(" (không áp dụng)", " (not applicable)")), m.Ultimate, m.Ok ? m.UltimateSigma : null, m.DegreeNow is { } u ? u * 100 : null, m.CvM2PerYear,
                 m.Ok ? Dd(m.T90, m.Ok, m.DegreeNow) : "—", m.R2, m.RmseMm })], [1, 2, 3, 4, 6, 7],
-            // E1 (R04, 16/12/2026): không in S∞ trung bình – các phương pháp khác giả thiết, mỗi phương pháp đọc riêng theo điều kiện áp dụng.
+            // E1 (R04, 16/12/2026) không in giá trị tổng hợp – ĐÃ ĐƯỢC THAY ngày 22/12/2026 theo quyết định chủ dự án (TL-23): in giá trị tổng hợp
+            // có trọng số 1/σ² (không phải trung bình cộng) kèm σ, khoảng 95 %, trọng số, kiểm định χ² ngay dưới bảng này; mỗi phương pháp vẫn in riêng.
             L($"Chênh lệch giữa các phương pháp {N(r.SpreadPct, 1)} %. Điều kiện áp dụng: Hyperbol – chuỗi lún dưới tải không đổi, đã qua giai đoạn đầu; "
               + "Asaoka – giai đoạn giữ tải, lún đã vào giai đoạn tắt dần dạng mũ (U là tỷ lệ S_n/S∞ theo mô hình); Terzaghi – cố kết thấm một chiều, cần chiều dài đường thoát nước.",
               $"Spread between methods {N(r.SpreadPct, 1)} %. Conditions of use: Hyperbolic – settlement under constant load, past the initial stage; "
@@ -572,10 +573,45 @@ public static partial class ToolReportBuilder
             L("U = (S − S₀)/(S∞ − S₀) theo hàm số của từng phương pháp; Asaoka: tỷ lệ S/S∞ theo mô hình.", "U = (S − S₀)/(S∞ − S₀) from each method's function; Asaoka: model ratio S/S∞."))
             { YName = "U", Extra = [.. uSeries.Skip(1)] };
         var summary = Sec("KET_QUA", L("7. Tổng hợp kết quả và dự báo", "7. Summary and forecast"),
-            [methods, ttu, forecast, chart1, .. chart4 is null ? Array.Empty<Block>() : [chart4]]);
+            [methods, .. SettleCombinedBlocks(r.Combined), ttu, forecast, chart1, .. chart4 is null ? Array.Empty<Block>() : [chart4]]);
         var notes = Sec("DANH_GIA", L("8. Nhận xét", "8. Remarks"), [.. r.Notes.Select(Para), Expert()]);
         return Doc("TOOLS_DU_BAO_LUN", L("Dự báo lún cố kết từ số liệu quan trắc", "Consolidation settlement forecast from monitoring data"), name, now,
             [info, basis, input, hypSec, asaSec, terSec, summary, notes], promo);
+    }
+
+    /// <summary>
+    /// TL-23 (22/12/2026, thay E1): giá trị tổng hợp S∞ có trọng số nghịch đảo phương sai – S∞ ± σ, khoảng 95 %, phương pháp tham gia và trọng số,
+    /// kiểm định χ² độ phù hợp; không phù hợp ⇒ cảnh báo nổi bật không dựa vào giá trị tổng hợp.
+    /// </summary>
+    private static List<Block> SettleCombinedBlocks(SettleCombined? c)
+    {
+        var head = new ParagraphBlock(L("Giá trị tổng hợp: trung bình có trọng số nghịch đảo phương sai w = 1/σ² (σ – sai số chuẩn S∞ của từng phương pháp), chỉ gồm các phương pháp áp dụng được; "
+            + "σ(S∞) = 1/√Σw. Kiểm định χ² = Σw·(S∞ᵢ − S∞)² với k − 1 bậc tự do xét các phương pháp có phù hợp nhau trong phạm vi sai số của chính chúng hay không.",
+            "Combined value: inverse-variance weighted mean w = 1/σ² (σ – standard error of each method's S∞), applicable methods only; "
+            + "σ(S∞) = 1/√Σw. The χ² test = Σw·(S∞ᵢ − S∞)² with k − 1 degrees of freedom checks whether the methods agree within their own errors."));
+        if (c is null)
+            return [head, new ParagraphBlock(L("Không tính được giá trị tổng hợp có trọng số (không phương pháp nào áp dụng được hoặc thiếu sai số chuẩn của S∞).",
+                "The weighted combined value cannot be computed (no applicable method or a missing standard error of S∞)."), "note")];
+        var test = c.Chi2 is { } x2 && c.Chi2Crit is { } cr
+            ? (c.Consistent
+                ? L($"χ² = {N(x2, 2)} ≤ χ²₀,₉₅ = {N(cr, 2)} ({I(c.Dof)} bậc tự do) – Phù hợp", $"χ² = {N(x2, 2)} ≤ χ²₀.₉₅ = {N(cr, 2)} ({I(c.Dof)} degrees of freedom) – Consistent")
+                : L($"χ² = {N(x2, 2)} > χ²₀,₉₅ = {N(cr, 2)} ({I(c.Dof)} bậc tự do) – KHÔNG phù hợp", $"χ² = {N(x2, 2)} > χ²₀.₉₅ = {N(cr, 2)} ({I(c.Dof)} degrees of freedom) – NOT consistent"))
+            : L("Chỉ một phương pháp áp dụng được – không kiểm định", "Only one applicable method – no test");
+        var o = new List<Block>
+        {
+            head,
+            Kv((L("S∞ tổng hợp có trọng số (1/σ²)", "Weighted combined S∞ (1/σ²)"), $"{N(c.Ultimate, 1)} ± {N(c.Sigma, 1)} mm"),
+                (L("Khoảng tin cậy 95 %", "95 % confidence interval"), $"[{N(c.Lo, 1)}; {N(c.Hi, 1)}] mm"),
+                (L("Trọng số từng phương pháp (w/Σw)", "Weight of each method (w/Σw)"),
+                    string.Join("; ", c.Methods.Select(m => $"{m.Method} {N(m.Weight * 100, 1)} % (S∞ = {N(m.Ultimate, 1)} ± {N(m.Sigma, 1)} mm)"))),
+                (L("Kiểm định χ² độ phù hợp giữa các phương pháp", "χ² consistency test between methods"), test)),
+        };
+        if (!c.Consistent)
+            o.Add(new ParagraphBlock(L("CẢNH BÁO: các phương pháp cho độ lún cuối cùng mâu thuẫn nhau vượt quá sai số thống kê của chính chúng – không nên dựa vào giá trị tổng hợp; "
+                + "đọc riêng từng phương pháp theo điều kiện áp dụng (khác biệt thường do giả thiết mô hình, lún từ biến hoặc số liệu còn ở giai đoạn đầu).",
+                "WARNING: the methods give final settlements that disagree by more than their own statistical errors – do not rely on the combined value; "
+                + "read each method under its conditions of use (the difference usually comes from model assumptions, creep or early-stage data)."), "expert"));
+        return o;
     }
 
     // ============================================================ API 653 – lún bồn chứa (bố cục kết quả như Leica Cyclone 3DR "Differential Settlements")

@@ -6,6 +6,8 @@ namespace AitoGSM.UnitTests.Tools;
 /// <summary>
 /// E1 (R04, 16/12/2026): báo cáo Dự báo lún KHÔNG được in "độ lún cuối trung bình" của các phương pháp (Hyperbol, Asaoka… khác giả thiết –
 /// lấy trung bình không có nghĩa vật lý). Mỗi phương pháp in riêng, kèm điều kiện áp dụng.
+/// Phần "không in giá trị tổng hợp" của E1 đã được THAY ngày 22/12/2026 theo quyết định chủ dự án (TL-23 – xem SettlementTL23Tests):
+/// báo cáo in giá trị tổng hợp có trọng số 1/σ² + kiểm định χ²; vẫn KHÔNG in trung bình cộng, vẫn in điều kiện áp dụng từng phương pháp.
 /// </summary>
 public sealed class SettlementNoMeanTests
 {

@@ -637,6 +637,35 @@
       ]
     },
     {
+      "id": "md-lun-tong-hop",
+      "kind": "model",
+      "role": "all",
+      "title": {
+        "vi": "Độ lún cuối tổng hợp có trọng số (1/σ²) và kiểm định χ²",
+        "en": "Weighted combined final settlement (1/σ²) and χ² test"
+      },
+      "keys": [
+        "lun tong hop",
+        "s vo cung tong hop",
+        "gia tri tong hop",
+        "trong so 1 sigma binh phuong",
+        "trung binh co trong so",
+        "kiem dinh chi binh phuong phuong phap",
+        "cac phuong phap mau thuan",
+        "phuong phap khong phu hop"
+      ],
+      "answer": {
+        "vi": "Thẻ Dự báo lún hiện S∞ tổng hợp = trung bình có trọng số nghịch đảo phương sai (w = 1/σ², σ – sai số chuẩn S∞ của từng phương pháp áp dụng được), kèm ± σ, khoảng tin cậy 95 %, trọng số từng phương pháp và kiểm định χ² độ phù hợp giữa các phương pháp. Không phải trung bình cộng. Khi χ² vượt ngưỡng (KHÔNG phù hợp): các phương pháp mâu thuẫn nhau vượt sai số của chính chúng – không nên dựa vào giá trị tổng hợp, đọc riêng từng phương pháp theo điều kiện áp dụng. Kết quả từng phương pháp luôn hiện riêng; báo cáo PDF/Word/Excel in cùng nội dung ở mục 7.",
+        "en": "The settlement card shows the inverse-variance weighted combined S∞ (w = 1/σ²) with ± σ, 95 % interval, method weights and a χ² consistency test. If the test fails, the methods disagree beyond their own errors – do not rely on the combined value."
+      },
+      "steps": [],
+      "route": "tools/settlement",
+      "related": [
+        "md-asaoka",
+        "md-hyperbol"
+      ]
+    },
+    {
       "id": "md-terzaghi",
       "kind": "model",
       "role": "all",

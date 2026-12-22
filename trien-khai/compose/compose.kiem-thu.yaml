@@ -55,6 +55,11 @@ services:
     volumes:
       - pg_du_lieu:/var/lib/postgresql
     shm_size: 256m
+    # RS-13 (QM-14 mục 5, tệp trien-khai/luu-tru/postgresql.4gb.conf.mau): giới hạn RAM + thông số bộ nhớ cho VPS 4 GB chạy chung – PG từng bị OOM
+    # (30/11, 19/12). Đổi shared_buffers cần khởi động lại PG (cửa sổ bảo trì). max_connections giữ mặc định (đủ cho các tiến trình).
+    mem_limit: 1280m
+    command: ["postgres", "-c", "shared_buffers=320MB", "-c", "effective_cache_size=1GB", "-c", "work_mem=4MB", "-c", "maintenance_work_mem=128MB",
+              "-c", "autovacuum_work_mem=64MB", "-c", "jit=off"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 30s

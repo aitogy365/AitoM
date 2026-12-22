@@ -127,7 +127,8 @@ public sealed class UsrM100Tests
         Assert.True(nak.Ms < 2_000);
         var silent = await s.ExchangeAsync("up", "down", AceAdl200a.Command(1, "GDD"), 400, 100, CancellationToken.None);
         Assert.Empty(silent.Lines);
-        Assert.InRange(silent.Ms, 400, 2_000);
+        // RS-11: cận dưới = đã chờ đủ thời gian; cận trên chỉ để bắt «treo» – máy CI bận (nhiều test song song) từng đo 2 139 ms → nới 10 s
+        Assert.InRange(silent.Ms, 400, 10_000);
         s.Receive("up", Encoding.ASCII.GetBytes("abcde"));
         Assert.Equal(5, s.Unsolicited("up"));
     }

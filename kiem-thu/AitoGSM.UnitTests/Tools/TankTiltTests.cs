@@ -121,6 +121,18 @@ public sealed class TankTiltTests
         Assert.Contains(r.Warnings, w => w.Contains("V3/P8"));
     }
 
+    /// <summary>TL-20: trục RINGS lấy trọng số theo σ tâm của PHƯƠNG PHÁP CHÍNH – chọn ROBUST thì vòng có điểm lõm 40 mm (σ BPNN phồng to, nhưng khớp bền vững
+    /// đã loại điểm đó) không bị hạ trọng số oan: trục và σ độ nghiêng gần như trùng bồn không có điểm lõm.</summary>
+    [Fact]
+    public void TL20_TrucRings_TrongSoTheoPhuongPhapChinh()
+    {
+        var o = new TkTiltOptions(HeightM: 14.63, DiameterM: 36.58, Method: "ROBUST");
+        var dent = TankTilt.Evaluate(Tank(n: 24, noise: 0.0005, extra: (j, i) => j == 2 && i == 7 ? -0.040 : 0), o).AxisMethods.Single(x => x.Method == "RINGS");
+        var clean = TankTilt.Evaluate(Tank(n: 24, noise: 0.0005), o).AxisMethods.Single(x => x.Method == "RINGS");
+        Assert.InRange(dent.SigmaRatio!.Value / clean.SigmaRatio!.Value, 0.96, 1.04);
+        Assert.True(Math.Abs(dent.Ratio - clean.Ratio) < 1e-6, $"{dent.Ratio} vs {clean.Ratio}");
+    }
+
     [Fact]
     public void OVan_BienDoVaTrucLon()
     {

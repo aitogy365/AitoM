@@ -89,4 +89,59 @@ public sealed class Tank653Tests
         Assert.Equal(8, Tank653.MinStations(15)); Assert.Equal(12, Tank653.MinStations(30)); Assert.Equal(16, Tank653.MinStations(36.58)); Assert.Equal(39, Tank653.MinStations(120));
         Assert.Equal(13, Tank653.RadiusTolMm(10)); Assert.Equal(19, Tank653.RadiusTolMm(36.58)); Assert.Equal(25, Tank653.RadiusTolMm(60)); Assert.Equal(32, Tank653.RadiusTolMm(80));
     }
+
+    /// <summary>TL-20: mốc dung sai bán kính API 650 7.5.3 theo foot: &lt; 40 ft ±½ in, 40–&lt;150 ft ±¾ in, 150–&lt;250 ft ±1 in, ≥ 250 ft ±1¼ in.</summary>
+    [Fact]
+    public void TL20_DungSaiBanKinh_MocTheoFoot()
+    {
+        Assert.Equal(13, Tank653.RadiusTolMm(12.1));                      // 39,7 ft < 40 ft
+        Assert.Equal(19, Tank653.RadiusTolMm(40 * Ft));
+        Assert.Equal(19, Tank653.RadiusTolMm(45.5));                      // 149,3 ft < 150 ft
+        Assert.Equal(25, Tank653.RadiusTolMm(150 * Ft));
+        Assert.Equal(25, Tank653.RadiusTolMm(76.0));                      // 249,3 ft < 250 ft
+        Assert.Equal(32, Tank653.RadiusTolMm(250 * Ft));
+    }
+
+    /// <summary>TL-20: góc không đều → Si nội suy theo cung (góc) giữa hai điểm kề, không lấy trung bình cộng.
+    /// cos2θ 30 mm (lún lệch ngoài mặt phẳng thuần), góc 0/20/40/90/140/180/230/300/330: Si(Q40) ≈ +2,71 mm (cách cũ −7,54 mm).</summary>
+    [Fact]
+    public void TL20_GocKhongDeu_SiNoiSuyTheoCung()
+    {
+        double[] ang = [0, 20, 40, 90, 140, 180, 230, 300, 330];
+        var pts = ang.Select(a => new TkShellPoint("Q" + a, a, 100 - 0.03 * Math.Cos(2 * a * Math.PI / 180))).ToList();
+        var r = Tank653.Evaluate(pts, new TkOptions(30, 12, RemoveWorst: false));
+        var p = r.Points; var n = p.Count;
+        for (var i = 0; i < n; i++)
+        {
+            int ip = (i - 1 + n) % n, inx = (i + 1) % n;
+            double a1 = (p[i].AngleDeg - p[ip].AngleDeg + 360) % 360, a2 = (p[inx].AngleDeg - p[i].AngleDeg + 360) % 360;
+            var expected = p[i].UiMm - (p[ip].UiMm * a2 + p[inx].UiMm * a1) / (a1 + a2);
+            Assert.Equal(expected, p[i].SiMm, 9);
+        }
+        Assert.Equal(2.71, p.Single(x => x.Point == "Q40").SiMm, 2);
+    }
+
+    /// <summary>TL-20: bồn gần như không nghiêng, chỉ có nhiễu đo ±0,5 mm → R² thấp vô nghĩa: không bỏ điểm, không «cần xem xét» vì R².</summary>
+    [Fact]
+    public void TL20_KhongNghieng_ChiNhieu_KhongApDungR2()
+    {
+        var pts = Enumerable.Range(0, 12).Select(i => new TkShellPoint($"S{i + 1}", i * 30.0, 10.0 - 0.020 + 0.0005 * (Math.Sin(i * 12.9898 + 78.233) * 1.4 % 1))).ToList();
+        var r = Tank653.Evaluate(pts, new TkOptions(30, 15));
+        Assert.True(r.Cosine!.R2All < 0.9);                               // R² thấp vì chỉ có nhiễu
+        Assert.Empty(r.Cosine.Removed);
+        Assert.False(r.Cosine.TiltSignificant);
+        Assert.True(r.Cosine.Valid);
+        Assert.Equal("PASS", r.Verdict);
+    }
+
+    /// <summary>TL-20: không nghiêng nhưng lún lệch cos2θ 30 mm ≫ độ chính xác đo → vẫn áp R² (không mô tả được bằng nghiêng phẳng) → CẦN XEM XÉT.</summary>
+    [Fact]
+    public void TL20_KhongNghieng_LunLechLon_VanApDungR2()
+    {
+        var pts = Enumerable.Range(0, 12).Select(i => new TkShellPoint($"S{i + 1}", i * 30.0, 10.0 - 0.03 * Math.Cos(2 * i * 30.0 * Math.PI / 180))).ToList();
+        var r = Tank653.Evaluate(pts, new TkOptions(30, 15, RemoveWorst: false));
+        Assert.False(r.Cosine!.TiltSignificant);
+        Assert.False(r.Cosine.Valid);
+        Assert.Equal("REVIEW", r.Verdict);
+    }
 }

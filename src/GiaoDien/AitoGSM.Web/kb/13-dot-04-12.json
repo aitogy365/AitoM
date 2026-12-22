@@ -206,7 +206,7 @@
         "lun deu va nghieng phang"
       ],
       "answer": {
-        "vi": "Nhập cao độ (hoặc cao độ + cao độ ban đầu để tính độ lún) các điểm quanh chân thành bồn, góc trống thì chia đều. Phần mềm khớp đường cosin tối ưu U(θ) = A₀ + B·cosθ + C·sinθ = lún đều + nghiêng phẳng; hợp lệ khi R² ≥ 0,9 (cho bỏ tối đa 2 điểm xấu nhất như Leica). Phần lệch khỏi đường cosin của mỗi điểm cho lún lệch Si = Ui − ½(Ui−1 + Ui+1), so với Smax = L²·Y·11/(2·E·H). Bảng «Kế hoạch điểm đo» tính số điểm tối thiểu N ≥ max(8, D/10 ft), cách ≤ 32 ft. Các thẻ Lún mép (Be/Bew), Lún cục bộ đáy, Thẳng đứng & độ tròn đã được bỏ (04/12/2026).",
+        "vi": "Nhập cao độ (hoặc cao độ + cao độ ban đầu để tính độ lún) các điểm quanh chân thành bồn, góc trống thì chia đều. Phần mềm khớp đường cosin tối ưu U(θ) = A₀ + B·cosθ + C·sinθ = lún đều + nghiêng phẳng; hợp lệ khi R² ≥ 0,9 (cho bỏ tối đa 2 điểm xấu nhất như Leica); bồn gần như không nghiêng (biên độ không có ý nghĩa so với độ chính xác đo 2 mm và phần dư trong sai số đo) thì R² không dùng làm ngưỡng. Phần lệch khỏi đường cosin của mỗi điểm cho lún lệch Si = Ui trừ giá trị nội suy theo cung giữa hai điểm kề (chia đều: Ui − ½(Ui−1 + Ui+1)), so với Smax = L²·Y·11/(2·E·H). Bảng «Kế hoạch điểm đo» tính số điểm tối thiểu N ≥ max(8, D/10 ft), cách ≤ 32 ft. Các thẻ Lún mép (Be/Bew), Lún cục bộ đáy, Thẳng đứng & độ tròn đã được bỏ (04/12/2026).",
         "en": "Enter shell-base elevations; optimum cosine U(θ) = A0 + B cosθ + C sinθ, valid at R² ≥ 0.9; Si vs Smax; minimum points N ≥ max(8, D/10 ft)."
       },
       "related": [

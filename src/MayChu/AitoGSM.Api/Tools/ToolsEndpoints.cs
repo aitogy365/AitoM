@@ -39,7 +39,7 @@ public sealed record PnIn(List<PnPoint>? Points, List<PnAngle>? Angles, List<PnD
 /// Coords – tọa độ các vòng trên vỏ bồn/tháp (độ nghiêng, lồi lõm; DiameterM/HeightM &gt; 0 thì dùng làm đường kính danh định / chiều cao thân).</summary>
 public sealed record TkIn(List<TkShellPoint>? Points, List<TkCoord>? Coords = null, double DiameterM = 0, double HeightM = 0,
     double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double StartAngleDeg = 0, bool Clockwise = true, string ElevUnit = "m", string? Name = null,
-    double? BaseZ = null, string Criterion = "API653", double? CustomN = null, string Method = "LSQ", bool XNorth = true);
+    double? BaseZ = null, string Criterion = "API653", double? CustomN = null, string Method = "LSQ", bool XNorth = true, double SigmaMm = 2.0);
 public sealed record SettleRowIn(DateOnly Date, double S);
 public sealed record SettleIn(List<SettleRowIn> Rows, DateOnly? Start = null, double? DrainageM = null, double AsaokaStepDays = 0, string? Name = null,
     DateOnly? AsaokaFrom = null, bool AsaokaResample = false);
@@ -316,7 +316,7 @@ public static partial class ToolsEndpoints
         var k = Unit(r.ElevUnit);
         var settle = r.Points is { Count: > 0 } p
             ? Tank653.Evaluate([.. p.Select(x => x with { ElevM = x.ElevM * k, InitialM = x.InitialM * k })],
-                new TkOptions(r.DiameterM, r.HeightM, r.YieldMPa, r.EMPa, r.RemoveWorst, 0.9, r.StartAngleDeg, r.Clockwise))
+                new TkOptions(r.DiameterM, r.HeightM, r.YieldMPa, r.EMPa, r.RemoveWorst, 0.9, r.StartAngleDeg, r.Clockwise, r.SigmaMm > 0 ? r.SigmaMm : 2.0))
             : null;
         var tilt = r.Coords is { Count: > 0 } c
             ? TankTilt.Evaluate(c, new TkTiltOptions(r.HeightM > 0 ? r.HeightM : null, r.DiameterM > 0 ? r.DiameterM : null, r.BaseZ, r.Criterion, r.CustomN, r.Method, r.XNorth))

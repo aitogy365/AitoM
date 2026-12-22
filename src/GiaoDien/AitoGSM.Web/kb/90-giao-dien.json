@@ -35798,6 +35798,209 @@
    ]
   },
   {
+   "id": "ui-he-truc-toa-do-moc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Hệ trục tọa độ mốc",
+    "en": "Mark coordinate axes"
+   },
+   "keys": [
+    "Hệ trục tọa độ mốc",
+    "Mark coordinate axes"
+   ],
+   "answer": {
+    "vi": "«Hệ trục tọa độ mốc» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Mark coordinate axes\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Hệ trục tọa độ mốc",
+     "say": {
+      "vi": "Đây là «Hệ trục tọa độ mốc» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Mark coordinate axes\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-x-huong-bac-y-huong-dong-vn-2000-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "X hướng Bắc, Y hướng Đông (VN-2000)",
+    "en": "X North, Y East (VN-2000)"
+   },
+   "keys": [
+    "X hướng Bắc, Y hướng Đông (VN-2000)",
+    "X North, Y East (VN-2000)"
+   ],
+   "answer": {
+    "vi": "«X hướng Bắc, Y hướng Đông (VN-2000)» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"X North, Y East (VN-2000)\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "X hướng Bắc, Y hướng Đông (VN-2000)",
+     "say": {
+      "vi": "Đây là «X hướng Bắc, Y hướng Đông (VN-2000)» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"X North, Y East (VN-2000)\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-truc-x-bac-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo trục X (Bắc)",
+    "en": "Along X (North)"
+   },
+   "keys": [
+    "Theo trục X (Bắc)",
+    "Along X (North)"
+   ],
+   "answer": {
+    "vi": "«Theo trục X (Bắc)» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Along X (North)\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo trục X (Bắc)",
+     "say": {
+      "vi": "Đây là «Theo trục X (Bắc)» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Along X (North)\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-theo-truc-y-dong-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Theo trục Y (Đông)",
+    "en": "Along Y (East)"
+   },
+   "keys": [
+    "Theo trục Y (Đông)",
+    "Along Y (East)"
+   ],
+   "answer": {
+    "vi": "«Theo trục Y (Đông)» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Along Y (East)\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Theo trục Y (Đông)",
+     "say": {
+      "vi": "Đây là «Theo trục Y (Đông)» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Along Y (East)\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-bien-dang-goc-lon-nhat-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Biến dạng góc lớn nhất β",
+    "en": "Largest angular distortion β"
+   },
+   "keys": [
+    "Biến dạng góc lớn nhất β",
+    "Largest angular distortion β"
+   ],
+   "answer": {
+    "vi": "«Biến dạng góc lớn nhất β» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Largest angular distortion β\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Biến dạng góc lớn nhất β",
+     "say": {
+      "vi": "Đây là «Biến dạng góc lớn nhất β» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Largest angular distortion β\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ky-tinh-mat-phang-va-lun-lech-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Kỳ tính mặt phẳng và lún lệch",
+    "en": "Epoch for plane and differential settlement"
+   },
+   "keys": [
+    "Kỳ tính mặt phẳng và lún lệch",
+    "Epoch for plane and differential settlement"
+   ],
+   "answer": {
+    "vi": "«Kỳ tính mặt phẳng và lún lệch» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Epoch for plane and differential settlement\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Kỳ tính mặt phẳng và lún lệch",
+     "say": {
+      "vi": "Đây là «Kỳ tính mặt phẳng và lún lệch» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Epoch for plane and differential settlement\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-ky-do-chung-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Kỳ đo chung",
+    "en": "Common epoch"
+   },
+   "keys": [
+    "Kỳ đo chung",
+    "Common epoch"
+   ],
+   "answer": {
+    "vi": "«Kỳ đo chung» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Common epoch\" is on Engineering tools › analysis & forecast."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Kỳ đo chung",
+     "say": {
+      "vi": "Đây là «Kỳ đo chung» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Common epoch\" (Engineering tools › analysis & forecast)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-moc-a-tools",
    "kind": "ui",
    "route": "tools",
@@ -47014,6 +47217,22 @@
     {
      "vi": "Lún lệch lớn nhất (độ dốc dây cung)",
      "en": "Largest differential settlement (chord slope)"
+    },
+    {
+     "vi": "x hướng Đông, y hướng Bắc (E, N)",
+     "en": "x East, y North (E, N)"
+    },
+    {
+     "vi": "s: độ lún (mm); X, Y: tọa độ mốc (m) – X hướng Bắc, Y hướng Đông (VN-2000)",
+     "en": "s: settlement (mm); X, Y: mark coordinates (m) – X North, Y East (VN-2000)"
+    },
+    {
+     "vi": "Biến dạng góc β = Δs/L − ω",
+     "en": "Angular distortion β = Δs/L − ω"
+    },
+    {
+     "vi": "Tự động – kỳ muộn nhất có đủ mốc đo",
+     "en": "Automatic – latest epoch with enough marks"
     },
     {
      "vi": "Để lại email (miễn phí) để xuất Word/Excel",

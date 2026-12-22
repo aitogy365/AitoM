@@ -100,7 +100,7 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
         var mark = DateTime.SpecifyKind(new DateTime(_clock.GetUtcNow().UtcDateTime.Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond), DateTimeKind.Utc);
         _ = Task.Run(async () =>
         {
-            try { await RunCycleAsync(gatewayId, mark, CancellationToken.None); }
+            try { await RunCycleAsync(gatewayId, mark, CancellationToken.None, manual: true); } // RS-10: chuỗi số thứ tự riêng
             catch (Exception ex) { _log.LogError(ex, "USR-M100 {Gateway}: lỗi đo ngay", gatewayId); }
         });
         return true;
@@ -319,14 +319,14 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
     }
 
     /// <summary>Hỏi mọi ADL-200A của gateway cho MỘT mốc (public để kiểm thử).</summary>
-    public async Task RunCycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    public async Task RunCycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct, bool manual = false)
     {
         if (!_busy.TryAdd(gatewayId, 0)) { _log.LogWarning("USR-M100 {Gateway}: đang hỏi – bỏ lượt {Mark:O}", gatewayId, markUtc); return; }
-        try { await CycleAsync(gatewayId, markUtc, ct); }
+        try { await CycleAsync(gatewayId, markUtc, ct, manual); }
         finally { _busy.TryRemove(gatewayId, out _); }
     }
 
-    private async Task CycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct)
+    private async Task CycleAsync(Guid gatewayId, DateTime markUtc, CancellationToken ct, bool manual)
     {
         string projectCode, topicBase; Persistence.Gateway g; TimeZoneInfo zone; List<Target> targets;
         await using (var scope = _scopes.CreateAsyncScope())
@@ -355,11 +355,11 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
         var startUtc = _clock.GetUtcNow().UtcDateTime;
         var deadline = (markUtc > startUtc ? markUtc : startUtc).AddSeconds(poll - 10); // bắt đầu muộn (khởi động lại…) vẫn đủ thời gian hỏi lại
         await Task.WhenAll(targets.GroupBy(t => t.Port).Select(grp => PortAsync(g, projectCode, topicBase, zone, grp.Key, [.. grp.OrderBy(t => t.Logger)],
-            markUtc, poll, timeout, gap, deadline, ct)));
+            markUtc, poll, timeout, gap, deadline, ct, manual)));
     }
 
     private async Task PortAsync(Persistence.Gateway g, string projectCode, string topicBase, TimeZoneInfo zone, string port, List<Target> list, DateTime markUtc, int poll,
-        int timeout, int gap, DateTime deadline, CancellationToken ct)
+        int timeout, int gap, DateTime deadline, CancellationToken ct, bool manual)
     {
         var up = UsrM100.UpTopic(topicBase, port); var down = UsrM100.DownTopic(topicBase, port);
         var silentPort = false;
@@ -397,7 +397,7 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
                 if (bytes > 0) gatewayUnproven = false; // có byte đi lên = M100 đang nối, từ đây lỗi là của datalogger
                 if (lines.Count == 0) error = bytes == 0 && gatewayUnproven ? (g.LastSeenAt is null ? "WAITING_GATEWAY" : "GATEWAY_OFFLINE") : "TIMEOUT";
             }
-            var payload = UsrM100.Envelope(projectCode, g.StationCode, g.Code, markUtc, poll, port, t.Logger, t.Serial, lines, ms, error);
+            var payload = UsrM100.Envelope(projectCode, g.StationCode, g.Code, markUtc, poll, port, t.Logger, t.Serial, lines, ms, error, manual);
             await IngestAsync(g.GatewayId, payload, ct);
         }
     }

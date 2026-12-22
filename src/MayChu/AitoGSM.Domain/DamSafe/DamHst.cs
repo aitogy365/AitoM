@@ -25,7 +25,11 @@ public static class DamHst
         Candidate? Selected, IReadOnlyList<Candidate> Candidates, IReadOnlyList<(string Name, double Value)> Coefficients,
         double HMin, double HMax, DateTimeOffset? From, DateTimeOffset? To, int N,
         IReadOnlyList<Point> Points, double Sigma, double? DurbinWatson, double? TrendPerYear,
-        IReadOnlyList<string> Warnings);
+        IReadOnlyList<string> Warnings)
+    {
+        /// <summary>Thời hạn (ngày) mà q90 của <see cref="Candidate.Q90"/> đã được hiệu chỉnh ngoài mẫu – dự báo xa hơn phải nới khoảng (TL-11).</summary>
+        public double ValidationHorizonDays { get; init; } = 60;
+    }
 
     public sealed record ForecastPoint(DateTimeOffset T, double H, double Value, double Lower, double Upper, string Status);
 
@@ -111,10 +115,20 @@ public static class DamHst
         if (dwReject) warn.Add(Lx.T($"Durbin–Watson = {dw:0.00} < {ResidualBand.DwRejectBelow:0.0}: mô hình thiếu thành phần – KHÔNG phê duyệt tự động, cần kỹ sư xem xét.",
             $"Durbin–Watson = {dw:0.00} < {ResidualBand.DwRejectBelow:0.0}: model is missing components – NO automatic approval, engineer review required."));
         var status = dwReject ? ResultStatus.ReviewRequired : provisional ? ResultStatus.Provisional : beatsBaseline ? ResultStatus.Valid : ResultStatus.ReviewRequired;
-        return new(status, null, HstCore.Version, chosen.C, [.. cands.Select(c => c.C)], coef, core.HMin, core.HMax, rows[0].T, rows[^1].T, rows.Count, pts, sigma, dw, trend, warn);
+        return new(status, null, HstCore.Version, chosen.C, [.. cands.Select(c => c.C)], coef, core.HMin, core.HMax, rows[0].T, rows[^1].T, rows.Count, pts, sigma, dw, trend, warn)
+            { ValidationHorizonDays = validationHorizonDays };
     }
 
-    /// <summary>Dự báo có điều kiện theo kịch bản mực nước (nguồn do người dùng khai báo). H ngoài [Hmin, Hmax] huấn luyện → OUT_OF_DOMAIN (T11).</summary>
+    /// <summary>
+    /// Dự báo có điều kiện theo kịch bản mực nước (nguồn do người dùng khai báo). H ngoài [Hmin, Hmax] huấn luyện → OUT_OF_DOMAIN (T11).
+    /// TL-11 – khoảng dự báo RỘNG DẦN theo thời hạn: q = q_cal · √max(1, G(d)·max(1, V(t, H)/V(t, H_cuối))), G(d) = bao trên của V(τ, H_cuối)/V_cal với τ ≤ d, trong đó
+    /// V(x) = 1 + c·xᵀQxx·x (đơn vị σ²: phương sai phần dư dừng + bất định tham số của trung bình dự báo),
+    /// c = (1 + ρ)/(1 − ρ) – hệ số phóng đại phương sai tham số khi phần dư tự tương quan AR(1) (cùng ρ với n hiệu dụng của TT3);
+    /// q_cal = q90 hiệu chỉnh ngoài mẫu ở thời hạn ≤ <see cref="Result.ValidationHorizonDays"/> (không có → khoảng phần dư AR(1) của TT3),
+    /// V_cal = V tại (lần đo cuối + thời hạn hiệu chỉnh, mực nước cuối). Dự báo không cộng thêm phần dư cuối (ρᵏ·e_n) nên phương sai
+    /// phần dư AR(1) đã ở mức dừng σ²; phần tăng theo thời hạn đến từ ngoại suy xu thế / mực nước (xᵀQxx·x).
+    /// Khoảng không bao giờ hẹp hơn q_cal.
+    /// </summary>
     public static IReadOnlyList<ForecastPoint> Forecast(Result r, IReadOnlyList<ObsPoint> displacement, IReadOnlyList<ObsPoint> level, DateTimeOffset? segmentStart,
         IReadOnlyList<(DateTimeOffset T, double H)> scenario)
     {
@@ -122,13 +136,37 @@ public static class DamHst
         var y = Align.Clean(displacement.Where(p => segmentStart is null || p.T >= segmentStart)); var h = Align.Clean(level);
         var rows = y.Select(p => (p, Align.Nearest(h, p.T, 1))).Where(x => x.Item2 is not null).Select(x => new HstCore.Obs(x.p.T, x.Item2!.Value, x.p.V!.Value)).ToList();
         var core = HstCore.Solve(new HstCore.Spec(r.Selected.HDegree, r.Selected.Harmonics, true, r.Selected.TimeLog), rows);
-        var q = r.Selected.Q90 ?? 1.645 * r.Sigma;
+        var band = ResidualBand.Of([.. rows.Select((o, i) => o.Y - core.Fitted[i])], core.Terms.Count);
+        var q = r.Selected.Q90 ?? band.Q;
+        var c = (1 + band.Rho) / (1 - band.Rho);
+        double V(double[] x) => 1 + c * Quad(core.Ls.Qxx, x);
+        var last = core.Rows[^1];
+        var vCal = V(core.Row(last.T.AddDays(r.ValidationHorizonDays), last.H));
+        // G(d) = max_{h_cal ≤ τ ≤ d} V(τ, H_cuối)/V_cal theo lưới ngày: đòn bẩy dao động theo pha mùa, lấy bao trên để khoảng không hẹp lại khi thời hạn tăng
+        var maxDays = scenario.Count == 0 ? 0 : (int)Math.Ceiling(Math.Max(0, scenario.Max(s => (s.T - last.T).TotalDays)));
+        var g = new double[maxDays + 1]; var run = 1.0;
+        for (var d = 0; d <= maxDays; d++)
+        {
+            if (d >= r.ValidationHorizonDays) run = Math.Max(run, V(core.Row(last.T.AddDays(d), last.H)) / vCal);
+            g[d] = run;
+        }
         return [.. scenario.Select(s =>
         {
-            var v = core.Predict(s.T, s.H);
+            var x = core.Row(s.T, s.H); double v = 0; for (var j = 0; j < x.Length; j++) v += x[j] * core.Ls.X[j];
+            var d = Math.Clamp((int)Math.Ceiling((s.T - last.T).TotalDays), 0, maxDays);
+            // ngoại suy mực nước khác H cuối: thêm tỉ số đòn bẩy (≥ 1) tại cùng thời điểm
+            var hRatio = Math.Max(1, V(x) / V(core.Row(s.T, last.H)));
+            var qq = q * Math.Sqrt(Math.Max(1, g[d] * hRatio));
             var st = s.H < core.HMin - 1e-9 || s.H > core.HMax + 1e-9 ? ResultStatus.OutOfDomain : r.Status == ResultStatus.Valid ? ResultStatus.Valid : ResultStatus.Provisional;
-            return new ForecastPoint(s.T, s.H, v, v - q, v + q, st);
+            return new ForecastPoint(s.T, s.H, v, v - qq, v + qq, st);
         })];
+    }
+
+    private static double Quad(double[,] q, double[] x)
+    {
+        double s = 0;
+        for (var i = 0; i < x.Length; i++) for (var j = 0; j < x.Length; j++) s += x[i] * q[i, j] * x[j];
+        return Math.Max(0, s);
     }
 
     private static double MaxVif(HstCore.Fit fit)

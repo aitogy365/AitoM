@@ -42,8 +42,10 @@ public static partial class ToolsEndpoints
             }
             eq = sb.ToString();
             defs.Add(Lx.T($"z = (Hmax − H)/(Hmax − Hmin), Hmin = {Fm(res.HMin)} m, Hmax = {Fm(res.HMax)} m – thành phần THỦY TĨNH (mực nước)", $"z = (Hmax − H)/(Hmax − Hmin), Hmin = {Fm(res.HMin)} m, Hmax = {Fm(res.HMax)} m – HYDROSTATIC component"));
-            defs.Add(Lx.T("S = 2π·(ngày trong năm)/365,25 – thành phần MÙA (nhiệt độ theo mùa)", "S = 2π·(day of year)/365.25 – SEASONAL component"));
+            defs.Add(Lx.T("S = 2π·t/365,2425, t = số ngày tính liên tục từ 01/01/2000 (năm Gregory trung bình) – thành phần MÙA (nhiệt độ theo mùa)", "S = 2π·t/365.2425, t = days counted continuously from 2000-01-01 (mean Gregorian year) – SEASONAL component"));
             defs.Add(Lx.T($"θ = số ngày kể từ {Dd(res.From!.Value)} / 100 – thành phần THỜI GIAN (không hồi phục)", $"θ = days since {Dd(res.From!.Value)} / 100 – TIME (irreversible) component"));
+            defs.Add(Lx.T($"Khoảng dự báo 90 %: hiệu chỉnh ngoài mẫu tới {Fm(res.ValidationHorizonDays, 0)} ngày, xa hơn thì nới rộng theo bất định tham số (xᵀQx, có hiệu chỉnh tự tương quan phần dư) – càng xa càng rộng",
+                $"90 % forecast band: calibrated out of sample up to {Fm(res.ValidationHorizonDays, 0)} days, widened beyond that by parameter uncertainty (xᵀQx, corrected for residual autocorrelation) – wider at longer horizons"));
             var lp = res.Points[^1];
             var r2 = LinAlg.R2([.. res.Points.Select(p => p.Observed)], [.. res.Points.Select(p => p.Predicted)]);
             kpis.Add(new(Lx.T("Mô hình chọn", "Selected model"), $"p = {sel.HDegree}, m = {sel.Harmonics}{(sel.TimeLog ? ", ln(1+θ)" : "")}", "ok"));

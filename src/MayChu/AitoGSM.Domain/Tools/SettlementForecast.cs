@@ -128,10 +128,13 @@ public static class SettlementForecast
             pairs = [.. fa.Pairs.Select(q => new XY(q.SPrev, q.S))];
             b0 = fa.Beta0; b1 = fa.Beta1; b1lo = fa.Beta1Lo; b1hi = fa.Beta1Hi; resampled = fa.ResampledCount;
             codes = [.. fa.Warnings.Select(w => w.Code).Distinct()];
-            foreach (var w in fa.Warnings.Where(w => w.Code is not "INSUFFICIENT_PAIRS" and not "UNSTABLE_BETA" and not "RANK_DEFICIENT")) notes.Add("Asaoka: " + w.Message);
+            foreach (var w in fa.Warnings.Where(w => w.Code is not "INSUFFICIENT_PAIRS" and not "UNSTABLE_BETA" and not "RANK_DEFICIENT" and not "REMAINING_NEGATIVE")) notes.Add("Asaoka: " + w.Message);
             if (!fa.Identified)
                 throw new ToolException(string.Join(" ", fa.Warnings.Where(w => w.Code is "INSUFFICIENT_PAIRS" or "UNSTABLE_BETA" or "RANK_DEFICIENT").Select(w => w.Message.TrimEnd('.'))));
             var sult = fa.SInf!.Value; var bb1 = fa.Beta1!.Value;
+            // TL-05: S∞ không được nhỏ hơn độ lún ĐÃ ĐO. So với mức lún gần nhất (trung bình ≤ 3 lần đo cuối của cửa sổ – bớt nhiễu một lần đo),
+            // dung sai 2σ/√k: lệch âm trong dung sai = đã gần hết cố kết (chấp nhận, có ghi chú); vượt dung sai = mô hình sai ⇒ không dùng.
+            CheckNotBelowMeasured(rows.Where(r => r.Date >= asaFrom).ToList(), sult, fa.Sigma ?? 0, notes);
             var tn = DateOnly.FromDateTime(fa.Tn!.Value.UtcDateTime); var sn = fa.Sn!.Value;
             var tnD = Dt(tn); asa = fa; asaTn = tnD;
             // dự báo neo tại S_n: Ŝ(t) = S∞ + β1^((t − t_n)/Δt)·(S_n − S∞)
@@ -248,6 +251,25 @@ public static class SettlementForecast
             AsaokaSInfSigma = asa?.SInfSigma, AsaokaR2 = asa?.R2, AsaokaSigma = asa?.Sigma, AsaokaDurbinWatson = asa?.DurbinWatson, AsaokaRows = asaRows,
             TerzCv = terzCv, TerzAmplitude = terzAmp, DrainageM = o.DrainageM, Table = table, Milestones = milestones, TimeToU = ttu,
         };
+    }
+
+    /// <summary>
+    /// TL-05: độ lún cuối cùng dự báo phải ≥ độ lún đã đo. Mức đo gần nhất = trung bình k ≤ 3 lần đo cuối; dung sai 2σ/√k (σ: độ lệch chuẩn
+    /// nhiễu đo – sai số của chính mức đo). Không cộng sai số của S∞ vào dung sai: S∞ càng bất định thì càng không được "cứu" bằng dung sai rộng.
+    /// Thấp hơn quá dung sai ⇒ ToolException (phương pháp không áp dụng, không vào giá trị tổng hợp); trong dung sai ⇒ ghi chú "đã gần hết cố kết".
+    /// </summary>
+    internal static void CheckNotBelowMeasured(IReadOnlyList<SettleRow> window, double sInf, double sigma, List<string> notes)
+    {
+        if (window.Count == 0) return;
+        var k = Math.Min(3, window.Count);
+        var level = window.TakeLast(k).Average(r => r.S);
+        if (sInf >= level) return;
+        var tol = 2 * sigma / Math.Sqrt(k);
+        if (sInf < level - tol)
+            throw new ToolException(Lx.T($"S∞ ước tính ({sInf:0.#} mm) nhỏ hơn độ lún đã đo ({level:0.#} mm – trung bình {k} lần đo cuối), vượt dung sai thống kê {tol:0.#} mm: mô hình không phù hợp với số liệu (thường do số liệu còn ở giai đoạn đầu cố kết hoặc nhiễu lớn) – không dùng kết quả này",
+                $"The estimated S∞ ({sInf:0.#} mm) is below the measured settlement ({level:0.#} mm – mean of the last {k} readings) by more than the statistical tolerance {tol:0.#} mm: the model does not fit the data (usually early-stage data or large noise) – this result is not used"));
+        notes.Add(Lx.T($"Asaoka: S∞ ({sInf:0.#} mm) xấp xỉ độ lún đã đo ({level:0.#} mm), chênh trong dung sai nhiễu {tol:0.#} mm – cố kết coi như đã gần hoàn tất.",
+            $"Asaoka: S∞ ({sInf:0.#} mm) is close to the measured settlement ({level:0.#} mm), within the noise tolerance {tol:0.#} mm – consolidation is practically complete."));
     }
 
     private static string HyperName => Lx.T("Hyperbol", "Hyperbolic");

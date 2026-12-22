@@ -82,5 +82,7 @@ public static partial class UsrM100
     public static string SetDate(int logger, DateTime local) => AceAdl200a.SetDate(logger, local);
     public static string SetTime(int logger, DateTime local) => AceAdl200a.SetTime(logger, local);
     public static bool IsAck(IEnumerable<string> lines, int logger) => AceAdl200a.IsAck(lines, logger);
+    /// <summary>RS-23: SDD và STT gửi riêng; ngày lúc gửi STT khác ngày đã gửi trong SDD (vắt qua 0 h) → phải gửi lại SDD với ngày mới.</summary>
+    public static bool DateRolled(DateTime dateSentLocal, DateTime timeSentLocal) => dateSentLocal.Date != timeSentLocal.Date;
     public const int ClockSyncThresholdSeconds = AceAdl200a.ClockSyncThresholdSeconds;
 }

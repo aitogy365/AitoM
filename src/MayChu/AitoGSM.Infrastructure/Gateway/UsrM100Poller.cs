@@ -450,6 +450,8 @@ public sealed class UsrM100Poller : BackgroundService, IM100Control
             var sdd = await _session.ExchangeAsync(up, down, UsrM100.SetDate(t.Logger, local), ClockTimeoutMs, ClockGapMs, ct);
             var local2 = TimeZoneInfo.ConvertTimeFromUtc(_clock.GetUtcNow().UtcDateTime, zone);
             var stt = await _session.ExchangeAsync(up, down, UsrM100.SetTime(t.Logger, local2), ClockTimeoutMs, ClockGapMs, ct);
+            // RS-23: SDD trước 0 h, STT sau 0 h → logger thành «ngày cũ 00:00» (lùi 24 h) → gửi lại SDD với ngày mới trước SVE
+            if (UsrM100.DateRolled(local, local2)) sdd = await _session.ExchangeAsync(up, down, UsrM100.SetDate(t.Logger, local2), ClockTimeoutMs, ClockGapMs, ct);
             // Tài liệu ACE: "Always save the parameters after setting the time and date" → SVE
             var sve = await _session.ExchangeAsync(up, down, AceAdl200a.Command(t.Logger, "SVE"), ClockTimeoutMs, ClockGapMs, ct);
             var acks = new { date = UsrM100.IsAck(sdd.Lines, t.Logger), time = UsrM100.IsAck(stt.Lines, t.Logger), save = UsrM100.IsAck(sve.Lines, t.Logger) };

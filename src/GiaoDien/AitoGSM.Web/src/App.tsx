@@ -1,5 +1,6 @@
 import { AssistProvider, Assistant } from './assist'
 import { Fragment as Frag, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { KhungLoi } from './khungloi'
 import { api, ApiError, type Lang, type Me } from './api'
 import { LangContext, useT } from './i18n'
 import { groupMenus, groupOf, LEGACY, menusFor, SUB_LABELS } from './menus'
@@ -475,7 +476,7 @@ function Shell({ me, lang, setLang, onLogout, onRefresh }: { me: Me; lang: Lang;
           </div>
           <div className="page-head-actions" ref={setActionsEl} />
         </div>
-        <main className={'content' + (current.id === 'ban-do' ? ' content-map' : '')}>{page}</main>
+        <main className={'content' + (current.id === 'ban-do' ? ' content-map' : '')}><KhungLoi key={current.id + '/' + (sub ?? '')}>{page}</KhungLoi></main>
       </div>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
       {secOpen && <SecurityDialog me={me} onClose={() => setSecOpen(false)} onChanged={onRefresh} />}

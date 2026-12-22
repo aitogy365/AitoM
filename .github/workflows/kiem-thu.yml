@@ -120,3 +120,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-mosquitto.sh
       - name: Kiểm thử nhật ký hệ thống ClickHouse (QM-18)
         run: bash trien-khai/kiem-thu/kiem-thu-clickhouse-nhat-ky.sh
+      - name: Sao lưu ClickHouse báo lỗi đúng (RS-14)
+        run: bash trien-khai/kiem-thu/kiem-thu-sao-luu-ch.sh

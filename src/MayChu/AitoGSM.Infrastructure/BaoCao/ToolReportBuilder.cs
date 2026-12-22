@@ -625,14 +625,15 @@ public static partial class ToolReportBuilder
             (L("Nghiêng phẳng", "Planar tilt"), $"{L("biên độ", "amplitude")} {N(c.AmpM * 1000, 1)} mm · {L("độ nghiêng", "tilt")} 2A/D = {(c.Tilt > 0 ? $"1/{N(1 / c.Tilt, 0)}" : "0")} · {L("điểm thấp nhất ở góc", "lowest point at")} {N(c.LowDirDeg, 1)}°"),
             (L("Hệ số xác định R²", "Coefficient of determination R²"), c.Removed.Count > 0 ? $"{N(c.R2All, 3)} → {N(c.R2, 3)}" : N(c.R2, 3)),
             (L("Điểm dùng khớp / bỏ", "Points used / removed"), $"{I(c.Used)} / {(c.Removed.Count == 0 ? "0" : string.Join(", ", c.Removed))}"),
-            (L("Hợp lệ (R² ≥ 0,9)", "Valid (R² ≥ 0.9)"), c.Valid ? L("Có", "Yes") : L("Không – cần đánh giá chặt chẽ hơn", "No – rigorous evaluation needed")));
+            (L("Hợp lệ (R² ≥ 0,9)", "Valid (R² ≥ 0.9)"), c.Valid ? (c.R2 < 0.9 ? L("Có – bồn không nghiêng đáng kể, R² không áp dụng làm ngưỡng", "Yes – no significant tilt, R² not applied as a gate") : L("Có", "Yes"))
+                : L("Không – cần đánh giá chặt chẽ hơn", "No – rigorous evaluation needed")));
         var table = new TableBlock(null,
             [L("Số TT", "No."), L("Điểm", "Point"), L("Góc (°)", "Angle (°)"), mm ? L("Độ lún (mm)", "Settlement (mm)") : L("Cao độ (m)", "Elevation (m)"),
              mm ? L("Mặt nghiêng (mm)", "Tilt plane (mm)") : L("Cao độ mặt nghiêng (m)", "Tilt plane elevation (m)"), "Ui (mm)", "Si (mm)", "L (m)", "Smax (mm)", L("Kết quả", "Result")],
             [.. r.Points.Select(x => new object?[] { Stt(x.Index), x.Removed ? x.Point + " *" : x.Point, N(x.AngleDeg, 1), V(x.ValueM), V(x.TiltM), N(x.UiMm, 1), N(x.SiMm, 1), N(x.ArcM, 2), N(x.SmaxMm, 1),
                 x.Ok ? L("Đạt", "OK") : L("Vượt", "Exceeds") })], [2, 3, 4, 5, 6, 7, 8],
-            L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
-              "Ui = measured − tilt plane (cosine curve); Si = Ui − ½(Ui−1 + Ui+1); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
+            L("Ui = giá trị đo − giá trị trên mặt nghiêng (đường cosin); Si = Ui − [Ui−1·(θi+1 − θi) + Ui+1·(θi − θi−1)]/(θi+1 − θi−1) (nội suy theo cung giữa hai điểm kề; chia đều = Ui − ½(Ui−1 + Ui+1)); Smax = L²·Y·11/(2·E·H), L – cung ngắn hơn trong hai cung kề. (*) điểm bỏ khỏi khớp cosin (Leica tô vàng).",
+              "Ui = measured − tilt plane (cosine curve); Si = Ui − [Ui−1·(θi+1 − θi) + Ui+1·(θi − θi−1)]/(θi+1 − θi−1) (arc-length interpolation between the adjacent points; equal spacing = Ui − ½(Ui−1 + Ui+1)); Smax = L²·Y·11/(2·E·H), L – the shorter adjacent arc. (*) point removed from the cosine fit (yellow in Leica)."));
         double Sc(double m) => mm ? m * 1000 : m;
         var curve = Enumerable.Range(0, 73).Select(k => k * 5.0).Select(a => ChartPoint.Num(a, Sc(c.A0M + c.BM * Math.Cos(a * Math.PI / 180) + c.CM * Math.Sin(a * Math.PI / 180)))).ToList();
         var ch1 = new ChartBlock(L("Cao độ đo và mặt nghiêng (đường cosin tối ưu)", "Measured values and tilt plane (optimum cosine curve)"), mm ? "mm" : "m", mm ? L("Độ lún đo", "Measured settlement") : L("Cao độ đo", "Measured elevation"),

@@ -483,7 +483,9 @@ public static class TankTilt
     private static (TkAxisFit Fit, double[] LineRes) RingsAxis(List<RingFit> fits, string method, double baseZ, double height, double limit, bool xNorth)
     {
         var cs = fits.Select(f => f.Get(method)).ToList();
-        var sig = fits.Select(f => f.Lsq.Sx is { } a && f.Lsq.Sy is { } b ? Math.Sqrt((a * a + b * b) / 2) : (double?)null).ToList();
+        // TL-20: σ tâm của phương pháp chính (ROBUST có σ riêng); phương pháp đại số không có σ → dùng σ của BPNN hình học làm xấp xỉ
+        var sig = fits.Select((f, i) => cs[i] is { Sx: { } a, Sy: { } b } ? Math.Sqrt((a * a + b * b) / 2)
+            : f.Lsq.Sx is { } a2 && f.Lsq.Sy is { } b2 ? Math.Sqrt((a2 * a2 + b2 * b2) / 2) : (double?)null).ToList();
         var weighted = sig.All(s => s is not null);
         double[] w = [.. sig.Select(s => weighted ? 1 / Sq(Math.Max(1e-4, s!.Value)) : 1.0)];
         double[] h = [.. fits.Select(f => f.Z - baseZ)];

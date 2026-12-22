@@ -7,20 +7,23 @@ public sealed record TkShellPoint(string Point, double? AngleDeg, double ElevM, 
 /// Bồn chứa: DiameterM, HeightM (chiều cao thành). YieldMPa: giới hạn chảy thép thành (không rõ vật liệu: 30 000 psi = 206,8 MPa – API 653 4.3.3);
 /// EMPa: mô-đun đàn hồi (29·10⁶ psi = 199 948 MPa). RemoveWorst: cho phép bỏ tối đa 2 điểm xấu nhất khỏi khớp cosin khi R² &lt; R2Min (như Leica Cyclone 3DR).
 /// StartAngleDeg / Clockwise: chia đều góc khi không nhập góc.
+/// SigmaMm: độ chính xác đo cao độ một điểm (mm, tiên nghiệm) – dùng kiểm định nghiêng có ý nghĩa trước khi áp ngưỡng R² (TL-20).
 /// </summary>
 public sealed record TkOptions(double DiameterM, double HeightM, double YieldMPa = 206.8, double EMPa = 199_948, bool RemoveWorst = true, double R2Min = 0.9,
-    double StartAngleDeg = 0, bool Clockwise = true);
+    double StartAngleDeg = 0, bool Clockwise = true, double SigmaMm = 2.0);
 
 /// <summary>Số điểm đo tối thiểu: thành N ≥ max(8, D/10 ft), khoảng cách ≤ 32 ft (12.5.2, Hình B.1); đáy: ≥ 4 đường kính (8 bán kính),
 /// khoảng cách theo chu vi ≤ 32 ft, dọc bán kính ≤ 10 ft (Hình B.2).</summary>
 public sealed record TkPlan(int ShellMin, double ShellSpacingM, double MaxSpacingM, int Radii, int PointsPerRadius, double RadialSpacingM, int BottomPoints);
 /// <summary>Điểm: ValueM – giá trị đưa vào khớp (cao độ hoặc độ lún); TiltM – giá trị trên đường cosin (mặt nghiêng); Ui = Value − Tilt;
-/// Si = Ui − ½(Ui−1 + Ui+1); SmaxMm = L²·Y·11/(2·E·H) với L = cung ngắn hơn trong hai cung kề (an toàn).</summary>
+/// Si = Ui − [Ui−1·(θi+1 − θi) + Ui+1·(θi − θi−1)]/(θi+1 − θi−1) – nội suy theo cung giữa hai điểm kề (chia đều: Ui − ½(Ui−1 + Ui+1)); SmaxMm = L²·Y·11/(2·E·H) với L = cung ngắn hơn trong hai cung kề (an toàn).</summary>
 public sealed record TkPointRes(int Index, string Point, double AngleDeg, double ElevM, double? SettleMm, double ValueM, double TiltM, double UiMm, double SiMm,
     double ArcM, double SmaxMm, bool Removed, bool Ok);
-/// <summary>Đường cosin tối ưu U(θ) = A0 + B·cosθ + C·sinθ: A0 – lún đều (m), biên độ nghiêng Amp (m), hướng điểm thấp nhất LowDirDeg, độ nghiêng 2·Amp/D.</summary>
+/// <summary>Đường cosin tối ưu U(θ) = A0 + B·cosθ + C·sinθ: A0 – lún đều (m), biên độ nghiêng Amp (m), hướng điểm thấp nhất LowDirDeg, độ nghiêng 2·Amp/D.
+/// TiltSignificant – biên độ nghiêng khác 0 có ý nghĩa so với độ chính xác đo (χ², 95 %); SigmaAmpM – σ biên độ (tiên nghiệm); RmsM – sai số trung phương phần dư (n − 3 bậc tự do).
+/// R² chỉ được dùng làm ngưỡng khi nghiêng có ý nghĩa hoặc phần dư vượt độ chính xác đo (TL-20).</summary>
 public sealed record TkCosine(double A0M, double BM, double CM, double AmpM, double LowDirDeg, double Tilt, double R2, double R2All, int Used,
-    IReadOnlyList<string> Removed, bool Valid);
+    IReadOnlyList<string> Removed, bool Valid, bool TiltSignificant = true, double? SigmaAmpM = null, double? RmsM = null);
 public sealed record TkResult(double DiameterM, double HeightM, double YieldMPa, double EMPa, bool BySettlement, TkPlan Plan, TkCosine Cosine,
     IReadOnlyList<TkPointRes> Points, double MaxAbsSiMm, int ShellOver, string Verdict, IReadOnlyList<string> Conclusions, IReadOnlyList<string> Warnings);
 
@@ -55,7 +58,8 @@ public static class Tank653
     }
 
     /// <summary>Dung sai bán kính đo ở 1 ft trên mối hàn chân thành (API 650 7.5.3 / API 653 10.5.3).</summary>
-    public static double RadiusTolMm(double d) => d < 12 ? 13 : d < 45 ? 19 : d < 75 ? 25 : 32;
+    /// Mốc theo foot: &lt; 40 ft ±½ in (13 mm), 40–&lt;150 ft ±¾ in (19 mm), 150–&lt;250 ft ±1 in (25 mm), ≥ 250 ft ±1¼ in (32 mm) – TL-20.
+    public static double RadiusTolMm(double d) => d < 40 * Ft ? 13 : d < 150 * Ft ? 19 : d < 250 * Ft ? 25 : 32;
     public static TkResult Evaluate(IReadOnlyList<TkShellPoint> shellIn, TkOptions o)
     {
         if (!(o.DiameterM > 0)) throw new ToolException(Lx.T("Đường kính bồn phải dương.", "The tank diameter must be positive."));
@@ -98,7 +102,12 @@ public static class Tank653
             var r2All = R2(th, v, used, a0, b, c);
             var r2 = r2All;
             var removed = new List<int>();
-            while (o.RemoveWorst && r2 < o.R2Min && removed.Count < 2 && used.Count - 1 >= 8)
+            // TL-20: R² vô nghĩa khi bồn gần như không nghiêng (tổng bình phương chỉ còn nhiễu đo). Áp ngưỡng R² khi biên độ nghiêng có ý nghĩa
+            // so với σ đo (χ² 2 bậc tự do, 95 %) HOẶC phần dư vượt σ đo (kiểm định toàn cục χ² n − 3 bậc tự do) – lún lệch lớn vẫn bị bắt.
+            var sig = Math.Max(1e-6, o.SigmaMm / 1000);
+            var (tiltSig, sAmp, rms, planar) = Significance(th, v, used, a0, b, c, sig);
+            var gate = tiltSig || !planar;
+            while (gate && o.RemoveWorst && r2 < o.R2Min && removed.Count < 2 && used.Count - 1 >= 8)
             {
                 var worst = used.OrderByDescending(i => Math.Abs(v[i] - (a0 + b * Math.Cos(th[i]) + c * Math.Sin(th[i])))).First();
                 used.Remove(worst); removed.Add(worst);
@@ -107,8 +116,12 @@ public static class Tank653
             }
             var amp = Math.Sqrt(b * b + c * c);
             var low = ((Math.Atan2(c, b) * 180 / Math.PI + 180) % 360 + 360) % 360;
-            var valid = r2 >= o.R2Min;
-            cos = new TkCosine(a0, b, c, amp, low, 2 * amp / o.DiameterM, r2, r2All, used.Count, [.. removed.Select(i => pts[i].P)], valid);
+            var valid = !gate || r2 >= o.R2Min;
+            if (removed.Count > 0) (tiltSig, sAmp, rms, _) = Significance(th, v, used, a0, b, c, sig);
+            cos = new TkCosine(a0, b, c, amp, low, 2 * amp / o.DiameterM, r2, r2All, used.Count, [.. removed.Select(i => pts[i].P)], valid, tiltSig, sAmp, rms);
+            if (!gate)
+                concl.Add(Lx.T($"Biên độ nghiêng {amp * 1000:0.0} mm không có ý nghĩa so với độ chính xác đo σ = {o.SigmaMm:0.0#} mm (σ biên độ {sAmp * 1000:0.0} mm) và phần dư nằm trong sai số đo (trung phương {rms * 1000:0.0} mm): bồn coi như không nghiêng – R² = {r2All:0.000} không có ý nghĩa nên không dùng làm ngưỡng, không bỏ điểm; đánh giá theo Si/Smax.",
+                    $"The tilt amplitude {amp * 1000:0.0} mm is not significant against the survey precision σ = {o.SigmaMm:0.0#} mm (amplitude σ {sAmp * 1000:0.0} mm) and the residuals are within measurement error (RMS {rms * 1000:0.0} mm): the tank is practically untilted – R² = {r2All:0.000} is meaningless, so it is not used as a gate and no point is removed; evaluation by Si/Smax."));
             if (removed.Count > 0)
                 concl.Add(Lx.T($"R² ban đầu {r2All:0.000} < {o.R2Min:0.0#}: bỏ {removed.Count} điểm xấu nhất ({string.Join(", ", removed.Select(i => pts[i].P))}) khỏi khớp đường cosin → R² = {r2:0.000}.",
                     $"Initial R² {r2All:0.000} < {o.R2Min:0.0#}: {removed.Count} worst point(s) ({string.Join(", ", removed.Select(i => pts[i].P))}) removed from the cosine fit → R² = {r2:0.000}."));
@@ -121,8 +134,10 @@ public static class Tank653
             for (var i = 0; i < n; i++)
             {
                 int ip = (i - 1 + n) % n, inx = (i + 1) % n;
-                var si = ui[i] - 0.5 * (ui[ip] + ui[inx]);
-                var l = Math.Min(Arc(ip, i), Arc(i, inx));
+                // TL-20: nội suy tuyến tính theo cung (góc) giữa hai điểm kề – góc không đều không còn lệch Si; chia đều trùng ½(Ui−1 + Ui+1)
+                double a1 = Arc(ip, i), a2 = Arc(i, inx);
+                var si = ui[i] - (ui[ip] * a2 + ui[inx] * a1) / (a1 + a2);
+                var l = Math.Min(a1, a2);
                 var smax = l * l * o.YieldMPa * 11 / (2 * o.EMPa * o.HeightM);
                 var ok = Math.Abs(si) <= smax + 1e-12;
                 if (!ok) over++;
@@ -163,6 +178,30 @@ public static class Tank653
         }
         var x = LinAlg.Solve3(n, y) ?? throw new ToolException(Lx.T("Các điểm thành bồn phân bố không đủ quanh chu vi để khớp đường cosin.", "The shell points are not spread enough around the circumference for the cosine fit."));
         return (x[0], x[1], x[2]);
+    }
+
+    /// <summary>Kiểm định nghiêng: Σ(B, C) = σ²·Q (Q – nghịch đảo ma trận chuẩn); χ² = [B C]·Σ⁻¹·[B C]ᵀ &gt; χ²₀.₉₅(2) → có ý nghĩa.
+    /// Phần dư: Σv²/σ² ≤ χ²₀.₉₅(n − 3) → mặt nghiêng phẳng giải thích hết trong sai số đo.</summary>
+    private static (bool TiltSig, double SigmaAmp, double Rms, bool Planar) Significance(double[] th, double[] v, List<int> used, double a, double b, double c, double sigma)
+    {
+        var nm = new double[3, 3]; double ss = 0;
+        foreach (var i in used)
+        {
+            double[] f = [1, Math.Cos(th[i]), Math.Sin(th[i])];
+            for (var p = 0; p < 3; p++) for (var q = 0; q < 3; q++) nm[p, q] += f[p] * f[q];
+            var e = v[i] - (a + b * f[1] + c * f[2]); ss += e * e;
+        }
+        var dof = used.Count - 3;
+        var rms = dof > 0 ? Math.Sqrt(ss / dof) : 0;
+        var planar = dof <= 0 || ss / (sigma * sigma) <= Dist.ChiSquareQuantile(0.95, dof);
+        var q3 = LinAlg.Inv3(nm, 1e-300);
+        if (q3 is null) return (true, double.NaN, rms, planar);
+        double qbb = q3[1, 1], qbc = q3[1, 2], qcc = q3[2, 2], det = qbb * qcc - qbc * qbc;
+        if (!(det > 0)) return (true, double.NaN, rms, planar);
+        var chi = (b * b * qcc - 2 * b * c * qbc + c * c * qbb) / det / (sigma * sigma);
+        var amp = Math.Sqrt(b * b + c * c);
+        var sAmp = amp > 1e-15 ? sigma * Math.Sqrt((b * b * qbb + 2 * b * c * qbc + c * c * qcc) / (amp * amp)) : sigma * Math.Sqrt((qbb + qcc) / 2);
+        return (chi > Dist.ChiSquareQuantile(0.95, 2), sAmp, rms, planar);
     }
 
     private static double R2(double[] th, double[] v, List<int> used, double a, double b, double c)

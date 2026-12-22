@@ -27,7 +27,7 @@ function config(over) {
 /** Môi trường giả: đồng hồ, ADL-200A trên COM1, Z-8AI trên COM2, máy chủ HTTPS. */
 function harness(opts) {
   opts = opts || {};
-  let t = T0;
+  let t = opts.t0 || T0;
   const e = createEngine({ now: () => t, gatewayId: 'M300A', server: SERVER, token: 'tok-M300A' });
   const sent = { COM1: [], COM2: [] }, posts = [], files = [], logs = [], requests = [];
   const pendingRx = []; // [{at, port, payload}]
@@ -69,7 +69,7 @@ function harness(opts) {
       for (const m of o[i]) {
         sent[port].push(m.payload);
         if (port === 'COM2') { const r = silentZ8 ? null : z8(m.payload); if (r) pendingRx.push({ at: t + 50, port, payload: asString ? r.toString('latin1') : r }); }
-        else { const r = ace(m.payload.toString('latin1')); if (r) { const half = Math.floor(r.length / 2); pendingRx.push({ at: t + 800, port, payload: r.slice(0, half) }, { at: t + 900, port, payload: r.slice(half) }); } }
+        else { const r = ace(m.payload.toString('latin1')); const dl = opts.aceDelayMs || 900; if (r) { const half = Math.floor(r.length / 2); pendingRx.push({ at: t + dl - 100, port, payload: r.slice(0, half) }, { at: t + dl, port, payload: r.slice(half) }); } }
       }
     for (const m of o[2]) {
       requests.push(m);
@@ -225,4 +225,15 @@ test('RS-04: mọi yêu cầu HTTPS (cấu hình, số liệu, nhịp sống) k�
   const kinds = new Set(h.requests.map(m => m.aito && m.aito.kind));
   assert.ok(kinds.has('config') && kinds.has('telemetry') && kinds.has('heartbeat'));
   for (const m of h.requests) assert.equal((m.headers || {}).Authorization, 'Bearer tok-M300A', m.aito && m.aito.kind);
+});
+
+test('RS-23: chỉnh giờ ADL-200A vắt qua nửa đêm (SDD trước 0 h, STT sau 0 h) → gửi lại SDD ngày mới trước SVE', () => {
+  // 23:59:05 giờ VN; chu kỳ 30 s → mốc 23:59:30; ADL trả lời chậm 9,5 s → SDD lúc ~23:59:51 (ngày 22), STT lúc ~00:00:02 (ngày 23)
+  const h = harness({ t0: Date.UTC(2026, 11, 22, 16, 59, 5), deviceSkewS: 10, aceDelayMs: 9500, cfg: { pollSeconds: 30, serverEpoch: Math.floor(Date.UTC(2026, 11, 22, 16, 59, 5) / 1000) } });
+  h.run(90 * 1000);
+  const cmds = h.sent.COM1.map(b => b.toString('latin1').trim()).filter(c => /,1,(SDD|STT|SVE)/.test(c));
+  assert.match(cmds[0], /SDD:26,12,22;$/);
+  assert.match(cmds[1], /STT:00,00,/);
+  assert.match(cmds[2], /SDD:26,12,23;$/, cmds.join(' | '));   // ngày mới
+  assert.match(cmds[3], /SVE;$/);
 });

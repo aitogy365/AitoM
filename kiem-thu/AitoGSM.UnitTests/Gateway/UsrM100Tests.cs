@@ -157,4 +157,12 @@ public sealed class UsrM100Tests
         s.Receive("up", Encoding.ASCII.GetBytes("abcde"));
         Assert.Equal(5, s.Unsolicited("up"));
     }
+
+    /// <summary>RS-23: SDD gửi lúc 23:59:5x, STT lúc 00:00:0x → logger thành «ngày cũ 00:00» (lùi 24 h) → phải gửi lại SDD ngày mới trước SVE.</summary>
+    [Theory]
+    [InlineData("2026-12-22T23:59:51", "2026-12-23T00:00:02", true)]
+    [InlineData("2026-12-22T10:00:01", "2026-12-22T10:00:12", false)]
+    [InlineData("2026-12-31T23:59:59", "2027-01-01T00:00:10", true)]
+    public void ChinhGio_QuaNuaDem_GuiLaiNgay(string sdd, string stt, bool resend) =>
+        Assert.Equal(resend, UsrM100.DateRolled(DateTime.Parse(sdd), DateTime.Parse(stt)));
 }

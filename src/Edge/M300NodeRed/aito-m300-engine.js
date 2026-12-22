@@ -108,10 +108,14 @@ function createEngine(opts) {
           st.clock = { state: 'OK', deviceTime: new Date(dev).toISOString().slice(0, 19), skewSeconds: skew };
           if (Math.abs(skew) <= 2) { S.clockOk[key] = nowMs(); return; }
           // lệch > 2 s: SDD, STT (giờ lúc gửi), SVE – thêm vào ĐẦU hàng các bước còn lại
+          // RS-23: SDD và STT gửi riêng (mỗi lệnh chờ tới 10 s + 1 s im lặng) → SDD trước 0 h, STT sau 0 h thì logger thành «ngày cũ 00:00» (lùi 24 h)
+          // → sau STT, ngày đã sang thì gửi lại SDD với ngày mới trước SVE.
+          const sdd = { kind: 'ace', text: () => { const p = localParts(serverNow()); st.sddDay = p.y + '-' + p.M + '-' + p.d; return aceCmd(d, 'SDD:' + two(p.y) + ',' + two(p.M) + ',' + two(p.d)); },
+            tmo: 10000, gap: 1000, on: r2 => { st.ackDate = aceAck(r2.lines, d.slaveId); } };
           q.unshift(
-            { kind: 'ace', text: () => { const p = localParts(serverNow()); return aceCmd(d, 'SDD:' + two(p.y) + ',' + two(p.M) + ',' + two(p.d)); }, tmo: 10000, gap: 1000, on: r2 => { st.ackDate = aceAck(r2.lines, d.slaveId); } },
-            { kind: 'ace', text: () => { const p = localParts(serverNow()); st.newTime = two(p.h) + ':' + two(p.m) + ':' + two(p.s); return aceCmd(d, 'STT:' + two(p.h) + ',' + two(p.m) + ',' + two(p.s)); },
-              tmo: 10000, gap: 1000, on: r2 => { st.ackTime = aceAck(r2.lines, d.slaveId); } },
+            sdd,
+            { kind: 'ace', text: () => { const p = localParts(serverNow()); st.sttDay = p.y + '-' + p.M + '-' + p.d; st.newTime = two(p.h) + ':' + two(p.m) + ':' + two(p.s); return aceCmd(d, 'STT:' + two(p.h) + ',' + two(p.m) + ',' + two(p.s)); },
+              tmo: 10000, gap: 1000, on: (r2, q2) => { st.ackTime = aceAck(r2.lines, d.slaveId); if (st.sttDay !== st.sddDay) q2.unshift(sdd); } },
             { kind: 'ace', text: aceCmd(d, 'SVE'), tmo: 10000, gap: 1000, on: r2 => {
               const save = aceAck(r2.lines, d.slaveId);
               st.clock = Object.assign(st.clock, { state: st.ackDate && st.ackTime ? 'SET' : 'SET_NO_ACK', newTime: st.newTime, ackDate: !!st.ackDate, ackTime: !!st.ackTime, ackSave: save });

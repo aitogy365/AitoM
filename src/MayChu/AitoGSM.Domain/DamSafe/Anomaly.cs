@@ -77,6 +77,51 @@ public static class Anomaly
         return Math.Abs(t) >= tCrit ? (best, m2 - m1, t) : null;
     }
 
+    /// <summary>
+    /// TL-04 (22/12/2026): điểm thay đổi (bước nhảy) có tính tới nền mùa + xu thế: y = a + b·t + c·sin 2πt + d·cos 2πt + δ·[i ≥ k] (t năm; chuỗi &lt; 1 năm chỉ
+    /// a + b·t). Với mỗi k, δ và thống kê t của δ tính chính xác theo Frisch–Waugh từ phần dư mô hình nền (O(n·p²)); chọn k có t lớn nhất, báo khi |t| ≥ tCrit.
+    /// Chạy <see cref="ChangePoint"/> trên chuỗi thô thì dao động mùa thuần bị báo là bước nhảy.
+    /// </summary>
+    public static (int Index, double Shift, double T)? ChangePointSeasonal(IReadOnlyList<(double Years, double V)> y, int minSeg = 8, double tCrit = 4.0)
+    {
+        var n = y.Count; if (n < 2 * minSeg) return null;
+        if (y.Any(v => !double.IsFinite(v.V) || !double.IsFinite(v.Years))) throw new ArgumentException("Chuỗi có giá trị không hữu hạn.", nameof(y));
+        var span = y[^1].Years - y[0].Years; var q = span >= 1 ? 4 : 2;
+        if (n < q + 2 + 2 * minSeg - 2) return null;
+        var mt = y.Average(v => v.Years);
+        var a = new double[n, q]; var l = new double[n];
+        for (var i = 0; i < n; i++)
+        {
+            var t = y[i].Years; a[i, 0] = 1; a[i, 1] = t - mt;
+            if (q == 4) { a[i, 2] = Math.Sin(2 * Math.PI * t); a[i, 3] = Math.Cos(2 * Math.PI * t); }
+            l[i] = y[i].V;
+        }
+        Tools.LsqResult fit;
+        try { fit = Tools.LinAlg.LeastSquares(a, l); } catch (Tools.ToolException) { return null; }
+        var e = fit.V.Select(v => -v).ToArray(); // V = A·x − l
+        var sse0 = e.Sum(v => v * v);
+        // tổng hậu tố của phần dư và của từng cột thiết kế
+        var sE = new double[n + 1]; var sX = new double[n + 1, q];
+        for (var i = n - 1; i >= 0; i--) { sE[i] = sE[i + 1] + e[i]; for (var j = 0; j < q; j++) sX[i, j] = sX[i + 1, j] + a[i, j]; }
+        int best = -1; double bestGain = -1, bestDmd = 0;
+        var g = new double[q];
+        for (var k = minSeg; k <= n - minSeg; k++)
+        {
+            for (var j = 0; j < q; j++) g[j] = sX[k, j];
+            var dmd = (n - k) - Tools.LinAlg.Quad(g, fit.Qxx); // dᵀ·M·d, M = I − X(XᵀX)⁻¹Xᵀ
+            if (!(dmd > 1e-9)) continue;
+            var gain = sE[k] * sE[k] / dmd;
+            if (gain > bestGain) { bestGain = gain; best = k; bestDmd = dmd; }
+        }
+        if (best < 0) return null;
+        var shift = sE[best] / bestDmd;
+        var dof = n - q - 1; var sse = Math.Max(0, sse0 - bestGain);
+        var sd = Math.Sqrt(sse / Math.Max(1, dof));
+        if (!(sd > 0)) return Math.Abs(shift) > 0 ? (best, shift, double.PositiveInfinity) : null;
+        var tStat = shift / (sd / Math.Sqrt(bestDmd));
+        return Math.Abs(tStat) >= tCrit ? (best, shift, tStat) : null;
+    }
+
     /// <summary>Thiết bị "kẹt số": ≥ minRun giá trị liên tiếp giống hệt (trong dung sai) – lỗi thiết bị, không phải ứng xử công trình (R07.5 TC-08).</summary>
     public static bool Stuck(IReadOnlyList<double> y, int minRun = 12, double tol = 0)
     {

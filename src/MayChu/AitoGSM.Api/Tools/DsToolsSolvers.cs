@@ -390,7 +390,9 @@ public static partial class ToolsEndpoints
                 var med = vals.Select((_, i) => { var w = vals.Skip(Math.Max(0, i - 3)).Take(7).OrderBy(v => v).ToList(); return w[w.Count / 2]; }).ToList();
                 var resid = vals.Zip(med, (a, b) => a - b).ToList();
                 var z = Anomaly.Standardize(resid); var zz = z.Select(v => v ?? 0).ToList(); var ew = Anomaly.Ewma(zz);
-                var stuck = Anomaly.Stuck(vals); var cp = Anomaly.ChangePoint(vals);
+                var stuck = Anomaly.Stuck(vals);
+                // TL-04: bước nhảy dò trên nền mùa + xu thế (không chạy trên chuỗi thô – dao động mùa từng bị báo bước nhảy giả)
+                var cp = Anomaly.ChangePointSeasonal([.. s.Select(x => ((x.T - s[0].T).TotalDays / 365.2425, x.V))]);
                 var flagged = s.Select((x, i) => (x, i)).Where(q => Math.Abs(zz[q.i]) > 3.5 || ew[q.i]).ToList();
                 tables.Add(new(Lx.T("Lần đo bất thường (z bền vững > 3,5 hoặc EWMA)", "Anomalous readings (robust z > 3.5 or EWMA)"), [Lx.T("Ngày", "Date"), Lx.T("Giá trị", "Value"), Lx.T("Trung vị trượt", "Rolling median"), "z", "EWMA"],
                     [.. flagged.Select(q => new object?[] { Dd(q.x.T), q.x.V, med[q.i], zz[q.i], ew[q.i] ? "!" : "" })], [1, 2, 3]));
@@ -406,7 +408,7 @@ public static partial class ToolsEndpoints
                     new(Lx.T("Trung vị trượt", "Rolling median"), [.. s.Select((x, i) => new[] { Ms(x.T), med[i] })]),
                     new(Lx.T("Bất thường", "Anomaly"), [.. flagged.Select(q => new[] { Ms(q.x.T), q.x.V })], false, true),
                 ]));
-                defs.Add(Lx.T("Bất thường: phần dư so với trung vị trượt 7 lần đo, chuẩn hóa bằng MAD (z bền vững); EWMA λ = 0,2, giới hạn 3σ; đứng số = giá trị lặp ≥ 12 lần", "Anomaly: residual from a 7-reading rolling median, scaled by MAD (robust z); EWMA λ = 0.2, 3σ limit; stuck = value repeated ≥ 12 times"));
+                defs.Add(Lx.T("Bất thường: phần dư so với trung vị trượt 7 lần đo, chuẩn hóa bằng MAD (z bền vững); EWMA λ = 0,2, giới hạn 3σ; đứng số = giá trị lặp ≥ 12 lần; bước nhảy: hồi quy nền a + b·t + mùa năm (sin, cos) kèm biến giả bước nhảy, báo khi |t| ≥ 4", "Anomaly: residual from a 7-reading rolling median, scaled by MAD (robust z); EWMA λ = 0.2, 3σ limit; stuck = value repeated ≥ 12 times; step change: baseline a + b·t + annual season (sin, cos) regression with a step dummy, flagged when |t| ≥ 4"));
             }
             else notes.Add(Lx.T("Chuỗi bất thường: cần ≥ 10 lần đo.", "Anomaly series: at least 10 readings needed."));
         }

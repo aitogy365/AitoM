@@ -159,6 +159,8 @@ public sealed class FemTests
         var e1 = Array.IndexOf(r.S1, r.S1.Max());
         var (cx, cy) = Section2D.Centroid(m, e1);
         Assert.True(cx < 3 && cy < 3, $"trọng tâm ({cx:0.##}; {cy:0.##})");
+    }
+
     // TL-10: vòm mẫu của công cụ (R 100, nửa góc 50°, cao 60, dày 10/4, nước 55 m, có trọng lượng bản thân)
     private static readonly ArchDam.Geometry SampleArch = new(100, 50, 60, 10, 4);
     private static readonly ArchDam.Material SampleConcrete = new(25e9, 0.2, 24000, 1e-5);

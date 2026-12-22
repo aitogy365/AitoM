@@ -22197,6 +22197,35 @@
    ]
   },
   {
+   "id": "ui-chua-du-can-cu-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Chưa đủ căn cứ",
+    "en": "Insufficient evidence"
+   },
+   "keys": [
+    "Chưa đủ căn cứ",
+    "Insufficient evidence"
+   ],
+   "answer": {
+    "vi": "«Chưa đủ căn cứ» nằm ở Tools kỹ thuật.",
+    "en": "\"Insufficient evidence\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Chưa đủ căn cứ",
+     "say": {
+      "vi": "Đây là «Chưa đủ căn cứ» (Tools kỹ thuật).",
+      "en": "This is \"Insufficient evidence\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-chua-co-he-canh-bao-ban-do",
    "kind": "ui",
    "route": "ban-do",
@@ -31999,6 +32028,151 @@
    ]
   },
   {
+   "id": "ui-t-f-toi-han-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "T / F tới hạn",
+    "en": "T / critical F"
+   },
+   "keys": [
+    "T / F tới hạn",
+    "T / critical F"
+   ],
+   "answer": {
+    "vi": "«T / F tới hạn» nằm ở Tools kỹ thuật.",
+    "en": "\"T / critical F\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "T / F tới hạn",
+     "say": {
+      "vi": "Đây là «T / F tới hạn» (Tools kỹ thuật).",
+      "en": "This is \"T / critical F\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-kiem-dinh-f-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Kiểm định F",
+    "en": "F test"
+   },
+   "keys": [
+    "Kiểm định F",
+    "F test"
+   ],
+   "answer": {
+    "vi": "«Kiểm định F» nằm ở Tools kỹ thuật.",
+    "en": "\"F test\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Kiểm định F",
+     "say": {
+      "vi": "Đây là «Kiểm định F» (Tools kỹ thuật).",
+      "en": "This is \"F test\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-dich-chuyen-co-y-nghia-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "Dịch chuyển có ý nghĩa",
+    "en": "Significant movement"
+   },
+   "keys": [
+    "Dịch chuyển có ý nghĩa",
+    "Significant movement"
+   ],
+   "answer": {
+    "vi": "«Dịch chuyển có ý nghĩa» nằm ở Tools kỹ thuật.",
+    "en": "\"Significant movement\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "Dịch chuyển có ý nghĩa",
+     "say": {
+      "vi": "Đây là «Dịch chuyển có ý nghĩa» (Tools kỹ thuật).",
+      "en": "This is \"Significant movement\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-sstp-do-cao-chu-ky-truoc-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "SSTP độ cao chu kỳ trước",
+    "en": "Previous-epoch height std. error"
+   },
+   "keys": [
+    "SSTP độ cao chu kỳ trước",
+    "Previous-epoch height std. error"
+   ],
+   "answer": {
+    "vi": "«SSTP độ cao chu kỳ trước» nằm ở Tools kỹ thuật.",
+    "en": "\"Previous-epoch height std. error\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "SSTP độ cao chu kỳ trước",
+     "say": {
+      "vi": "Đây là «SSTP độ cao chu kỳ trước» (Tools kỹ thuật).",
+      "en": "This is \"Previous-epoch height std. error\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-nhu-chu-ky-nay-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "như chu kỳ này",
+    "en": "same as this epoch"
+   },
+   "keys": [
+    "như chu kỳ này",
+    "same as this epoch"
+   ],
+   "answer": {
+    "vi": "«như chu kỳ này» nằm ở Tools kỹ thuật.",
+    "en": "\"same as this epoch\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "như chu kỳ này",
+     "say": {
+      "vi": "Đây là «như chu kỳ này» (Tools kỹ thuật).",
+      "en": "This is \"same as this epoch\" (Engineering tools)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-sai-so-tp-mm-tools",
    "kind": "ui",
    "route": "tools",
@@ -32284,6 +32458,35 @@
      "say": {
       "vi": "Đây là «Vượt hạn» (Tools kỹ thuật › Bình sai lưới mặt bằng).",
       "en": "This is \"Exceeded\" (Engineering tools › Horizontal network)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-sanh-chu-ky-tools",
+   "kind": "ui",
+   "route": "tools",
+   "role": "all",
+   "title": {
+    "vi": "So sánh chu kỳ",
+    "en": "Epoch comparison"
+   },
+   "keys": [
+    "So sánh chu kỳ",
+    "Epoch comparison"
+   ],
+   "answer": {
+    "vi": "«So sánh chu kỳ» nằm ở Tools kỹ thuật.",
+    "en": "\"Epoch comparison\" is on Engineering tools."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "tools",
+     "text": "So sánh chu kỳ",
+     "say": {
+      "vi": "Đây là «So sánh chu kỳ» (Tools kỹ thuật).",
+      "en": "This is \"Epoch comparison\" (Engineering tools)."
      }
     }
    ]
@@ -46715,12 +46918,24 @@
      "en": "Benchmark stability analysis"
     },
     {
+     "vi": "Sai số trung phương độ cao mốc chuẩn ở chu kỳ trước (mm). Để trống: coi chu kỳ trước đo cùng độ chính xác chu kỳ này. Nhập 0: coi độ cao chu kỳ trước không sai số.",
+     "en": "Standard error of the benchmark heights in the previous epoch (mm). Empty: the previous epoch is assumed as precise as this one. Enter 0: previous-epoch heights are treated as error-free."
+    },
+    {
+     "vi": "Kết quả phân tích theo tiêu chuẩn S (TCVN 9360:2024). Kiểm định F: T = δ²/σδ² so với F tới hạn (α = 0,05), σδ gồm sai số chu kỳ này và chu kỳ trước; các bước kiểm định đồng dạng ở danh sách dưới.",
+     "en": "Result by the S criterion (TCVN 9360:2024). F test: T = δ²/σδ² against critical F (α = 0.05), σδ includes this and the previous epoch's errors; the congruence test steps are listed below."
+    },
+    {
      "vi": "Bảng thành quả độ cao sau bình sai",
      "en": "Adjusted heights"
     },
     {
      "vi": "Bảng trị đo, số hiệu chỉnh, trị bình sai chênh cao",
      "en": "Observations, corrections and adjusted height differences"
+    },
+    {
+     "vi": "Tuyến nối hai mốc chuẩn: W là chênh lệch so với độ cao chu kỳ trước (gồm cả chuyển dịch của mốc) – không đánh giá đạt / không đạt.",
+     "en": "Route between two benchmarks: W is the difference from the previous-epoch heights (includes benchmark movement) – no pass / fail."
     },
     {
      "vi": "Điểm này không có trong chênh cao đo",

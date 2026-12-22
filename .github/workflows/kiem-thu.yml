@@ -122,3 +122,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-clickhouse-nhat-ky.sh
       - name: Sao lưu ClickHouse báo lỗi đúng (RS-14)
         run: bash trien-khai/kiem-thu/kiem-thu-sao-luu-ch.sh
+      - name: Dọn đĩa khi không có giả lập (RS-15)
+        run: bash trien-khai/kiem-thu/kiem-thu-don-dep.sh

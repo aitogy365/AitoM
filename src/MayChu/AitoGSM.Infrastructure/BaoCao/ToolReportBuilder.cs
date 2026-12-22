@@ -161,9 +161,13 @@ public static partial class ToolReportBuilder
         {
             var blocks = new List<Block>
             {
-                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result")],
-                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status })], [2, 3, 4],
-                    L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi.", "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift.")),
+                new TableBlock(null, [L("Số TT", "No."), L("Tên điểm", "Point"), $"{L("Độ cao", "Height")} H({hU})", L("Độ lệch (mm)", "Deviation (mm)"), L("Sai số (mm)", "Std. error (mm)"), L("Kết quả phân tích", "Result"),
+                        L("σ độ lệch (mm)", "σ deviation (mm)"), "T", L("F tới hạn", "Critical F"), L("Kiểm định F", "F test")],
+                    [.. r.Stability.Select((s, i) => new object?[] { Stt(i + 1), s.Point, Hm(s.HM, f), F(s.DevMm, 2), F(s.SigmaMm, f.ErrDec), s.Status,
+                        s.SigmaDevMm is { } sd ? F(sd, f.ErrDec) : "—", s.T is { } t ? F(t, 2) : "—", s.FCrit is { } fc ? F(fc, 2) : "—",
+                        s.Moved is null ? "—" : s.Moved.Value ? L("Dịch chuyển có ý nghĩa", "Significant movement") : L("Chưa đủ căn cứ dịch chuyển", "No significant movement") })], [2, 3, 4, 6, 7, 8],
+                    L("Độ lệch = độ cao sau bình sai − độ cao khởi tính (chu kỳ trước); âm = lún, dương = trồi. Kết quả phân tích theo tiêu chuẩn S (TCVN 9360:2024); kiểm định F: T = δ²/σδ² so với F(1 − α; 1, f), σδ gồm sai số chu kỳ này và chu kỳ trước.",
+                      "Deviation = adjusted − initial (previous epoch) height; negative = subsidence, positive = uplift. Result by the S criterion (TCVN 9360:2024); F test: T = δ²/σδ² against F(1 − α; 1, f), σδ includes this and the previous epoch's errors.")),
                 Para(L($"Tiêu chuẩn đánh giá độ ổn định: Smax = {F(r.StabilityMm, 2)} (mm)", $"Stability criterion: Smax = {F(r.StabilityMm, 2)} (mm)")),
             };
             blocks.AddRange(r.Steps.Select(Para));

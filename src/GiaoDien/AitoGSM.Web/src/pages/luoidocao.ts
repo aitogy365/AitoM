@@ -88,6 +88,18 @@ export function soTheo(v: number | null | undefined, dp: number, lang: 'vi' | 'e
   return /^[-−][0.,]+$/.test(s) ? s.slice(1) : s
 }
 
+/** TL-13: cột «T / F tới hạn» của bảng ổn định mốc (kiểm định F từng mốc). */
+export const tTrenF = (t: number | null | undefined, f: number | null | undefined, lang: 'vi' | 'en') =>
+  t == null || f == null || !Number.isFinite(t) || !Number.isFinite(f) ? '—' : `${soTheo(t, 2, lang)} / ${soTheo(f, 2, lang)}`
+
+/** TL-13: ô «SSTP độ cao chu kỳ trước (mm)» – trống: null (máy chủ coi chu kỳ trước cùng độ chính xác chu kỳ này); số âm / không hợp lệ: null. */
+export function docSaiSoTruoc(s: string): number | null {
+  const t = s.trim().replace(/\s/g, '').replace(',', '.')
+  if (t === '') return null
+  const v = Number(t)
+  return Number.isFinite(v) && v >= 0 ? v : null
+}
+
 /** Chip điểm gốc «A · 100,0000 m». */
 export const nhanDiemGoc = (p: string, hM: number, lang: 'vi' | 'en') => `${p} · ${soTheo(hM, 4, lang)} m`
 

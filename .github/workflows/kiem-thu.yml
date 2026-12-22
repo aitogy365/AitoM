@@ -128,3 +128,5 @@ jobs:
         run: bash trien-khai/kiem-thu/kiem-thu-don-dep.sh
       - name: Kịch bản triển khai VPS (RS-16)
         run: bash trien-khai/kiem-thu/kiem-thu-van-hanh.sh
+      - name: Giới hạn tải lên Nginx ↔ API bản vẽ (RS-17)
+        run: bash trien-khai/kiem-thu/kiem-thu-nginx-tai-len.sh

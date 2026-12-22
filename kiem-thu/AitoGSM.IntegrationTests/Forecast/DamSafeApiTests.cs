@@ -171,6 +171,19 @@ public sealed class DamSafeApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/damsafe/events/{evId}/actions",
             new { type = "STATUS", toStatus = "RESOLVED", idempotencyKey = Guid.NewGuid().ToString() }))).StatusCode);
 
+        // ---- RS-06: thêm / xóa kênh nhận cảnh báo đập có nhật ký (ai đổi người nhận sang địa chỉ nào)
+        var ch = (await Ok(await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{p}/damsafe/channels",
+            new { kind = "EMAIL", target = "truc-ban@vi-du.vn", label = "Trực ban", minRank = 1, isBackup = false })))).GetProperty("data");
+        await Ok(await a.SendAsync(W(HttpMethod.Delete, $"/api/v1/projects/{p}/damsafe/channels/{ch.GetProperty("channelId").GetGuid()}")));
+        using (var scope = _api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AitoDbContext>();
+            var ev = await db.AuditEvents.AsNoTracking().Where(e => e.ProjectId == p && e.Action.StartsWith("damsafe.channel.")).ToListAsync();
+            Assert.Contains(ev, e => e.Action == "damsafe.channel.create" && e.Detail!.RootElement.GetRawText().Contains("truc-ban@vi-du.vn"));
+            Assert.Contains(ev, e => e.Action == "damsafe.channel.delete" && e.TargetId == ch.GetProperty("channelId").GetGuid());
+            Assert.Contains(await db.AuditEvents.AsNoTracking().Where(e => e.ProjectId == p).Select(e => e.Action).ToListAsync(), x => x == "damsafe.config");
+        }
+
         // ---- khách hàng: xem đầy đủ, lập báo cáo, KHÔNG thao tác (Q2)
         var v = await User(fx.Seed.Viewer);
         await Ok(await v.GetAsync($"/api/v1/projects/{p}/damsafe/events?damId={dam}"));

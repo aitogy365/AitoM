@@ -11,6 +11,7 @@ using AitoGSM.Infrastructure.Persistence;
 using AitoGSM.IntegrationTests.Infrastructure;
 using CSMath;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 
 namespace AitoGSM.IntegrationTests.BanDo;
 
@@ -125,5 +126,14 @@ public sealed class DrawingApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var viewer = await LoginAs(fx.Seed.Viewer);
         Assert.Equal(HttpStatusCode.Forbidden, (await viewer.PutAsJsonAsync($"/api/v1/projects/{p}/drawings/{id}/placements/{pointId}", new { x = 1, y = 1 })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/projects/{p}/drawings/{id}/placements/{pointId}")).StatusCode);
+
+        // RS-06: đặt / gỡ cảm biến, vẽ thêm trên bản vẽ có nhật ký (đúng dự án + bản vẽ); lần bị từ chối (khách hàng) không ghi
+        await using (var db = fx.CreateDb())
+        {
+            var ev = await db.AuditEvents.AsNoTracking().Where(e => e.TargetId == id && e.Action.StartsWith("drawing.")).ToListAsync();
+            Assert.Single(ev, e => e.Action == "drawing.placement.set" && e.ProjectId == p && e.Detail!.RootElement.GetRawText().Contains(pointId.ToString()));
+            Assert.Single(ev, e => e.Action == "drawing.placement.remove");
+            Assert.Single(ev, e => e.Action == "drawing.markup");
+        }
     }
 }

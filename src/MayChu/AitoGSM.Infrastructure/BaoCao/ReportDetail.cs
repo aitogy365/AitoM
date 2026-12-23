@@ -52,10 +52,10 @@ public static class ReportDetail
                 ORDER BY mid, t FORMAT JSONEachRow
                 """,
             DailyAvg => $"""
-                SELECT toString(mid) AS mid, toTimeZone(toStartOfDay(measured_at, {"{tz:String}"}), 'UTC') AS t, avg(v) AS v,
-                       if(countIf(q != 'VALID') = 0, 'VALID', 'SUSPECT') AS q
-                FROM ({baseSql}) WHERE v IS NOT NULL AND isFinite(v)
-                GROUP BY mid, t ORDER BY mid, t LIMIT {lim} BY mid FORMAT JSONEachRow
+                SELECT toString(m0) AS mid, toTimeZone(toStartOfDay(t0, {"{tz:String}"}), 'UTC') AS t, avg(x0) AS v,
+                       if(countIf(q0 != 'VALID') = 0, 'VALID', 'SUSPECT') AS q
+                FROM (SELECT mid AS m0, measured_at AS t0, v AS x0, q AS q0 FROM ({baseSql}) WHERE v IS NOT NULL AND isFinite(v))
+                GROUP BY m0, t ORDER BY m0, t LIMIT {lim} BY m0 FORMAT JSONEachRow
                 """,
             All => $"SELECT toString(mid) AS mid, measured_at AS t, v, q FROM ({baseSql}) ORDER BY mid, t FORMAT JSONEachRow",
             _ => $"SELECT toString(mid) AS mid, measured_at AS t, v, q FROM ({baseSql}) ORDER BY mid, t LIMIT {lim} BY mid FORMAT JSONEachRow",

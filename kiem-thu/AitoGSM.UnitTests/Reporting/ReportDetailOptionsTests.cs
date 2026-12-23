@@ -33,7 +33,7 @@ public sealed class ReportDetailOptionsTests
         Assert.Contains("ORDER BY mid, t LIMIT 10 BY mid", ReportDetail.Sql(ReportDetail.First, 10, b));
         Assert.Contains("ORDER BY mid, t DESC LIMIT 10 BY mid", ReportDetail.Sql(ReportDetail.Last, 10, b));
         Assert.Contains("row_number() OVER (PARTITION BY mid ORDER BY measured_at)", ReportDetail.Sql(ReportDetail.Even, 10, b));
-        Assert.Contains("toStartOfDay(measured_at, {tz:String})", ReportDetail.Sql(ReportDetail.DailyAvg, 10, b));
+        Assert.Contains("toStartOfDay(t0, {tz:String})", ReportDetail.Sql(ReportDetail.DailyAvg, 10, b));
         Assert.DoesNotMatch(@"LIMIT \d+ BY", ReportDetail.Sql(ReportDetail.All, 0, b));
     }
 

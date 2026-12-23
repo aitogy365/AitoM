@@ -12415,6 +12415,35 @@
    ]
   },
   {
+   "id": "ui-tai-them-du-lieu",
+   "kind": "ui",
+   "route": "du-lieu",
+   "role": "all",
+   "title": {
+    "vi": "Tải thêm",
+    "en": "Load more"
+   },
+   "keys": [
+    "Tải thêm",
+    "Load more"
+   ],
+   "answer": {
+    "vi": "«Tải thêm» nằm ở Dữ liệu › Bảng số liệu.",
+    "en": "\"Load more\" is on Data › Data table."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu",
+     "text": "Tải thêm",
+     "say": {
+      "vi": "Đây là «Tải thêm» (Dữ liệu › Bảng số liệu).",
+      "en": "This is \"Load more\" (Data › Data table)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-trang-truoc-du-lieu",
    "kind": "ui",
    "route": "du-lieu",
@@ -46102,8 +46131,8 @@
      "en": "No readings in this range."
     },
     {
-     "vi": "Đã tải … dòng mới nhất – thu hẹp khoảng để xem đủ.",
-     "en": "Loaded the latest … rows – narrow the range to see all."
+     "vi": "Đã tải … dòng mới nhất.",
+     "en": "Loaded the latest … rows."
     },
     {
      "vi": "Đã lưu xem xét – số gốc giữ nguyên.",

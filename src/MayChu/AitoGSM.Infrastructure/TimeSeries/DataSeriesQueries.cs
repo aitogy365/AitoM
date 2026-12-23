@@ -214,11 +214,13 @@ public sealed class DataSeriesQueries(ClickHouseClient ch, LongRangeOptions? lon
         var current = SeriesSource.UseCurrent(longRange, engineering, res, from, to);
         AddReview(p, review); AddCurrent(p, current);
         p["param_n"] = max.ToString(CultureInfo.InvariantCulture);
+        // TR-05: max ≤ 0 → đếm TOÀN BỘ (không sắp xếp/LIMIT – không trần dòng xuất)
+        var lim = max > 0 ? $" ORDER BY t DESC LIMIT {"{n:UInt32}"}" : "";
         var inner = res == Raw
-            ? $"SELECT measured_at AS t, quality FROM ({Reviewed(engineering, null, review)}) ORDER BY t DESC LIMIT {"{n:UInt32}"}"
+            ? $"SELECT measured_at AS t, quality FROM ({Reviewed(engineering, null, review)}){lim}"
             : $"""
               SELECT bucket AS t, CAST(NULL, 'Nullable(String)') AS quality FROM (SELECT {Bucket(res)} AS bucket FROM ({Reviewed(engineering, null, review, current)}))
-              GROUP BY bucket ORDER BY t DESC LIMIT {"{n:UInt32}"}
+              GROUP BY bucket{lim}
               """;
         var sql = $"""
             SELECT toInt32(count()) AS n, toInt32(countIf(ifNull(quality, '') NOT IN ('REJECTED', 'INVALID'))) AS kept, min(t) AS start

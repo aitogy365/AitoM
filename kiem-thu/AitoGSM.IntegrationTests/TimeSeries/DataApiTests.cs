@@ -92,6 +92,11 @@ public sealed class DataApiTests(PostgresFixture fx) : IClassFixture<PostgresFix
         Assert.Contains("mui gio hien thi: Asia/Ho_Chi_Minh", csv);
         Assert.Contains("2026-11-23T05:00:00.000Z,2026-11-23T12:00:00.000+07:00,1700.5,", csv);
         Assert.Contains("'=CMD()", csv);
+        // TR-05: CSV đủ mọi dòng (ghi theo luồng, không «BI CAT»); khoảng > 400 ngày không còn bị chặn
+        Assert.DoesNotContain("BI CAT", csv);
+        var csvLong = await admin.GetAsync($"/api/v1/projects/{p}/data/readings.csv?measurementId={m}&from=2023-01-01T00:00:00Z&to=2026-11-24T00:00:00Z");
+        Assert.Equal(HttpStatusCode.OK, csvLong.StatusCode);
+        Assert.Contains("2026-11-23T05:00:00.000Z", await csvLong.Content.ReadAsStringAsync());
 
         // Viewer được cấp dự án: đọc + tải được; khách hàng khác: 404 đồng nhất; viewer không xem nhật ký
         var viewer = await User(_api, fx.Seed.Viewer);

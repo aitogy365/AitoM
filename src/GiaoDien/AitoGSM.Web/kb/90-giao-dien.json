@@ -46781,8 +46781,8 @@
      "en": "Click a project to see its alarms."
     },
     {
-     "vi": "Chưa có bản vẽ mặt bằng dạng ảnh đã nắn và có hệ tọa độ (nắn ở Đồ họa).",
-     "en": "No georeferenced plan image with a coordinate system yet (georeference it in Drawings)."
+     "vi": "Chưa có bản vẽ mặt bằng có hệ tọa độ (DWG/DXF khai hệ tọa độ, hoặc ảnh đã nắn ở Đồ họa).",
+     "en": "No plan drawing with a coordinate system yet (DWG/DXF with a declared CRS, or an image georeferenced in Drawings)."
     },
     {
      "vi": "Nội suy không gian đang khóa – cần kỹ sư duyệt điều kiện kỹ thuật (QĐ-GIS04-03).",

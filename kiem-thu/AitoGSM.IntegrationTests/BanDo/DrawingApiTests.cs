@@ -82,6 +82,30 @@ public sealed class DrawingApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/v1/projects/{p}/drawings/{id}/vector")).StatusCode);
     }
 
+    [PostgresFact] // GL-BD (23/12/2026): mặt bằng DWG/DXF có hệ tọa độ → phủ lên Bản đồ 2D dạng nét (không còn bị bỏ qua «CAD»)
+    public async Task MatBangCad_CoHeToaDo_PhuLenBanDo()
+    {
+        var admin = await LoginAs(fx.Seed.Admin);
+        var p = fx.Seed.Project;
+        var f = Form(Dwg(), "Mặt bằng có hệ tọa độ"); f.Add(new StringContent("EPSG:3405"), "crsId");
+        var up = await admin.PostAsync($"/api/v1/projects/{p}/drawings", f);
+        Assert.Equal(HttpStatusCode.OK, up.StatusCode);
+        var id = JsonDocument.Parse(await up.Content.ReadAsStringAsync()).RootElement.GetProperty("drawingId").GetGuid();
+        var noCrs = JsonDocument.Parse(await (await admin.PostAsync($"/api/v1/projects/{p}/drawings", Form(Dwg(), "Mặt bằng thiếu hệ tọa độ"))).Content.ReadAsStringAsync())
+            .RootElement.GetProperty("drawingId").GetGuid();
+
+        var viewer = await LoginAs(fx.Seed.Viewer);
+        var ov = JsonDocument.Parse(await viewer.GetStringAsync($"/api/v1/projects/{p}/map/drawing-overlays")).RootElement;
+        var it = ov.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("drawingId").GetGuid() == id);
+        Assert.Equal("VECTOR", it.GetProperty("type").GetString());
+        Assert.Equal($"/api/v1/projects/{p}/drawings/{id}/wgs84", it.GetProperty("url").GetString());
+        Assert.Contains(ov.GetProperty("skipped").EnumerateArray(), x => x.GetProperty("drawingId").GetGuid() == noCrs && x.GetProperty("reason").GetString() == "NO_CRS");
+
+        var w = JsonDocument.Parse(await viewer.GetStringAsync(it.GetProperty("url").GetString())).RootElement;
+        var line = w.GetProperty("items").EnumerateArray().First(x => x.GetProperty("k").GetString() == "L").GetProperty("p");
+        Assert.InRange(line[0].GetDouble(), 104, 107); Assert.InRange(line[1].GetDouble(), 19, 21); // VN-2000 UTM 48N → kinh/vĩ độ miền Bắc
+    }
+
     [PostgresFact] // ảnh nền + nắn 2 điểm; mặt cắt + đặt cảm biến kéo thả + vẽ thêm
     public async Task AnhNen_Nan2Diem_MatCat_DatCamBien_VeThem()
     {

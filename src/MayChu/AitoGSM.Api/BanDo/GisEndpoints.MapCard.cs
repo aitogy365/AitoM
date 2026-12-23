@@ -189,8 +189,9 @@ public static partial class GisEndpoints
             });
         });
 
-        // Lớp bản vẽ nền: ảnh mặt bằng (PLAN, IMAGE) đã nắn 2 điểm VÀ có hệ tọa độ → 4 góc kinh/vĩ (trên-trái, trên-phải, dưới-phải, dưới-trái).
-        // Bản vẽ CAD (DWG/DXF) chưa phủ lên bản đồ (xem ở Đồ họa); bản vẽ thiếu hệ tọa độ / không chuyển được → liệt kê ở skipped kèm lý do.
+        // Lớp bản vẽ nền: ảnh mặt bằng (PLAN, IMAGE) đã nắn 2 điểm VÀ có hệ tọa độ → type IMAGE + 4 góc kinh/vĩ (trên-trái, trên-phải, dưới-phải, dưới-trái).
+        // GL-BD (23/12/2026): mặt bằng CAD (DWG/DXF) có hệ tọa độ → type VECTOR, nét đã đổi sang kinh/vĩ lấy ở url (…/wgs84, dùng chung với 3D).
+        // Bản vẽ thiếu hệ tọa độ / không chuyển được → liệt kê ở skipped kèm lý do.
         g.MapGet("/projects/{projectId:guid}/map/drawing-overlays", async (HttpContext http, Guid projectId, AitoDbContext db, GcCatalog catalog, CancellationToken ct) =>
         {
             if (await ReadScope(http, projectId) is { } d) return d;
@@ -201,7 +202,14 @@ public static partial class GisEndpoints
             var items = new List<object>(); var skipped = new List<object>();
             foreach (var x in list)
             {
-                if (x.SourceType != "IMAGE") { skipped.Add(new { x.DrawingId, x.Name, reason = "CAD" }); continue; }
+                if (x.SourceType != "IMAGE")
+                {
+                    if (x.CrsId is null || wgs is null) { skipped.Add(new { x.DrawingId, x.Name, reason = "NO_CRS" }); continue; }
+                    var src = (await catalog.ResolveAsync(x.CrsId, null, ct)).Crs;
+                    if (src is null || CrsOperation.Create(src, wgs).Item1 is null) { skipped.Add(new { x.DrawingId, x.Name, reason = "NOT_TRANSFORMABLE" }); continue; }
+                    items.Add(new { x.DrawingId, x.Name, x.Code, x.CrsId, type = "VECTOR", url = $"/api/v1/projects/{projectId}/drawings/{x.DrawingId}/wgs84", coordinates = (double[][]?)null });
+                    continue;
+                }
                 if (x.CrsId is null || x.Georef is null || wgs is null) { skipped.Add(new { x.DrawingId, x.Name, reason = "NO_CRS" }); continue; }
                 var dst = (await catalog.ResolveAsync(x.CrsId, null, ct)).Crs;
                 var (op, _, _) = dst is null ? (null, null, null) : CrsOperation.Create(dst, wgs);
@@ -213,7 +221,7 @@ public static partial class GisEndpoints
                 var (w, h) = size.Value;
                 var corners = new[] { (0.0, 0.0), (w, 0.0), (w, h), (0.0, h) }.Select(c => { var (e, n) = DrawingGeoref.Apply(gr, c.Item1, c.Item2); var (lon, lat) = op.Apply(e, n); return new[] { lon, lat }; }).ToArray();
                 if (corners.Any(c => !double.IsFinite(c[0]) || !double.IsFinite(c[1]))) { skipped.Add(new { x.DrawingId, x.Name, reason = "NOT_TRANSFORMABLE" }); continue; }
-                items.Add(new { x.DrawingId, x.Name, x.Code, x.CrsId, url = $"/api/v1/projects/{projectId}/drawings/{x.DrawingId}/vector", coordinates = corners });
+                items.Add(new { x.DrawingId, x.Name, x.Code, x.CrsId, type = "IMAGE", url = $"/api/v1/projects/{projectId}/drawings/{x.DrawingId}/vector", coordinates = (double[][]?)corners });
             }
             return Results.Ok(new { items, skipped });
         });

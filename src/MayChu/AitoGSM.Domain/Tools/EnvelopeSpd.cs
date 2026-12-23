@@ -71,6 +71,7 @@ public sealed class EnvelopeSpd
     {
         for (var i = 0; i < _n; i++)
         {
+            if ((i & 63) == 0) ToolBudget.Check(); // TR-07
             var ri = _a[i]; var fi = _first[i];
             for (var j = fi; j <= i; j++)
             {

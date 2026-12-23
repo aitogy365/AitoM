@@ -57,6 +57,7 @@ public static class Spatial
         var kk = Math.Min(k, n - 1);
         for (var i = 0; i < n; i++)
         {
+            if ((i & 255) == 0) ToolBudget.Check(); // TR-07
             var (cx, cy) = Cell(pts[i]); var cand = new List<(double D, int J)>();
             for (var r = 1; ; r++)
             {

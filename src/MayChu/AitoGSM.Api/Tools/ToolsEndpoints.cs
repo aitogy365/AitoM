@@ -53,7 +53,8 @@ public sealed record RegisterIn(string Email, string? Name, string? Organization
 /// <summary>HzObs: số trị đo tối đa của lưới mặt bằng. Lưới mặt bằng kiểu HHMaps giải hệ thưa (Cholesky trong bao): 3 600 điểm / 17 760 trị đo ≈ 1,3 s
 /// (đo 28/11/2026) – trần khách hàng 20 000 (chủ dự án hỏi "tại sao giới hạn 1500").</summary>
 /// <remarks>API 653 (tank-653) tính theo số DÒNG bảng (HstRows: 500 / 5 000 / 20 000) – số liệu mẫu 82 dòng phải chạy được cho khách vãng lai.</remarks>
-public sealed record ToolLimits(string Tier, string Label, int HstRows, int LevelObs, int SettleRows, int PerHour, bool Office, bool Promo, int HzObs = 0);
+/// <remarks>TR-07: MaxSeconds – thời gian tối đa MỘT lần tính (0 = không giới hạn – chỉ khách hàng có tài khoản).</remarks>
+public sealed record ToolLimits(string Tier, string Label, int HstRows, int LevelObs, int SettleRows, int PerHour, bool Office, bool Promo, int HzObs = 0, int MaxSeconds = 0);
 
 /// <summary>Đếm lượt dùng theo IP trong 1 giờ trượt (trong bộ nhớ – không ghi IP vào CSDL).</summary>
 public sealed class ToolsRateLimiter
@@ -83,9 +84,12 @@ public static partial class ToolsEndpoints
     public const string KeyHeader = "X-Tools-Key";
     // TR-02 (chủ dự án 23/12/2026 «không có rào cản hay trần dữ liệu»): bỏ trần số liệu theo bậc (0 = không giới hạn) và mở Word / Excel cho mọi bậc.
     // Chỉ giữ chống lạm dụng: số lượt tính mỗi giờ (theo IP / email / tài khoản) để một người gửi dồn không làm treo máy chủ.
-    public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 0, 0, 0, 120, true, true, 0);
-    public static readonly ToolLimits Email = new("EMAIL", "Đã để lại email", 0, 0, 0, 600, true, false, 0);
-    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoGSM", 0, 0, 0, 3000, true, false, 0);
+    // TR-07 (chủ dự án 23/12/2026): «chỉ khách hàng có tài khoản mới được tính toán lâu, còn khách vãng lai chỉ được 2 phút» – bậc chưa đăng nhập
+    // (vãng lai, để lại email) tối đa 2 phút mỗi lần tính; khách hàng có tài khoản không giới hạn thời gian.
+    public const int FreeSeconds = 120;
+    public static readonly ToolLimits Guest = new("VANG_LAI", "Khách vãng lai", 0, 0, 0, 120, true, true, 0, FreeSeconds);
+    public static readonly ToolLimits Email = new("EMAIL", "Đã để lại email", 0, 0, 0, 600, true, false, 0, FreeSeconds);
+    public static readonly ToolLimits Customer = new("KHACH_HANG", "Khách hàng AitoGSM", 0, 0, 0, 3000, true, false, 0, 0);
     public static string PromoText => Lx.T("Tạo miễn phí bởi AitoGSM Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331",
         "Generated free by AitoGSM Tools · monitoring.aitogy.vn · Aitogy Co.,Ltd · +84 867 751 331");
 
@@ -260,7 +264,13 @@ public static partial class ToolsEndpoints
                        $"{lim.PerHour} runs used in the last hour (guest tier). Leave an email (free) to get {Email.PerHour} runs/hour.")
                 : Lx.T($"Đã dùng {lim.PerHour} lượt trong 1 giờ – thử lại sau.", $"{lim.PerHour} runs used in the last hour – try again later."));
         IResult res;
-        try { res = work(lim); }
+        try { res = await ToolBudget.RunAsync(() => work(lim), lim.MaxSeconds > 0 ? TimeSpan.FromSeconds(lim.MaxSeconds) : null, ct); } // TR-07
+        catch (ToolTimeoutException)
+        {
+            return ApiProblem.Of(http, 403, "TOOL_TIME_LIMIT", Lx.T(
+                $"Khách chưa đăng nhập được tính tối đa {lim.MaxSeconds / 60} phút mỗi lần – phép tính đã dừng. Đăng nhập tài khoản AitoGSM để tính không giới hạn thời gian, hoặc chia nhỏ số liệu.",
+                $"Visitors without an account get at most {lim.MaxSeconds / 60} minutes per run – the computation was stopped. Sign in with an AitoGSM account for unlimited run time, or split the data."));
+        }
         catch (ToolLimitException e) { return ApiProblem.Of(http, 403, "TOOL_LIMIT", e.Message); }
         catch (NetNeedsConfirmException e)
         {

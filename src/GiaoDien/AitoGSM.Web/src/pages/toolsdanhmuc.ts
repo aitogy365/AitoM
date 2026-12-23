@@ -99,12 +99,15 @@ export function khopThe(q: string, id: string, ten: string, lang: 'vi' | 'en'): 
 /** Số nhóm nghìn kiểu hồ sơ («20 000»): khoảng trắng hẹp không ngắt – cả VI và EN. */
 export const soNghin = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 /** «Miễn phí · tối đa 20 000 dòng · 1 000 lượt/giờ» theo giới hạn thật của bậc hiện tại. */
-export function dongGioiHan(lim: { hstRows: number; perHour: number } | null | undefined, lang: 'vi' | 'en'): string {
+export function dongGioiHan(lim: { hstRows: number; perHour: number; maxSeconds?: number } | null | undefined, lang: 'vi' | 'en'): string {
   const free = lang === 'en' ? 'Free' : 'Miễn phí'
   if (!lim) return free
   // TR-02: hstRows = 0 → không giới hạn số dòng
   const rows = lim.hstRows > 0
     ? (lang === 'en' ? `up to ${soNghin(lim.hstRows)} rows` : `tối đa ${soNghin(lim.hstRows)} dòng`)
     : (lang === 'en' ? 'no row limit' : 'không giới hạn số dòng')
-  return lang === 'en' ? `${free} · ${rows} · ${soNghin(lim.perHour)} runs/hour` : `${free} · ${rows} · ${soNghin(lim.perHour)} lượt/giờ`
+  // TR-07: khách chưa đăng nhập – thời gian tối đa mỗi lần tính
+  const sec = lim.maxSeconds && lim.maxSeconds > 0 ? Math.round(lim.maxSeconds / 60) : 0
+  const time = sec > 0 ? (lang === 'en' ? ` · up to ${sec} min per run` : ` · tối đa ${sec} phút/lần tính`) : ''
+  return (lang === 'en' ? `${free} · ${rows} · ${soNghin(lim.perHour)} runs/hour` : `${free} · ${rows} · ${soNghin(lim.perHour)} lượt/giờ`) + time
 }

@@ -6,7 +6,7 @@ import { useSharedProject } from '../nav'
 import { ErrorBox } from '../ui'
 import { msg, tx, txLang, type MsgRef } from '../lang/tx'
 import { so3 } from '../so'
-import { BUOC_KY, buocKy, DINH_DANG, khoangMacDinh, loiKhoang, MAU_THANG, MAU_V3, mucMacDinh, MUC_V3, ngayTheoMui, NGON_NGU, TRANG_THAI, yeuCau } from '../baocao'
+import { BUOC_KY, buocKy, CACH_IN, DINH_DANG, khoangMacDinh, loiKhoang, loiSoDongIn, MAU_THANG, MAU_V3, mucMacDinh, MUC_V3, ngayTheoMui, NGON_NGU, SO_DONG_IN_MAC_DINH, TRANG_THAI, yeuCau } from '../baocao'
 
 const TimeChart = lazy(() => import('../TimeChart').then(m => ({ default: m.TimeChart })))
 const AnalysisChart = lazy(() => import('../AnalysisChart').then(m => ({ default: m.AnalysisChart })))
@@ -52,6 +52,9 @@ export function ReportPanel({ project, tz = 'Asia/Ho_Chi_Minh', presetMeasuremen
   const init = () => presetFrom && presetTo ? { from: ngayTheoMui(presetFrom, tz), to: ngayTheoMui(presetTo, tz) } : khoangMacDinh(MAU_THANG, new Date())
   const [range, setRange] = useState(init)
   const [muc, setMuc] = useState<string[]>(mucMacDinh)
+  // TR-06: người lập tự chọn số dòng in + cách in của phụ lục số liệu gốc
+  const [soDong, setSoDong] = useState(String(SO_DONG_IN_MAC_DINH))
+  const [cachIn, setCachIn] = useState('DAU_KY')
   const [lang, setLang] = useState(txLang() === 'en' ? 'EN' : 'VI')
   const [fmt, setFmt] = useState('DOCX')
   const [onlyPreset, setOnlyPreset] = useState(!!presetMeasurements?.length)
@@ -79,8 +82,9 @@ export function ReportPanel({ project, tz = 'Asia/Ho_Chi_Minh', presetMeasuremen
   }, [templates])
   const pickMau = (c: string) => { setMau(c); if (!(presetFrom && presetTo)) setRange(khoangMacDinh(c, new Date())) }
   const bad = loiKhoang(range.from, range.to)
-  const request = yeuCau({ mau, from: range.from, to: range.to, muc, lang, pointIds: onlyPreset ? pointIds : null })
-  const canMake = !bad && muc.length > 0 && !busy && !!project && !(onlyPreset && pointIds === null) // chờ tra điểm đo của cảm biến điền sẵn
+  const soDongLoi = muc.includes('PHU_LUC') && cachIn !== 'TAT_CA' ? loiSoDongIn(soDong) : null
+  const request = yeuCau({ mau, from: range.from, to: range.to, muc, lang, pointIds: onlyPreset ? pointIds : null, inChiTiet: { rows: Number(soDong), mode: cachIn } })
+  const canMake = !bad && !soDongLoi && muc.length > 0 && !busy && !!project && !(onlyPreset && pointIds === null) // chờ tra điểm đo của cảm biến điền sẵn
 
   const create = async () => {
     setBusy(true); setError(null)
@@ -117,6 +121,11 @@ export function ReportPanel({ project, tz = 'Asia/Ho_Chi_Minh', presetMeasuremen
         onChange={e => setMuc(e.target.checked ? MUC_V3.filter(x => x.id === m.id || muc.includes(x.id)).map(x => x.id) : muc.filter(x => x !== m.id))} /> {tx(m.nhan)}</label>)}
       {muc.length === 0 && <p className="alert warn small">{tx('Chọn ít nhất một nội dung.')}</p>}
     </fieldset>
+    {muc.includes('PHU_LUC') && <div className="rp3-2">
+      <label>{tx('Cách in số liệu gốc')}<select value={cachIn} onChange={e => setCachIn(e.target.value)}>{CACH_IN.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select></label>
+      <label>{tx('Số dòng in mỗi cảm biến')}<input type="number" min={1} step={1} value={soDong} disabled={cachIn === 'TAT_CA'} onChange={e => setSoDong(e.target.value)} /></label>
+    </div>}
+    {soDongLoi && <p className="alert warn small">{tx(soDongLoi)}</p>}
     <div className="rp3-2">
       <label>{tx('Ngôn ngữ')}<select value={lang} onChange={e => setLang(e.target.value)}>{NGON_NGU.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select></label>
       <label>{tx('Định dạng')}<select value={fmt} onChange={e => setFmt(e.target.value)}>{DINH_DANG.map(([v, l]) => <option key={v} value={v}>{tx(l)}</option>)}</select></label>

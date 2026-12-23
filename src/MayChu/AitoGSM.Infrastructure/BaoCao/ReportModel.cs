@@ -60,7 +60,8 @@ public static class SectionStatus
 
 /// <summary>Yêu cầu lập báo cáo (ICD ReportRequest). Phạm vi: toàn bộ điểm (PointIds rỗng) hoặc danh sách điểm.</summary>
 public sealed record ReportRequest(string Template, string PeriodType, DateOnly Anchor, DateOnly? To, List<Guid>? PointIds, List<string> Sections,
-    string Level, bool ComparePrevious, DateTimeOffset? Cutoff, string? Language = null); // GD-5 (3.3): VI | EN | BI (song ngữ)
+    string Level, bool ComparePrevious, DateTimeOffset? Cutoff, string? Language = null, // GD-5 (3.3): VI | EN | BI (song ngữ)
+    int? DetailRows = null, string? DetailMode = null); // TR-06: số dòng + cách in «Số liệu chi tiết» (ReportDetail) – null = 1 000 dòng đầu kỳ
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ParagraphBlock), "p")]

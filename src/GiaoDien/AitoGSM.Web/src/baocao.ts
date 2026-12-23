@@ -94,9 +94,22 @@ export const TRANG_THAI: Record<string, [string, MsgRef]> = {
   DRAFT: ['', msg('Lập')], PENDING: ['warn', msg('Chờ kiểm tra')], CHECKED: ['warn', msg('Chờ phê duyệt')], APPROVED: ['ok', msg('Đã duyệt')], REJECTED: ['err', msg('Bị trả lại')],
 }
 
-/** Yêu cầu lập báo cáo gửi máy chủ (ReportRequest). */
-export function yeuCau(o: { mau: string; from: string; to: string; muc: string[]; lang: string; pointIds: string[] | null }) {
+/** TR-06 (chủ dự án 23/12/2026): cách in mục «Phụ lục số liệu gốc» – người lập tự chọn (khớp ReportDetail máy chủ). */
+export const CACH_IN: [string, MsgRef][] = [
+  ['DAU_KY', msg('Đầu kỳ')], ['CUOI_KY', msg('Cuối kỳ')], ['TRAI_DEU', msg('Trải đều cả kỳ')], ['TB_NGAY', msg('Trung bình ngày')], ['TAT_CA', msg('Tất cả số đo')],
+]
+export const SO_DONG_IN_MAC_DINH = 1000
+/** Kiểm ô «Số dòng in mỗi cảm biến»: số nguyên ≥ 1, không trần. null = đạt. */
+export function loiSoDongIn(v: string): MsgRef | null {
+  const n = Number(v.trim())
+  return Number.isInteger(n) && n >= 1 ? null : msg('Số dòng in phải là số nguyên từ 1 trở lên.')
+}
+
+/** Yêu cầu lập báo cáo gửi máy chủ (ReportRequest). inChiTiet: số dòng + cách in phụ lục số liệu (null → máy chủ mặc định 1 000 dòng đầu kỳ). */
+export function yeuCau(o: { mau: string; from: string; to: string; muc: string[]; lang: string; pointIds: string[] | null; inChiTiet?: { rows: number; mode: string } | null }) {
   const k = kyBaoCao(o.from, o.to)
+  const ct = o.inChiTiet && o.muc.includes('PHU_LUC') ? o.inChiTiet : null
   return { template: o.mau, periodType: k.periodType, anchor: k.anchor, to: k.to, pointIds: o.pointIds && o.pointIds.length ? o.pointIds : null,
-    sections: mucMayChu(o.muc), level: 'STANDARD', comparePrevious: false, cutoff: null, language: o.lang }
+    sections: mucMayChu(o.muc), level: 'STANDARD', comparePrevious: false, cutoff: null, language: o.lang,
+    detailRows: ct && ct.mode !== 'TAT_CA' ? ct.rows : null, detailMode: ct ? ct.mode : null }
 }

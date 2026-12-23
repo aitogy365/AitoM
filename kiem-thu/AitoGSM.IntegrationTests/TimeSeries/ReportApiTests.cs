@@ -95,6 +95,24 @@ public sealed class ReportApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal((9, 100.0, 108.0, 8.0), (row[2].GetInt32(), row[3].GetDouble(), row[4].GetDouble(), row[5].GetDouble())); // 999 ngoài kỳ bị loại (cận cuối)
         var cutoff = doc.GetProperty("dataAsOf").GetDateTimeOffset();
 
+        // TR-06: người lập chọn số dòng in + cách in của mục «Số liệu chi tiết» (9 số đo 100…108 cách nhau 1 giờ, cùng một ngày VN)
+        async Task<List<double>> Detail(string mode, int? rows)
+        {
+            var rq = Req([ReportSections.General, ReportSections.Detail], cutoff) with { DetailMode = mode, DetailRows = rows };
+            var rs = await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/preview", rq));
+            Assert.True(rs.IsSuccessStatusCode, await rs.Content.ReadAsStringAsync());
+            var d = await rs.Content.ReadFromJsonAsync<JsonElement>();
+            var sec = d.GetProperty("sections").EnumerateArray().Single(s => s.GetProperty("id").GetString() == ReportSections.Detail);
+            return [.. sec.GetProperty("blocks")[0].GetProperty("rows").EnumerateArray().Select(r => r[2].GetDouble())];
+        }
+        Assert.Equal([100.0, 101, 102], await Detail("DAU_KY", 3));
+        Assert.Equal([106.0, 107, 108], await Detail("CUOI_KY", 3));
+        Assert.Equal([100.0, 103, 106], await Detail("TRAI_DEU", 3));
+        Assert.Equal([104.0], await Detail("TB_NGAY", 3));
+        Assert.Equal(9, (await Detail("TAT_CA", null)).Count);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.SendAsync(W(HttpMethod.Post, $"/api/v1/projects/{fx.Seed.Project}/reports/preview",
+            Req([ReportSections.General, ReportSections.Detail]) with { DetailMode = "DAU_KY", DetailRows = 0 }))).StatusCode);
+
         // B5 xuất 3 định dạng – cùng cutoff → cùng số liệu
         foreach (var fmt in new[] { "PDF", "DOCX", "XLSX" })
         {

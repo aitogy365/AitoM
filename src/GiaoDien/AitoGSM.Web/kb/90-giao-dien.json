@@ -36582,30 +36582,30 @@
    ]
   },
   {
-   "id": "ui-lun-theo-thoi-gian-6-moc-dau-tools",
+   "id": "ui-lun-theo-thoi-gian-tung-moc-tools",
    "kind": "ui",
    "route": "tools",
    "role": "all",
    "title": {
-    "vi": "Lún theo thời gian (6 mốc đầu)",
-    "en": "Settlement history (first 6 marks)"
+    "vi": "Lún theo thời gian từng mốc",
+    "en": "Settlement history per mark"
    },
    "keys": [
-    "Lún theo thời gian (6 mốc đầu)",
-    "Settlement history (first 6 marks)"
+    "Lún theo thời gian từng mốc",
+    "Settlement history per mark"
    ],
    "answer": {
-    "vi": "«Lún theo thời gian (6 mốc đầu)» nằm ở Tools kỹ thuật › phân tích – dự báo.",
-    "en": "\"Settlement history (first 6 marks)\" is on Engineering tools › analysis & forecast."
+    "vi": "«Lún theo thời gian từng mốc» nằm ở Tools kỹ thuật › phân tích – dự báo.",
+    "en": "\"Settlement history per mark\" is on Engineering tools › analysis & forecast."
    },
    "steps": [],
    "tour": [
     {
      "route": "tools",
-     "text": "Lún theo thời gian (6 mốc đầu)",
+     "text": "Lún theo thời gian từng mốc",
      "say": {
-      "vi": "Đây là «Lún theo thời gian (6 mốc đầu)» (Tools kỹ thuật › phân tích – dự báo).",
-      "en": "This is \"Settlement history (first 6 marks)\" (Engineering tools › analysis & forecast)."
+      "vi": "Đây là «Lún theo thời gian từng mốc» (Tools kỹ thuật › phân tích – dự báo).",
+      "en": "This is \"Settlement history per mark\" (Engineering tools › analysis & forecast)."
      }
     }
    ]

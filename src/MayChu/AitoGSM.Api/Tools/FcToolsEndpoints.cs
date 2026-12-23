@@ -300,7 +300,11 @@ public static partial class ToolsEndpoints
         PlaneFit? plane = null;
         try { if (pv.Count >= 3) plane = Spatial.Plane(pv, r.XNorth); else notes.Add(L2("Cần ≥ 3 mốc có tọa độ x/y đo cùng một kỳ cho mặt phẳng nghiêng.", "≥ 3 marks with x/y measured at the same epoch are needed for the tilt plane.")); } catch (ForecastException e) { notes.Add(e.Message); }
         if (plane is not null) notes.AddRange(plane.Notes);
-        var diffs = Spatial.Differential(pv, null, plane).OrderByDescending(d => Math.Abs(d.Slope)).Take(100).ToList();   // TL-22: + β = Δs/L − ω
+        // TR-03: trả TẤT CẢ cặp (trước chỉ 100 cặp đầu, không báo); nhiều mốc → cặp lân cận, có ghi chú
+        var (dPairs, dNeighbour) = Spatial.AutoPairs(pv);
+        var diffs = Spatial.Differential(pv, dPairs, plane).OrderByDescending(d => Math.Abs(d.Slope)).ToList();   // TL-22: + β = Δs/L − ω
+        if (dNeighbour) notes.Add(L2($"{pv.Count} mốc (> {Spatial.AllPairsMaxPoints}): lún lệch xét các cặp LÂN CẬN – mỗi mốc với 8 mốc gần nhất ({diffs.Count} cặp); số cặp mọi tổ hợp tăng theo N² nên không liệt kê hết.",
+            $"{pv.Count} marks (> {Spatial.AllPairsMaxPoints}): differential settlement uses NEIGHBOUR pairs – each mark with its 8 nearest ({diffs.Count} pairs); all combinations grow with N² and are not listed."));
         var vals = rows.Where(x => x.value is not null).ToList();
         return new
         {

@@ -33,6 +33,47 @@ public static class Spatial
 {
     public static double Distance(PointValue a, PointValue b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
+    /// <summary>TR-03: số mốc tối đa còn xét MỌI cặp (400 mốc = 79 800 cặp). Nhiều hơn → cặp lân cận (số cặp tăng theo N², hàng triệu cặp không đọc được và làm tràn bộ nhớ).</summary>
+    public const int AllPairsMaxPoints = 400;
+
+    /// <summary>
+    /// TR-03: chọn cặp mốc cho lún lệch. N ≤ <see cref="AllPairsMaxPoints"/> → mọi cặp (Neighbour = false). Nhiều hơn → mỗi mốc ghép với <paramref name="k"/> mốc
+    /// gần nhất (lưới ô vuông, mở rộng dần), bỏ cặp trùng – lún lệch có ý nghĩa kết cấu giữa các mốc kề nhau (Neighbour = true, phải ghi chú cho người dùng).
+    /// </summary>
+    public static (List<(string A, string B)> Pairs, bool Neighbour) AutoPairs(IReadOnlyList<PointValue> pts, int k = 8)
+    {
+        var n = pts.Count;
+        if (n <= AllPairsMaxPoints)
+            return ([.. from i in Enumerable.Range(0, n) from j in Enumerable.Range(i + 1, n - i - 1) select (pts[i].Point, pts[j].Point)], false);
+        double x0 = pts.Min(p => p.X), y0 = pts.Min(p => p.Y), w = Math.Max(pts.Max(p => p.X) - x0, 1e-9), h = Math.Max(pts.Max(p => p.Y) - y0, 1e-9);
+        var cell = Math.Max(Math.Sqrt(w * h / n) * 1.5, 1e-9);
+        int nx = (int)Math.Min(w / cell, 4096) + 1, ny = (int)Math.Min(h / cell, 4096) + 1;
+        cell = Math.Max(w / nx, h / ny) + 1e-12;
+        var grid = new Dictionary<long, List<int>>();
+        long Key(int cx, int cy) => (long)cx * 1_000_003 + cy;
+        (int, int) Cell(PointValue p) => ((int)Math.Min((p.X - x0) / cell, nx - 1), (int)Math.Min((p.Y - y0) / cell, ny - 1));
+        for (var i = 0; i < n; i++) { var (cx, cy) = Cell(pts[i]); var key = Key(cx, cy); if (!grid.TryGetValue(key, out var l)) grid[key] = l = []; l.Add(i); }
+        var seen = new HashSet<(int, int)>(); var res = new List<(string, string)>();
+        var kk = Math.Min(k, n - 1);
+        for (var i = 0; i < n; i++)
+        {
+            var (cx, cy) = Cell(pts[i]); var cand = new List<(double D, int J)>();
+            for (var r = 1; ; r++)
+            {
+                cand.Clear();
+                for (var gx = cx - r; gx <= cx + r; gx++)
+                    for (var gy = cy - r; gy <= cy + r; gy++)
+                        if (grid.TryGetValue(Key(gx, gy), out var l)) foreach (var j in l) if (j != i) cand.Add((Distance(pts[i], pts[j]), j));
+                // đủ k ứng viên trong bán kính r·cell (mọi điểm gần hơn r·cell chắc chắn nằm trong vùng đã quét) hoặc đã quét hết lưới
+                var within = cand.Count(c => c.D <= r * cell);
+                if (within >= kk || (r > nx && r > ny)) break;
+            }
+            foreach (var (_, j) in cand.OrderBy(c => c.D).Take(kk))
+                if (seen.Add(i < j ? (i, j) : (j, i))) res.Add((pts[i].Point, pts[j].Point));
+        }
+        return (res, true);
+    }
+
     /// <summary>Lún lệch theo mọi cặp (hoặc các cặp chỉ định). L = 0 → bỏ cặp (trùng vị trí). Có <paramref name="plane"/> → thêm ω và β = Slope − ω.</summary>
     public static IReadOnlyList<DiffPair> Differential(IReadOnlyList<PointValue> pts, IEnumerable<(string A, string B)>? pairs = null, PlaneFit? plane = null)
     {

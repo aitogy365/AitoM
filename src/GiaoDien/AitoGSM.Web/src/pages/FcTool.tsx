@@ -50,7 +50,7 @@ const FC = {
 
     fcMark: 'Dự báo cho mốc', pick: 'Chọn mốc', sample: 'Số liệu mẫu', clear: 'Xóa', export: 'Xuất báo cáo', locked: 'Để lại email (miễn phí) để xuất Word/Excel',
     caution: 'Kết quả là ước lượng thống kê/cơ học đơn giản từ số liệu bạn nhập – không phải kết luận an toàn; cần kỹ sư có thẩm quyền đánh giá.',
-    kMarks: 'Số mốc', kMax: 'Lún lớn nhất', kMean: 'Lún trung bình', kDiffMax: 'Độ dốc lún lệch lớn nhất', hist: 'Lún theo thời gian (6 mốc đầu)',
+    kMarks: 'Số mốc', kMax: 'Lún lớn nhất', kMean: 'Lún trung bình', kDiffMax: 'Độ dốc lún lệch lớn nhất', hist: 'Lún theo thời gian từng mốc', showAll: (n: number) => `Hiện cả ${n} cặp`,
     sigmaK: 'Độ lệch chuẩn phần dư σ', rmseK: 'RMSE kiểm định ngoài mẫu', maxV: 'Đã kiểm định tới', comp: 'Thành phần', term: 'Số hạng', val: 'Giá trị',
     groups: { C: 'Hằng số', H: 'Thủy tĩnh', S: 'Mùa', R: 'Nhiệt độ', T: 'Thời gian', M: 'Tham số mô hình', D: 'Miền / độ trễ' } as Record<string, string>,
     validHint: 'Dòng tô vàng: mô hình kém hơn đối chứng (giữ giá trị cuối) ở thời hạn đó. q90 = sai số tuyệt đối 90 % dùng cho khoảng dự báo.',
@@ -90,7 +90,7 @@ const FC = {
 
     fcMark: 'Forecast for mark', pick: 'Pick a mark', sample: 'Sample data', clear: 'Clear', export: 'Export report', locked: 'Leave an email (free) to export Word/Excel',
     caution: 'Statistical/simplified-mechanics estimates from your data – not a safety conclusion; must be reviewed by an authorised engineer.',
-    kMarks: 'Marks', kMax: 'Max settlement', kMean: 'Mean settlement', kDiffMax: 'Largest differential slope', hist: 'Settlement history (first 6 marks)',
+    kMarks: 'Marks', kMax: 'Max settlement', kMean: 'Mean settlement', kDiffMax: 'Largest differential slope', hist: 'Settlement history per mark', showAll: (n: number) => `Show all ${n} pairs`,
     sigmaK: 'Residual standard deviation σ', rmseK: 'Out-of-sample RMSE', maxV: 'Validated up to', comp: 'Component', term: 'Term', val: 'Value',
     groups: { C: 'Constant', H: 'Hydrostatic', S: 'Seasonal', R: 'Temperature', T: 'Time', M: 'Model parameters', D: 'Domain / lag' } as Record<string, string>,
     validHint: 'Yellow rows: the model is worse than the baseline (hold last value) at that horizon. q90 = 90 % absolute error used for the forecast band.',
@@ -185,7 +185,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
   const [maxRmse, setMaxRmse] = useState(''); const [minCov, setMinCov] = useState('')
   const [gradL, setGradL] = useState('')
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null)
-  const [res, setRes] = useState<Any>(null); const [spRes, setSpRes] = useState<Any>(null); const [lagRes, setLagRes] = useState<Any>(null); const [gradRes, setGradRes] = useState<Any>(null)
+  const [res, setRes] = useState<Any>(null); const [spRes, setSpRes] = useState<Any>(null); const [diffAll, setDiffAll] = useState(false); const [lagRes, setLagRes] = useState<Any>(null); const [gradRes, setGradRes] = useState<Any>(null)
   const [lastBody, setLastBody] = useState<unknown>(null); const [lastSp, setLastSp] = useState<unknown>(null)
 
   useEffect(() => {
@@ -292,7 +292,7 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
     setBusy(true); setErr(null); setSpRes(null)
     try {
       const b = { marks: spParsed.mk, readings: spParsed.rd, kind, name: name || undefined, xNorth: spatial ? xNorth : undefined, at: spatial && planeAt && spParsed.epIso.includes(planeAt) ? planeAt : undefined }
-      setSpRes(await api.post<Any>('/fc/spatial', b)); setLastSp(b)
+      setSpRes(await api.post<Any>('/fc/spatial', b)); setDiffAll(false); setLastSp(b)
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
   const runLag = async () => {
@@ -364,8 +364,10 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
           <tbody>{spRes.rows.map((r: Any) => <tr key={r.code}><td className="mono">{r.code}</td>{id === 'fc-structure' ? <><td className="num">{n3(r.x, 2)}</td><td className="num">{n3(r.y, 2)}</td></> : <td className="num">{n3(r.offset, 1)}</td>}
             <td className="mono">{r.at ? dmy(r.at) : '—'}</td><td className="num">{n3(r.value, 1)}</td><td className="num">{n3(r.ratePerDay, 3)}</td></tr>)}</tbody></table></div></section>
         {spRes.differential.length > 0 && <section><h4>{t.diff}</h4><div className="scroll-y"><table className="grid small"><thead><tr><th>{t.a}</th><th>{t.b}</th><th className="num">{t.l}</th><th className="num">{t.dd}</th><th className="num">{t.slope}</th><th className="num">{t.beta}</th></tr></thead>
-          <tbody>{spRes.differential.slice(0, 15).map((d: Any, i: number) => <tr key={i}><td className="mono">{d.a}</td><td className="mono">{d.b}</td><td className="num">{n3(d.l, 2)}</td><td className="num">{n3(d.delta, 1)}</td>
-            <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td><td className="num">{d.angularDistortion == null ? '—' : Math.abs(d.angularDistortion) < 1e-12 ? '0' : `1/${n3(1 / Math.abs(d.angularDistortion), 0)}`}</td></tr>)}</tbody></table></div></section>}
+          <tbody>{(diffAll ? spRes.differential : spRes.differential.slice(0, 50)).map((d: Any, i: number) => <tr key={i}><td className="mono">{d.a}</td><td className="mono">{d.b}</td><td className="num">{n3(d.l, 2)}</td><td className="num">{n3(d.delta, 1)}</td>
+            <td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(d.slope)), 0)}</td><td className="num">{d.angularDistortion == null ? '—' : Math.abs(d.angularDistortion) < 1e-12 ? '0' : `1/${n3(1 / Math.abs(d.angularDistortion), 0)}`}</td></tr>)}</tbody></table></div>
+          {/* TR-03: đủ mọi cặp (trước chỉ 15 cặp, không báo) – hiện 50 cặp dốc nhất + nút hiện cả */}
+          {!diffAll && spRes.differential.length > 50 && <button type="button" className="small" onClick={() => setDiffAll(true)}>{t.showAll(spRes.differential.length)}</button>}</section>}
       </div>
       {spRes.plane && <table className="grid small fc-plane"><thead><tr><th colSpan={2}>{t.plane}</th></tr></thead><tbody>
         <tr><td colSpan={2}><b className="mono">s = {n3(spRes.plane.a, 3)} {spRes.plane.b < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.b), 4)}·{spRes.plane.xNorth ? 'X' : 'x'} {spRes.plane.c < 0 ? '−' : '+'} {n3(Math.abs(spRes.plane.c), 4)}·{spRes.plane.xNorth ? 'Y' : 'y'}</b>
@@ -375,7 +377,8 @@ export function FcTool({ id, office, onUnlock, lang, api, tx }: { id: FcId; offi
         <tr><td>{t.tilt}</td><td className="num">1/{n3(1 / Math.max(1e-12, Math.abs(spRes.plane.tiltRatio)), 0)} · {n3(spRes.plane.tiltDeg, 4)}°{spRes.plane.sigmaTiltRatio != null && ` · ${n3(spRes.plane.tiltRatio * 1000, 3)} ± ${n3(spRes.plane.sigmaTiltRatio * 1000, 3)} ${t.perM}`}</td></tr>
         <tr><td>{t.dir}</td><td className="num">{cmp(spRes.plane.directionDeg)} · {n3(spRes.plane.directionDeg, 1)}°{spRes.plane.sigmaDirectionDeg != null && ` ± ${n3(spRes.plane.sigmaDirectionDeg, 1)}°`}</td></tr>{spRes.plane.sigma != null && <tr><td>σ (mm)</td><td className="num">{sig(spRes.plane.sigma)}</td></tr>}</tbody></table>}
       <h4>{t.hist}</h4>
-      <Suspense fallback={<div className="chart" />}><AnalysisChart tz="Asia/Ho_Chi_Minh" yNames={{ mm: t.settle }} series={spRes.history.slice(0, 6).map((h: Any) => sp(h.code, 'mm', h.points))} /></Suspense>
+      {/* TR-03: mọi mốc (trước chỉ 6 mốc đầu) – mỗi đồ thị 6 mốc cho dễ đọc */}
+      {Array.from({ length: Math.ceil(spRes.history.length / 6) }, (_, g) => <Suspense key={g} fallback={<div className="chart" />}><AnalysisChart tz="Asia/Ho_Chi_Minh" yNames={{ mm: t.settle }} series={spRes.history.slice(g * 6, g * 6 + 6).map((h: Any) => sp(h.code, 'mm', h.points))} /></Suspense>)}
       <div className="tl-notes"><h4>{t.notes}</h4><ul>{[...spRes.notes, spRes.caution].map((n: string, i: number) => <li key={i}>{n}</li>)}</ul><p className="tl-expert">▲ {tx.expert}</p></div>
     </div>}
     <div className="tl-panel">

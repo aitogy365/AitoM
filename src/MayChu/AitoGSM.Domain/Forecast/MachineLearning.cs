@@ -250,7 +250,8 @@ public sealed class SeqNet : LagModel
 
     protected override Func<double[], double> Train(List<double[]> xs, List<double> ys, List<string> notes, int seed)
     {
-        if (xs.Count > 300) { xs = xs.Skip(xs.Count - 300).ToList(); ys = ys.Skip(ys.Count - 300).ToList(); }
+        // TR-03: huấn luyện mạng nơ-ron trên 300 mẫu gần nhất (chi phí huấn luyện) – nay GHI CHÚ cho người dùng (trước cắt không báo)
+        if (xs.Count > 300) { xs = xs.Skip(xs.Count - 300).ToList(); ys = ys.Skip(ys.Count - 300).ToList(); notes.Add(Lx.T($"{_kind} huấn luyện trên 300 mẫu gần nhất.", $"{_kind} trains on the latest 300 samples.")); }
         var nd = (xs[0].Length - P) / (Q + 1); var inDim = 1 + nd; const int w = 8;
         // tham số
         var rnd = new Random(seed);

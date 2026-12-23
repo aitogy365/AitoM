@@ -167,7 +167,8 @@ export function LevelDiagram({ lang, title, points, edges, byStation }: { lang: 
         {Object.keys(locked).length > 0 && <span>{T.locked(Object.keys(locked).length)}</span>}
       </div>
       {res.errors.map((e, i) => <div key={i} className="alert err">{e}</div>)}
-      {res.warnings.length > 0 && <ul className="ld-warn">{res.warnings.slice(0, 12).map((w, i) => <li key={i}>⚠ {w}</li>)}</ul>}
+      {/* TR-03: hiện đủ mọi cảnh báo (trước chỉ 12, không báo) */}
+      {res.warnings.length > 0 && <ul className="ld-warn scroll-y">{res.warnings.map((w, i) => <li key={i}>⚠ {w}</li>)}</ul>}
       <div className="ld-tools">
         <button type="button" disabled={busy || past.length === 0} onClick={() => void undo()}>{T.undo}</button>
         <button type="button" disabled={busy || future.length === 0} onClick={() => void redo()}>{T.redo}</button>

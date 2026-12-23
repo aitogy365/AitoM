@@ -294,7 +294,11 @@ public sealed class ProblemService(AitoDbContext db, AnalyticsService analytics,
         object? plane = null;
         try { if (withXy.Count >= 3) plane = Spatial.Plane(withXy); else notes.Add(L("Cần ≥ 3 mốc có tọa độ để tính mặt phẳng nghiêng.", "≥ 3 marks with coordinates are needed for the tilt plane.")); }
         catch (ForecastException e) { notes.Add(e.Message); }
-        var diffs = Spatial.Differential(withXy).OrderByDescending(d => Math.Abs(d.Slope)).Take(200).ToList();
+        // TR-03: trả TẤT CẢ cặp (trước chỉ 200 cặp đầu, không báo); nhiều mốc → cặp lân cận, có ghi chú
+        var (dPairs, dNeighbour) = Spatial.AutoPairs(withXy);
+        var diffs = Spatial.Differential(withXy, dPairs).OrderByDescending(d => Math.Abs(d.Slope)).ToList();
+        if (dNeighbour) notes.Add(L($"{withXy.Count} mốc (> {Spatial.AllPairsMaxPoints}): lún lệch xét các cặp LÂN CẬN – mỗi mốc với 8 mốc gần nhất ({diffs.Count} cặp).",
+            $"{withXy.Count} marks (> {Spatial.AllPairsMaxPoints}): differential settlement uses NEIGHBOUR pairs – each mark with its 8 nearest ({diffs.Count} pairs)."));
         var prof = Spatial.Profile(rows.Where(q => q.Offset is not null && q.Value is not null).Select(q => new ProfilePoint(q.Point ?? q.Code, q.Offset!.Value, q.Value!.Value)));
         var vals = rows.Where(q => q.Value is not null).ToList();
         return new

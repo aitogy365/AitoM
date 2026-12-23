@@ -15,7 +15,14 @@ export interface ColSpec {
   /** Cột thường để trống (sai số riêng, ghi chú số) – không tính khi nhận dòng tiêu đề. */
   optional?: boolean
 }
-export interface PasteResult { rows: string[][]; mapped: string[]; skipped: number; delimiter: string }
+export interface PasteResult { rows: string[][]; mapped: string[]; skipped: number; delimiter: string; wide?: boolean }
+
+/** Chuẩn hóa bảng lưới: mỗi dòng đúng <width> cột (keepWide: giữ cột vượt – dữ liệu do trang tự xếp, vd. thêm kỳ đo – TR-04); bỏ dòng trống cuối. */
+export function tidyRows(r: string[][], width: number, keepWide: boolean): string[][] {
+  const x = r.map(a => Array.from({ length: keepWide ? Math.max(width, a.length) : width }, (_, j) => a[j] ?? ''))
+  while (x.length && x[x.length - 1].every(v => !v.trim())) x.pop()
+  return x
+}
 
 const TAB = '\t'
 const NBSP = /[  ]/g

@@ -117,6 +117,7 @@ public sealed class Gpr : LagModel
         foreach (var l in new[] { 0.5, 1, 2, 4, 8 })
             foreach (var sn in new[] { 0.005, 0.02, 0.08, 0.3 })
             {
+                AitoGSM.Domain.Tools.ToolBudget.Check(); // TR-07
                 var k = new double[n, n];
                 for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) { var v = Rbf(xs[i], xs[j], l) + (i == j ? sn : 0); k[i, j] = v; k[j, i] = v; }
                 var ch = Chol(k, n); if (ch is null) continue;
@@ -187,6 +188,7 @@ public sealed class Gbt : LagModel
         var all = Enumerable.Range(0, n).ToArray();
         for (var t = 0; t < trees; t++)
         {
+            AitoGSM.Domain.Tools.ToolBudget.Check(); // TR-07
             var r = ys.Select((v, i) => v - pred[i]).ToArray();
             var tree = Grow(all, r, depth); forest.Add(tree);
             for (var i = 0; i < n; i++) pred[i] += lr * Eval(tree, xs[i]);
@@ -335,6 +337,7 @@ public sealed class SeqNet : LagModel
         var order = Enumerable.Range(0, nTrain).ToArray();
         for (var epoch = 0; epoch < 60 && bad < 8; epoch++)
         {
+            AitoGSM.Domain.Tools.ToolBudget.Check(); // TR-07
             for (var i = order.Length - 1; i > 0; i--) { var j = rnd.Next(i + 1); (order[i], order[j]) = (order[j], order[i]); }
             for (var bs = 0; bs < nTrain; bs += 16)
             {

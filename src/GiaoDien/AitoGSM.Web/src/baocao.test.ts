@@ -1,7 +1,7 @@
 // GD-v3 3.3 (hồ sơ v3 trang 34): ngăn «Lập báo cáo» – kỳ mặc định tháng trước đủ tháng (01/11–30/11 khi hôm nay 20/12), 5 mục → mục máy chủ,
 // Phụ lục số liệu gốc mặc định tắt, trình tự ký Lập › Kiểm tra › Phê duyệt.
 import { describe, expect, it } from 'vitest'
-import { bayNgay, buocKy, khoangMacDinh, kyBaoCao, loiKhoang, mucMacDinh, mucMayChu, ngayTheoMui, quyTruoc, thangTruoc, yeuCau, MAU_QUY, MAU_SU_KIEN, MAU_THANG } from './baocao'
+import { bayNgay, buocKy, CACH_IN, khoangMacDinh, kyBaoCao, loiKhoang, loiSoDongIn, mucMacDinh, mucMayChu, ngayTheoMui, quyTruoc, thangTruoc, yeuCau, MAU_QUY, MAU_SU_KIEN, MAU_THANG } from './baocao'
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day, 10, 0)
 
@@ -38,7 +38,15 @@ describe('5 mục nội dung', () => {
   })
   it('yêu cầu đầy đủ', () => expect(yeuCau({ mau: MAU_THANG, from: '2026-11-01', to: '2026-11-30', muc: ['BANG'], lang: 'BI', pointIds: [] })).toEqual({
     template: MAU_THANG, periodType: 'MONTH', anchor: '2026-11-01', to: null, pointIds: null, sections: ['THONG_TIN_CHUNG', 'TONG_HOP'], level: 'STANDARD',
-    comparePrevious: false, cutoff: null, language: 'BI' }))
+    comparePrevious: false, cutoff: null, language: 'BI', detailRows: null, detailMode: null }))
+  // TR-06: người lập tự chọn số dòng in + cách in mục «Phụ lục số liệu gốc»
+  it('số dòng in và cách in do người lập chọn', () => {
+    const r = yeuCau({ mau: MAU_THANG, from: '2026-11-01', to: '2026-11-30', muc: ['PHU_LUC'], lang: 'VI', pointIds: null, inChiTiet: { rows: 250, mode: 'TRAI_DEU' } })
+    expect([r.detailRows, r.detailMode]).toEqual([250, 'TRAI_DEU'])
+    expect(yeuCau({ mau: MAU_THANG, from: '2026-11-01', to: '2026-11-30', muc: ['PHU_LUC'], lang: 'VI', pointIds: null, inChiTiet: { rows: 9, mode: 'TAT_CA' } }).detailRows).toBeNull()
+    expect(loiSoDongIn('0')).not.toBeNull(); expect(loiSoDongIn('abc')).not.toBeNull(); expect(loiSoDongIn('1')).toBeNull(); expect(loiSoDongIn('500000')).toBeNull()
+    expect(CACH_IN.map(([v]) => v)).toEqual(['DAU_KY', 'CUOI_KY', 'TRAI_DEU', 'TB_NGAY', 'TAT_CA'])
+  })
 })
 
 describe('trình tự ký Lập › Kiểm tra › Phê duyệt', () => {

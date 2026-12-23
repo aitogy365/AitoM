@@ -18,9 +18,6 @@ public sealed record LdIn(List<LdPointIn>? Points, List<LdEdgeIn>? Edges, LdOpti
 /// </summary>
 public static partial class ToolsEndpoints
 {
-    /// <summary>Giới hạn thời gian dựng (dưới ngưỡng 60 s của cổng nginx).</summary>
-    private static readonly TimeSpan DiagramBudget = TimeSpan.FromSeconds(45);
-
     public static IEndpointRouteBuilder MapDiagramToolsEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/v1/tools/level-diagram").AllowAnonymous().RequireCsrfHeaderOnWrites();
@@ -50,19 +47,11 @@ public static partial class ToolsEndpoints
         var opts = new LdOptions(o?.LabelMode ?? "stations", o?.Decimals ?? 3, o?.Paper ?? "auto", o?.ShowHeights ?? true, o?.UseCoordinates ?? false,
             string.IsNullOrWhiteSpace(o?.Title) ? null : o!.Title!.Trim()[..Math.Min(o.Title.Trim().Length, 160)], o?.Anchor,
             o?.Pins?.Select(p => new LdPin(p.Id, p.X, p.Y)).ToList());
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(DiagramBudget);
-        try
-        {
-            return LevelDiagram.Build(
-                [.. (r.Points ?? []).Select(p => new LdPoint(p.Id, p.Code ?? p.Id, p.Fixed, p.H, p.X, p.Y, p.Group))],
-                [.. (r.Edges ?? []).Select(e => new LdEdge(e.Id ?? "", e.From, e.To, e.DeltaH, e.LengthM, e.Stations))],
-                opts, new PdfTextMeasure(), cts.Token);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            throw new ToolException(Lx.T($"Dựng sơ đồ quá {DiagramBudget.TotalSeconds:0} giây – lưới quá lớn/dày. Chọn khổ cố định hoặc tách sơ đồ theo nhóm.",
-                $"Building the diagram took over {DiagramBudget.TotalSeconds:0} s – the network is too large/dense. Pick a fixed sheet or draw groups separately."));
-        }
+        // TR-07: bỏ giới hạn 45 s riêng – dùng ngân sách thời gian chung của lần tính (khách chưa đăng nhập 2 phút, khách có tài khoản không giới hạn)
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, ToolBudget.Token);
+        return LevelDiagram.Build(
+            [.. (r.Points ?? []).Select(p => new LdPoint(p.Id, p.Code ?? p.Id, p.Fixed, p.H, p.X, p.Y, p.Group))],
+            [.. (r.Edges ?? []).Select(e => new LdEdge(e.Id ?? "", e.From, e.To, e.DeltaH, e.LengthM, e.Stations))],
+            opts, new PdfTextMeasure(), cts.Token);
     }
 }

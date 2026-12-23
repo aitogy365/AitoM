@@ -21,7 +21,6 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
     public const string TemplateTitleEn = "Monitoring summary report";
     /// <summary>Số chuỗi tối đa trên một biểu đồ nhóm (mẫu v3 – «Biểu đồ theo nhóm»); nhiều hơn thì tách thành nhiều biểu đồ cùng nhóm.</summary>
     public const int GroupChartMax = 6;
-    public const int DetailRowsPerSensor = 1000;
     public const int ChartBuckets = 300;
     private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
     /// <summary>GD-5 (3.3): ngôn ngữ của báo cáo đang dựng (VI | EN | BI) – theo luồng gọi.</summary>
@@ -58,6 +57,7 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         var sections = r.Sections.Distinct().ToList();
         if (!sections.Contains(ReportSections.General)) sections.Insert(0, ReportSections.General);
         if (sections.All(s => s == ReportSections.General)) throw new PeriodException("Chọn ít nhất một nội dung ngoài Thông tin chung.");
+        var (detailMode, detailRows) = ReportDetail.Normalize(r.DetailMode, r.DetailRows); // TR-06
         var order = ReportSections.Order.ToList(); // GD-v3 3.3: thứ tự theo 5 mục của hồ sơ v3
         sections = sections.Where(order.Contains).OrderBy(order.IndexOf).ToList();
 
@@ -194,10 +194,10 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
                 case ReportSections.Detail:
                 {
                     if (dataError is not null) { outSections.Add(new(s, stitle, SectionStatus.Unavailable, [new ParagraphBlock(dataError, "note")])); break; }
-                    var rows = await DetailAsync(projectId, meas, period, pinned, ct);
+                    var rows = await DetailAsync(projectId, meas, period, pinned, detailMode, detailRows, project.Timezone, ct);
                     var tblRows = rows.Select(x => { var m = meas.Single(y => y.Id == x.Mid); return new object?[] { m.Code, Fmt(Utc(x.T), tz), x.V, m.Unit, x.Q }; }).ToList();
                     outSections.Add(new(s, stitle, rows.Count == 0 ? SectionStatus.NoData : SectionStatus.HasData, [new TableBlock(null, [L("Cảm biến", "Sensor"), L("Thời điểm đo", "Measured at"), L("Giá trị", "Value"), L("Đơn vị", "Unit"), L("Chất lượng", "Quality")],
-                        tblRows, [2], L($"Tối đa {DetailRowsPerSensor} số đo đầu kỳ mỗi cảm biến; dữ liệu đầy đủ tải ở mục Dữ liệu.", $"Up to {DetailRowsPerSensor} readings from the start of the period per sensor; download the full data from the Data page."))]));
+                        tblRows, [2], ReportDetail.Note(detailMode, detailRows, L))]));
                     break;
                 }
                 case ReportSections.Appendix:
@@ -353,13 +353,15 @@ public sealed class ReportBuilder(AitoDbContext db, ClickHouseClient ch, AlarmSe
         return res;
     }
 
-    private async Task<List<DetailRow>> DetailAsync(Guid project, List<Meas> meas, ResolvedPeriod p, DateTimeOffset asOf, CancellationToken ct)
+    private async Task<List<DetailRow>> DetailAsync(Guid project, List<Meas> meas, ResolvedPeriod p, DateTimeOffset asOf, string mode, int n, string timezone, CancellationToken ct)
     {
         var res = new List<DetailRow>();
         foreach (var grp in meas.GroupBy(m => m.Eng))
         {
-            var sql = $"SELECT toString(mid) AS mid, measured_at AS t, v, q FROM ({Base(grp.Key)}) ORDER BY mid, t LIMIT {DetailRowsPerSensor} BY mid FORMAT JSONEachRow";
-            res.AddRange(await Rows<DetailRow>(sql, P(project, grp, p.StartUtc, p.CutoffUtc, asOf), ct));
+            var sql = ReportDetail.Sql(mode, n, Base(grp.Key)); // TR-06: theo cách in người lập chọn
+            var prm = P(project, grp, p.StartUtc, p.CutoffUtc, asOf);
+            if (mode == ReportDetail.DailyAvg) prm["param_tz"] = timezone;
+            res.AddRange(await Rows<DetailRow>(sql, prm, ct));
         }
         var order = meas.Select((m, i) => (m.Id, i)).ToDictionary(x => x.Id, x => x.i);
         return res.OrderBy(x => order[x.Mid]).ThenBy(x => x.T).ToList();

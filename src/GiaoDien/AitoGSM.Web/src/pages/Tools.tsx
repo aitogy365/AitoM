@@ -65,7 +65,7 @@ const L = {
   vi: {
     title: 'Công cụ tính toán quan trắc', free: 'Miễn phí', intro: 'Dán số liệu từ Excel → hệ thống giải → xuất báo cáo Word/PDF. Số liệu của bạn không lưu trên máy chủ.', search: 'Tìm công cụ', checked: 'Đã kiểm số học', noTool: 'Không có công cụ khớp.',
     tier: { VANG_LAI: 'Khách vãng lai', EMAIL: 'Đã mở khóa bằng email', KHACH_HANG: 'Khách hàng AitoGSM' } as Record<string, string>,
-    limits: (r: number, h: number) => `${r > 0 ? `tối đa ${r.toLocaleString()} dòng` : 'không giới hạn số dòng'} · ${h} lượt/giờ`,
+    limits: (r: number, h: number, s?: number) => `${r > 0 ? `tối đa ${r.toLocaleString()} dòng` : 'không giới hạn số dòng'} · ${h} lượt/giờ${s ? ` · tối đa ${Math.round(s / 60)} phút/lần tính` : ''}`,
     unlock: 'Mở khóa miễn phí', unlockHint: 'Để lại email để có thêm lượt tính mỗi giờ và bỏ dòng giới thiệu trên báo cáo.',
     open: 'Mở công cụ →', back: '← Tất cả công cụ',
     sub: { hst: 'Phân tích HST – kiểm định, bất thường', 'fc-dam': 'Dự báo theo kịch bản – nhiều mô hình', settlement: 'Asaoka · Hyperbol · Terzaghi', 'fc-embankment': 'Dự báo nâng cao – nhiều mô hình',
@@ -123,7 +123,7 @@ const L = {
   en: {
     title: 'Monitoring calculation tools', free: 'Free', intro: 'Paste data from Excel → the platform solves it → export a Word/PDF report. Your data is not stored on the server.', search: 'Search tools', checked: 'Arithmetic checked', noTool: 'No matching tool.',
     tier: { VANG_LAI: 'Guest', EMAIL: 'Unlocked with email', KHACH_HANG: 'AitoGSM customer' } as Record<string, string>,
-    limits: (r: number, h: number) => `${r > 0 ? `up to ${r.toLocaleString()} rows` : 'no row limit'} · ${h} runs/hour`,
+    limits: (r: number, h: number, s?: number) => `${r > 0 ? `up to ${r.toLocaleString()} rows` : 'no row limit'} · ${h} runs/hour${s ? ` · up to ${Math.round(s / 60)} min per run` : ''}`,
     unlock: 'Unlock for free', unlockHint: 'Leave your email for more runs per hour and to remove the promo line from reports.',
     open: 'Open tool →', back: '← All tools',
     sub: { hst: 'HST analysis – tests, outliers', 'fc-dam': 'Scenario forecast – multiple models', settlement: 'Asaoka · hyperbolic · Terzaghi', 'fc-embankment': 'Advanced forecast – multiple models',
@@ -182,7 +182,7 @@ const L = {
 type Dict = typeof L.vi
 const useL = (): Dict => L[useContext(LangContext) === 'en' ? 'en' : 'vi']
 
-interface Limits { tier: string; label: string; hstRows: number; levelObs: number; settleRows: number; perHour: number; office: boolean; promo: boolean; hzObs: number }
+interface Limits { tier: string; label: string; hstRows: number; levelObs: number; settleRows: number; perHour: number; office: boolean; promo: boolean; hzObs: number; maxSeconds?: number }
 interface Catalog { tier: Limits; email: string | null }
 
 const getKey = () => { try { return localStorage.getItem(KEY) } catch { return null } }
@@ -1177,7 +1177,7 @@ export function ToolsPage({ tool, go }: { tool?: string; go: (id: ToolId | null)
     {/* Đầu trang: tên công cụ đang mở thay cho mã đường dẫn (vd. «level-fixed») */}
     {head && <PageTitle title={isLn(head as ToolId) ? (lang === 'en' ? 'Levelling network adjustment' : 'Bình sai lưới độ cao') : nm(head as ToolId)} />}
     {id !== null && id !== 'geoconvert' && <div className="tl-bar">
-      <span className="tl-free">{t.free}</span>{lim && <span className="muted small">{t.limits(lim.hstRows, lim.perHour)}</span>}
+      <span className="tl-free">{t.free}</span>{lim && <span className="muted small">{t.limits(lim.hstRows, lim.perHour, lim.maxSeconds)}</span>}
       <span className="grow" />{tierBox}
     </div>}
     {flash && <div className="alert ok">{t.unlocked}</div>}

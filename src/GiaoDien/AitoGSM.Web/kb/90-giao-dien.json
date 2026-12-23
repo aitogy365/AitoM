@@ -16939,6 +16939,64 @@
    ]
   },
   {
+   "id": "ui-cach-in-so-lieu-goc-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Cách in số liệu gốc",
+    "en": "How to print raw data"
+   },
+   "keys": [
+    "Cách in số liệu gốc",
+    "How to print raw data"
+   ],
+   "answer": {
+    "vi": "«Cách in số liệu gốc» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"How to print raw data\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Cách in số liệu gốc",
+     "say": {
+      "vi": "Đây là «Cách in số liệu gốc» (Dữ liệu › Báo cáo).",
+      "en": "This is \"How to print raw data\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui-so-dong-in-moi-cam-bien-du-lieu-bao-cao",
+   "kind": "ui",
+   "route": "du-lieu/bao-cao",
+   "role": "all",
+   "title": {
+    "vi": "Số dòng in mỗi cảm biến",
+    "en": "Rows to print per sensor"
+   },
+   "keys": [
+    "Số dòng in mỗi cảm biến",
+    "Rows to print per sensor"
+   ],
+   "answer": {
+    "vi": "«Số dòng in mỗi cảm biến» nằm ở Dữ liệu › Báo cáo.",
+    "en": "\"Rows to print per sensor\" is on Data › Reports."
+   },
+   "steps": [],
+   "tour": [
+    {
+     "route": "du-lieu/bao-cao",
+     "text": "Số dòng in mỗi cảm biến",
+     "say": {
+      "vi": "Đây là «Số dòng in mỗi cảm biến» (Dữ liệu › Báo cáo).",
+      "en": "This is \"Rows to print per sensor\" (Data › Reports)."
+     }
+    }
+   ]
+  },
+  {
    "id": "ui-trinh-tu-ky-du-lieu-bao-cao",
    "kind": "ui",
    "route": "du-lieu/bao-cao",

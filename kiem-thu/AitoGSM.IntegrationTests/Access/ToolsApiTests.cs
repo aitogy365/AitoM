@@ -168,6 +168,7 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.True(catGuest.GetProperty("office").GetBoolean());
         Assert.Equal(0, catGuest.GetProperty("hstRows").GetInt32());   // 0 = không giới hạn
         Assert.Equal(0, catGuest.GetProperty("levelObs").GetInt32());
+        Assert.Equal(120, catGuest.GetProperty("maxSeconds").GetInt32());   // TR-07: khách chưa đăng nhập tối đa 2 phút mỗi lần tính
 
         // để lại email → mã → Word/Excel + cỡ lớn hơn
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.PostAsJsonAsync("/api/v1/tools/register", new { email = "khach@thu.vn", consent = false })).StatusCode);

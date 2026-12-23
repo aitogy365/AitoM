@@ -62,6 +62,7 @@ public static class Solver
         var rz = Dot(r, z);
         for (var it = 1; it <= maxIter; it++)
         {
+            AitoGSM.Domain.Tools.ToolBudget.Check(); // TR-07
             a.Mul(p, ap); var alpha = rz / Dot(p, ap);
             for (var i = 0; i < n; i++) { x[i] += alpha * p[i]; r[i] -= alpha * ap[i]; }
             var rn = Math.Sqrt(Dot(r, r)) / bn;

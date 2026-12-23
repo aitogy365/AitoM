@@ -73,6 +73,7 @@ public static class LinAlg
         // Householder QR tại chỗ: R ở tam giác trên của m, Qᵀb ở b
         for (var k = 0; k < u; k++)
         {
+            ToolBudget.Check(); // TR-07
             double norm = 0;
             for (var i = k; i < n; i++) norm += m[i, k] * m[i, k];
             norm = Math.Sqrt(norm);
@@ -153,6 +154,8 @@ public static class LinAlg
         var n = s.GetLength(0);
         var l = new double[n, n];
         for (var i = 0; i < n; i++)
+        {
+            ToolBudget.Check(); // TR-07
             for (var j = 0; j <= i; j++)
             {
                 var sum = s[i, j];
@@ -164,9 +167,11 @@ public static class LinAlg
                 }
                 else l[i, j] = sum / l[j, j];
             }
+        }
         var inv = new double[n, n];
         for (var c = 0; c < n; c++)
         {
+            ToolBudget.Check(); // TR-07
             var y = new double[n];
             for (var i = 0; i < n; i++)
             {

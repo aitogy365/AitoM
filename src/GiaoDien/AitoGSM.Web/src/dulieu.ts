@@ -7,8 +7,6 @@ import { dinhDangGio } from './dulieu-hieunang'
 export type Khoang = '24h' | '7d' | '30d' | '1y' | 'custom'
 export const KHOANG_GIO: Record<Exclude<Khoang, 'custom'>, number> = { '24h': 24, '7d': 168, '30d': 720, '1y': 8760 }
 export const KHOANG_MAC_DINH: Khoang = '30d'
-/** Tối đa 10 năm (3.1 – 41), khớp máy chủ SeriesSchedule.MaxRange. */
-export const TOI_DA_MS = 3653 * 86400000
 
 /** Tham số `khoang` trên đường dẫn (vd. Bản đồ › Xem dữ liệu truyền '30d'). Giá trị lạ → null. */
 export function docKhoangNav(v: string | null | undefined): Khoang | null {
@@ -31,11 +29,10 @@ export function luuKhoang(account: string, v: KhoangLuu, store: Pick<Storage, 's
 }
 function safeStore(): Storage | null { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
 
-/** Kiểm khoảng: Đến > Từ, tối đa 10 năm. null = đạt. */
+/** Kiểm khoảng: Đến > Từ (TR-05 23/12/2026: bỏ trần 10 năm – máy chủ đọc/ghi theo lô). null = đạt. */
 export function kiemTraKhoang(from: Date, to: Date): string | null {
   if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime())) return tx('Chọn thời điểm Từ và Đến.')
   if (to.getTime() <= from.getTime()) return tx('Thời điểm "Từ" phải trước "Đến".')
-  if (to.getTime() - from.getTime() > TOI_DA_MS) return tx('Khoảng thời gian tối đa 10 năm.')
   return null
 }
 
@@ -79,6 +76,18 @@ export function ngayGio(iso: string | Date | null | undefined, tz: string): stri
 export function ngayGioDu(iso: string | Date, tz: string, now = Date.now()): string {
   const ms = new Date(iso).getTime(), p = parts(ms, tz)
   return p.y === parts(now, tz).y ? `${p.d}/${p.mo} ${p.h}:${p.mi}` : `${p.d}/${p.mo}/${p.y} ${p.h}:${p.mi}`
+}
+
+/** TR-05: đọc HẾT các trang theo con trỏ nextBefore (trước: chỉ trang đầu – thiếu số liệu cũ mà không báo). */
+export async function taiToanBo<T>(page: (before: string | null) => Promise<{ rows: T[]; nextBefore: string | null }>): Promise<T[]> {
+  const out: T[] = []
+  let before: string | null = null
+  for (;;) {
+    const p = await page(before)
+    out.push(...p.rows)
+    if (!p.nextBefore || p.nextBefore === before) return out
+    before = p.nextBefore
+  }
 }
 
 // ------------------------------------------------------------------ chọn cảm biến (3.1 – 27…36)

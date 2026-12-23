@@ -1037,8 +1037,8 @@
         "20000 dong"
       ],
       "answer": {
-        "vi": "Tools miễn phí, KHÔNG lưu số liệu trên máy chủ. Khách vãng lai: 500 dòng HST, 80 trị đo lưới độ cao, 300 dòng lún, 80 trị đo lưới mặt bằng, 30 lượt/giờ, chỉ xuất PDF (có dòng giới thiệu). Để lại email: 5 000 / 600 / 3 000 / 600, 200 lượt/giờ, xuất Word/Excel. Khách hàng AitoGSM (đăng nhập): 20 000 / 5 000 / 20 000 / 20 000, 1 000 lượt/giờ. Học máy mất 10–40 giây mỗi mô hình.",
-        "en": "Free, nothing stored. Guest: 500/80/300/80 rows, 30 runs/h, PDF only. Email: 5 000/600/3 000/600, 200/h, Word/Excel. Customer: 20 000/5 000/20 000/20 000, 1 000/h."
+        "vi": "Tools miễn phí, KHÔNG lưu số liệu trên máy chủ và KHÔNG giới hạn số dòng / số trị đo ở mọi bậc; mọi bậc đều xuất PDF / Word / Excel. Chỉ giới hạn số lượt tính mỗi giờ để chống gửi dồn: khách vãng lai 120 lượt/giờ (báo cáo có dòng giới thiệu), để lại email 600 lượt/giờ, khách hàng AitoGSM (đăng nhập) 3 000 lượt/giờ. FEM mặt cắt 2D tối đa 20 000 nút (bước lưới quá nhỏ thì tự nới và ghi chú). Học máy mất 10–40 giây mỗi mô hình.",
+        "en": "Free, nothing stored, no row / observation limit on any tier; PDF / Word / Excel for everyone. Only runs per hour are limited: guest 120, email 600, customer 3 000. 2D FEM up to 20 000 nodes."
       },
       "steps": [
         {

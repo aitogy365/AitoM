@@ -136,17 +136,27 @@ public static partial class ToolReportBuilder
 
     private static string Ratio(double? v) => v is { } s ? (Math.Abs(s) < 1e-12 ? "0" : $"{(s < 0 ? "−" : "")}1/{N(1 / Math.Abs(s), 0)}") : "—";
 
+    /// <summary>TR-03: số cặp lún lệch in tối đa trong một báo cáo (bảng dài hơn – hàng trăm trang); màn hình và API trả đủ.</summary>
+    public const int PrintPairsMax = 2000;
+    /// <summary>TR-03: số đường tối đa trên một đồ thị báo cáo – nhiều mốc hơn thì thêm đồ thị (không bỏ mốc).</summary>
+    public const int ChartSeriesMax = 12;
+
     public static ReportDocument FcSpatial(object result, string name, DateTimeOffset now, string? promo)
     {
         var r = J(result);
+        // TR-03: in đủ cặp lún lệch (trước chỉ 30 cặp, không báo). Bảng in rất dài (> PrintPairsMax cặp – hàng trăm trang) → in các cặp lớn nhất và GHI RÕ tổng số.
+        var allDiff = Arr(r, "differential").ToList();
+        var shownDiff = allDiff.Take(PrintPairsMax).ToList();
         var rows = new TableBlock(L("Lún theo mốc", "Settlement by mark"), [L("Mốc", "Mark"), "x", "y", L("Cách mép (m)", "Offset (m)"), L("Ngày", "Date"), L("Lún (mm)", "Settlement (mm)"), L("Tốc độ (mm/ngày)", "Rate (mm/day)")],
             [.. Arr(r, "rows").Select(x => new object?[] { Sx(x, "code"), Dn(x, "x"), Dn(x, "y"), Dn(x, "offset"), x.TryGetProperty("at", out var a) && a.ValueKind == JsonValueKind.String ? Dt(a.GetDateTimeOffset()) : "—", Dn(x, "value"), Dn(x, "ratePerDay") })], [1, 2, 3, 5, 6]);
         var diff = new TableBlock(L("Lún lệch giữa các cặp mốc (độ dốc dây cung lớn nhất)", "Differential settlement between mark pairs (largest chord slopes)"),
             [L("Mốc A", "Mark A"), L("Mốc B", "Mark B"), L("Khoảng cách (m)", "Distance (m)"), L("Lún lệch (mm)", "Differential (mm)"), L("Độ dốc dây cung Δs/L", "Chord slope Δs/L"),
              L("Biến dạng góc β = Δs/L − ω", "Angular distortion β = Δs/L − ω")],
-            [.. Arr(r, "differential").Take(30).Select(d => new object?[] { Sx(d, "a"), Sx(d, "b"), Dn(d, "l"), Dn(d, "delta"), Ratio(Dn(d, "slope")), Ratio(Dn(d, "angularDistortion")) })], [2, 3],
+            [.. shownDiff.Select(d => new object?[] { Sx(d, "a"), Sx(d, "b"), Dn(d, "l"), Dn(d, "delta"), Ratio(Dn(d, "slope")), Ratio(Dn(d, "angularDistortion")) })], [2, 3],
             L("ω – nghiêng cứng của mặt phẳng lún dọc cặp mốc; β – phần lún lệch còn lại sau khi trừ nghiêng cứng (TL-22).",
-              "ω – rigid tilt of the settlement plane along the pair; β – differential settlement remaining after removing the rigid tilt (TL-22)."));
+              "ω – rigid tilt of the settlement plane along the pair; β – differential settlement remaining after removing the rigid tilt (TL-22).")
+            + (allDiff.Count > shownDiff.Count ? L($" In {shownDiff.Count:N0} cặp có độ dốc lớn nhất trên tổng {allDiff.Count:N0} cặp; đầy đủ trên màn hình kết quả.",
+                $" Printing the {shownDiff.Count:N0} steepest pairs of {allDiff.Count:N0}; all pairs are on the result screen.") : ""));
         var blocks = new List<Block> { rows, diff };
         if (r.TryGetProperty("planeEpoch", out var pe) && pe.ValueKind == JsonValueKind.String)
         {
@@ -155,9 +165,13 @@ public static partial class ToolReportBuilder
                 + (ex.Count > 0 ? L($"; loại các mốc không đo ở kỳ này: {string.Join(", ", ex)}.", $"; marks not measured at this epoch excluded: {string.Join(", ", ex)}.") : "."), "note"));
         }
         if (r.TryGetProperty("plane", out var pl) && pl.ValueKind == JsonValueKind.Object) blocks.AddRange(PlaneBlocks(pl));
-        var hist = new ChartBlock(L("Lún theo thời gian từng mốc", "Settlement history per mark"), "mm", "", [], null)
-            { Extra = [.. Arr(r, "history").Take(12).Select(h => new ChartExtraSeries(Sx(h, "code") ?? "", [.. Arr(h, "points").Select(p => new ChartPoint(Tt(p, "t"), Dn(p, "v")))]))] };
-        var charts = new List<Block> { hist };
+        // TR-03: mọi mốc (trước chỉ 12 mốc đầu) – chia nhiều đồ thị, mỗi đồ thị ≤ ChartSeriesMax đường để đọc được
+        var histAll = Arr(r, "history").Select(h => new ChartExtraSeries(Sx(h, "code") ?? "", [.. Arr(h, "points").Select(p => new ChartPoint(Tt(p, "t"), Dn(p, "v")))])).ToList();
+        var groups = histAll.Chunk(ChartSeriesMax).ToList();
+        var charts = new List<Block>();
+        for (var gi = 0; gi < Math.Max(1, groups.Count); gi++)
+            charts.Add(new ChartBlock(L("Lún theo thời gian từng mốc", "Settlement history per mark") + (groups.Count > 1 ? $" ({gi + 1}/{groups.Count})" : ""), "mm", "", [], null)
+                { Extra = groups.Count > 0 ? [.. groups[gi]] : [] });
         return Doc("TOOLS_LUN_KHONG_GIAN", L("Phân tích lún theo mốc", "Settlement analysis by mark"), name, now,
         [
             Sec("KET_QUA", L("Kết quả", "Results"), [.. blocks]),

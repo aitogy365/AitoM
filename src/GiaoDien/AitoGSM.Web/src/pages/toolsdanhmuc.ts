@@ -102,7 +102,9 @@ export const soNghin = (n: number) => Math.round(n).toString().replace(/\B(?=(\d
 export function dongGioiHan(lim: { hstRows: number; perHour: number } | null | undefined, lang: 'vi' | 'en'): string {
   const free = lang === 'en' ? 'Free' : 'Miễn phí'
   if (!lim) return free
-  return lang === 'en'
-    ? `${free} · up to ${soNghin(lim.hstRows)} rows · ${soNghin(lim.perHour)} runs/hour`
-    : `${free} · tối đa ${soNghin(lim.hstRows)} dòng · ${soNghin(lim.perHour)} lượt/giờ`
+  // TR-02: hstRows = 0 → không giới hạn số dòng
+  const rows = lim.hstRows > 0
+    ? (lang === 'en' ? `up to ${soNghin(lim.hstRows)} rows` : `tối đa ${soNghin(lim.hstRows)} dòng`)
+    : (lang === 'en' ? 'no row limit' : 'không giới hạn số dòng')
+  return lang === 'en' ? `${free} · ${rows} · ${soNghin(lim.perHour)} runs/hour` : `${free} · ${rows} · ${soNghin(lim.perHour)} lượt/giờ`
 }

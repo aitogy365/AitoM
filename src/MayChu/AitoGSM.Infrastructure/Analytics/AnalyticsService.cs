@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,7 +25,7 @@ public sealed record SeriesPoint(string Key, DateTimeOffset MeasuredAt, DateTime
 /// (data cutoff), chạy Cổng QA → phân đoạn → thống kê bền vững → Theil–Sen/Mann–Kendall → Hampel/bước nhảy/kẹt số/khoảng thiếu, lưu phiên BẤT BIẾN.
 /// Chạy theo yêu cầu, không chặn tiếp nhận (ANA-SRS-008). Giới hạn 20.000 điểm/phiên.
 /// </summary>
-public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, AlarmService alarms, TimeProvider clock)
+public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, AlarmService alarms, TimeProvider clock, IConfiguration config)
 {
     public const string MethodVersion = "ANA-R01-1.0.0";
 
@@ -33,7 +34,11 @@ public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, Alar
     /// tại mỗi thời điểm; mẫu khác (logger, cổng thu) giữ nguyên mỗi sample_id một dòng như trước.
     /// </summary>
     public const string ManualKey = "if(startsWith(source_sample_id, 'M|'), concat('M|', toString(measured_at)), toString(sample_id))";
-    public const int MaxPoints = 20000;
+    /// <summary>TR-01: trần an toàn bộ nhớ MẶC ĐỊNH cho màn hình Phân tích (Analytics:MaxPoints, cấu hình được; 0 = không giới hạn). Khi vượt: giữ phần MỚI NHẤT
+    /// và báo «truncated». Các tiến trình nội bộ (An toàn đập, Dự báo, Bài toán) đọc TOÀN BỘ chuỗi (maxPoints = null).</summary>
+    public const int DefaultScreenMaxPoints = 200_000;
+    /// <summary>Trần an toàn bộ nhớ của màn hình Phân tích (null = không giới hạn).</summary>
+    public int? ScreenMaxPoints => config.GetValue("Analytics:MaxPoints", DefaultScreenMaxPoints) is > 0 and var n ? n : null;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
 
     private sealed record Row(
@@ -41,9 +46,39 @@ public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, Alar
         [property: JsonPropertyName("v")] double? Value, [property: JsonPropertyName("u")] string? Unit, [property: JsonPropertyName("q")] string? Quality,
         [property: JsonPropertyName("tq")] string? TimestampQuality, [property: JsonPropertyName("seg")] string? Segment, [property: JsonPropertyName("rcv")] DateTime Received);
 
+    /// <summary>
+    /// TR-01: câu truy vấn chuỗi. <paramref name="limit"/> = null → toàn bộ chuỗi (không LIMIT số dòng); có giới hạn → chọn limit+1 điểm MỚI NHẤT rồi xếp lại
+    /// tăng dần (trước đây chọn phần SỚM NHẤT nên mất số liệu mới).
+    /// </summary>
+    public static string SeriesSql(bool eng, string database, int? limit)
+    {
+        var inner = eng
+            ? $"""
+              SELECT toString(run_id) AS k, measured_at, value AS v, unit AS u, quality AS q, '' AS tq,
+                     concat(toString(ifNull(calibration_id, toUUID('00000000-0000-0000-0000-000000000000'))), '|', toString(ifNull(zero_id, toUUID('00000000-0000-0000-0000-000000000000')))) AS seg,
+                     computed_at AS rcv
+              FROM {database}.engineering_result
+              WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND measured_at <= {"{t:DateTime64(3, 'UTC')}"}
+                AND computed_at <= {"{c:DateTime64(3, 'UTC')}"}
+              ORDER BY measured_at, computed_at DESC LIMIT 1 BY measured_at
+              """
+            : $"""
+              SELECT toString(sample_id) AS k, measured_at, raw_number AS v, source_unit AS u, quality_source AS q, source_timestamp_quality AS tq,
+                     toString(ifNull(mapping_revision, 0)) AS seg, server_received_at AS rcv, {ManualKey} AS mk
+              FROM {database}.raw_reading
+              WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND measured_at <= {"{t:DateTime64(3, 'UTC')}"}
+                AND persisted_at <= {"{c:DateTime64(3, 'UTC')}"}
+              ORDER BY rcv DESC LIMIT 1 BY mk
+              """;
+        const string cols = "k, measured_at, v, u, q, tq, seg, rcv";
+        return limit is { } n
+            ? $"SELECT {cols} FROM (SELECT {cols} FROM ({inner}) ORDER BY measured_at DESC, k DESC LIMIT {n + 1})\nORDER BY measured_at, k\nFORMAT JSONEachRow"
+            : $"SELECT {cols} FROM ({inner})\nORDER BY measured_at, k\nFORMAT JSONEachRow";
+    }
+
     /// <summary>Đọc chuỗi + Cổng QA (ALG-01…06). Không ghi gì.</summary>
     public async Task<(List<SeriesPoint> Points, string Unit, string Source, int ExpectedSeconds, bool Truncated)> SeriesAsync(Guid projectId, Guid measurementId,
-        DateTimeOffset from, DateTimeOffset to, DateTimeOffset cutoff, AnalysisParams p, CancellationToken ct)
+        DateTimeOffset from, DateTimeOffset to, DateTimeOffset cutoff, AnalysisParams p, CancellationToken ct, int? maxPoints = null)
     {
         var unit = await (from m in db.Measurements.AsNoTracking() join q in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals q.QuantityId
                           where m.MeasurementId == measurementId select q.CanonicalUnit).SingleAsync(ct);
@@ -51,30 +86,12 @@ public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, Alar
         var expected = p.ExpectedSeconds ?? (await alarms.PollSecondsAsync([measurementId], ct)).GetValueOrDefault(measurementId, AlarmService.DefaultPollSeconds);
         static string T(DateTimeOffset d) => d.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
         var prm = new Dictionary<string, string> { ["param_p"] = projectId.ToString(), ["param_m"] = measurementId.ToString(), ["param_f"] = T(from), ["param_t"] = T(to), ["param_c"] = T(cutoff) };
-        var sql = eng
-            ? $"""
-              SELECT toString(run_id) AS k, measured_at, value AS v, unit AS u, quality AS q, '' AS tq,
-                     concat(toString(ifNull(calibration_id, toUUID('00000000-0000-0000-0000-000000000000'))), '|', toString(ifNull(zero_id, toUUID('00000000-0000-0000-0000-000000000000')))) AS seg,
-                     computed_at AS rcv
-              FROM {ch.Database}.engineering_result
-              WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND measured_at <= {"{t:DateTime64(3, 'UTC')}"}
-                AND computed_at <= {"{c:DateTime64(3, 'UTC')}"}
-              ORDER BY measured_at, computed_at DESC LIMIT 1 BY measured_at LIMIT {MaxPoints + 1} FORMAT JSONEachRow
-              """
-            : $"""
-              SELECT k, measured_at, v, u, q, tq, seg, rcv FROM (
-                SELECT toString(sample_id) AS k, measured_at, raw_number AS v, source_unit AS u, quality_source AS q, source_timestamp_quality AS tq,
-                       toString(ifNull(mapping_revision, 0)) AS seg, server_received_at AS rcv, {ManualKey} AS mk
-                FROM {ch.Database}.raw_reading
-                WHERE project_id = {"{p:UUID}"} AND measurement_id = {"{m:UUID}"} AND measured_at >= {"{f:DateTime64(3, 'UTC')}"} AND measured_at <= {"{t:DateTime64(3, 'UTC')}"}
-                  AND persisted_at <= {"{c:DateTime64(3, 'UTC')}"}
-                ORDER BY rcv DESC LIMIT 1 BY mk)
-              ORDER BY measured_at, k LIMIT {MaxPoints + 1} FORMAT JSONEachRow
-              """;
+        var limit = maxPoints is > 0 ? maxPoints : null;
+        var sql = SeriesSql(eng, ch.Database, limit);
         var text = await ch.QueryAsync(sql, prm, ct);
         var rows = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => JsonSerializer.Deserialize<Row>(l)!).ToList();
-        var truncated = rows.Count > MaxPoints;
-        if (truncated) rows.RemoveAt(rows.Count - 1);
+        var truncated = limit is { } lim && rows.Count > lim;
+        if (truncated) rows.RemoveAt(0); // dòng thừa là dòng CŨ nhất (giữ phần mới nhất)
 
         var pts = new List<SeriesPoint>(rows.Count);
         foreach (var g in rows.GroupBy(r => r.MeasuredAt))
@@ -105,9 +122,9 @@ public sealed class AnalyticsService(AitoDbContext db, ClickHouseClient ch, Alar
     {
         if (p.HampelWindow < 3 || p.HampelWindow % 2 == 0 || p.HampelWindow > 101) throw new AnalyticsException("WINDOW_ODD_REQUIRED");
         if (!(p.HampelK > 0) || p.HampelK > 20) throw new AnalyticsException("K_INVALID");
-        if (to <= from || to - from > TimeSpan.FromDays(400)) throw new AnalyticsException("RANGE_INVALID");
+        if (to <= from) throw new AnalyticsException("RANGE_INVALID"); // TR-01: bỏ trần 400 ngày
         var cutoff = clock.GetUtcNow();
-        var (pts, unit, source, expected, truncated) = await SeriesAsync(projectId, measurementId, from, to, cutoff, p, ct);
+        var (pts, unit, source, expected, truncated) = await SeriesAsync(projectId, measurementId, from, to, cutoff, p, ct, ScreenMaxPoints);
 
         // Dấu vân tay đầu vào (ALG-17): phạm vi + tham số + phiên bản + (khóa, giá trị) đã sắp xếp. Mốc cutoff không vào fingerprint để cùng dữ liệu → cùng phiên.
         var fp = Fingerprint(projectId, measurementId, from, to, p, pts);

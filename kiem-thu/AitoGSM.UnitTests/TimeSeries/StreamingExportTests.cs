@@ -157,6 +157,33 @@ public sealed class StreamingExportTests
 }
 
 /// <summary>
+/// TR-05 (rà soát trần dữ liệu 23/12/2026): xuất không còn trần 200 000 dòng/cảm biến → một cảm biến có thể vượt giới hạn 1 048 576 dòng/trang của Excel.
+/// Bộ ghi tự sang trang tiếp «Tên (2)», «Tên (3)»… (lặp dòng thông tin + tiêu đề), không bỏ dòng nào; gói vẫn hợp lệ OpenXML.
+/// </summary>
+public sealed class StreamingExportOverflowTests
+{
+    [Fact]
+    public void VuotSoDongMotTrang_TuSangTrangTiep_KhongMatDong()
+    {
+        using var ms = new MemoryStream();
+        using (var w = new DataWorkbookWriter(ms, 2, maxRowsPerSheet: 10))
+        {
+            w.BeginSheet("VW-01", ["thông tin 1", "thông tin 2", "thông tin 3"], ["Thời điểm", "Giá trị"]); // 4 dòng đầu → 6 dòng số liệu mỗi trang
+            for (var i = 0; i < 20; i++) w.WriteRow([new DateTime(2026, 1, 1).AddHours(i), i * 1.0]);
+            w.BeginSheet("VW-02", ["x"], ["Thời điểm", "Giá trị"]);
+            w.WriteRow([new DateTime(2026, 1, 1), 5.0]);
+        }
+        using var doc = SpreadsheetDocument.Open(new MemoryStream(ms.ToArray()), false);
+        var sheets = doc.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().ToList();
+        Assert.Equal(["VW-01", "VW-01 (2)", "VW-01 (3)", "VW-01 (4)", "VW-02"], sheets.Select(x => x.Name!.Value!));
+        var rows = sheets.Select(x => ((WorksheetPart)doc.WorkbookPart.GetPartById(x.Id!)).Worksheet.Descendants<Row>().Count()).ToList();
+        Assert.All(rows, n => Assert.True(n <= 10));
+        Assert.Equal(20, rows.Take(4).Sum(n => n - 4));          // đủ 20 dòng số liệu, mỗi trang lặp 4 dòng đầu
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(doc));
+    }
+}
+
+/// <summary>
 /// Đo bộ nhớ là đo TOÀN TIẾN TRÌNH → chạy riêng, KHÔNG song song với test khác (trước đây chập chờn 1/3 lần khi chạy cả bộ).
 /// xUnit chạy các bộ DisableParallelization sau khi các bộ song song đã xong.
 /// </summary>

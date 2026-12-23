@@ -36,7 +36,7 @@ public sealed record SeriesSummaryDto(Guid MeasurementId, string Label, string U
 public static class SeriesEndpoints
 {
     /// <summary>Số chuỗi tối đa mỗi lần: 10 cảm biến cùng loại + đại lượng thêm + mực nước hồ (chủ dự án 04/12/2026 – trước 4).</summary>
-    public const int MaxSensors = 12;
+
 
     public static IEndpointRouteBuilder MapSeriesEndpoints(this IEndpointRouteBuilder app)
     {
@@ -113,7 +113,7 @@ public static class SeriesEndpoints
             if (!TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var zone)) return ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Múi giờ không hợp lệ.");
             bool withRaw = raw ?? true, withQ = quality ?? true, withRejected = rejected ?? false;
             var project = await db.Projects.AsNoTracking().SingleAsync(x => x.ProjectId == projectId, ct);
-            // QM-12: XUẤT THEO LUỒNG. Bước 1 – mỗi cảm biến một truy vấn đếm (trong ExportMaxRows dòng mới nhất như trước) để dòng đầu tệp và nhật ký có số dòng;
+            // QM-12: XUẤT THEO LUỒNG. Bước 1 – mỗi cảm biến một truy vấn đếm (toàn bộ – TR-05) để dòng đầu tệp và nhật ký có số dòng;
             // bước 2 – ghi nhật ký; bước 3 – ghi tệp dần ra phản hồi theo từng cửa sổ thời gian ~ExportWindowRows dòng (mỗi cửa sổ một truy vấn nhỏ,
             // số đo gốc đọc theo phép đo đầu vào). Không dựng 12 × 200 000 dòng trong bộ nhớ (API mem_limit 512m); nội dung tệp giữ y hệt.
             var plans = new List<(SeriesColumn C, ExportStats S, bool Truncated, IReadOnlyCollection<Guid> Inputs)>();
@@ -125,8 +125,8 @@ public static class SeriesEndpoints
                 reviews = await LoadReviewsAsync(db, projectId, ctx!.Columns.Select(c => c.MeasurementId).ToList(), from, to, ct);
                 foreach (var c in ctx!.Columns)
                 {
-                    var s = await q.ExportStatsAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, ExportMaxRows, ct, Overlay(reviews, c.MeasurementId));
-                    if (s.N >= ExportMaxRows) truncated = true; // như trước: đã cắt ở một cảm biến thì dòng thông tin các trang sau cũng ghi «BỊ CẮT»
+                    // TR-05: đếm toàn bộ – không còn trần 200 000 dòng/cảm biến (Excel tự sang trang tiếp khi vượt 1 048 576 dòng)
+                    var s = await q.ExportStatsAsync(projectId, c.MeasurementId, c.Engineering, r, ctx.Timezone, from, to, 0, ct, Overlay(reviews, c.MeasurementId));
                     total += withRejected ? s.N : s.Kept;
                     var inputs = withRaw && r == DataSeriesQueries.Raw && c.Engineering ? await FormulaInputs.MeasurementsAsync(db, c.MeasurementId, ct) : [];
                     plans.Add((c, s, truncated, inputs));
@@ -140,6 +140,19 @@ public static class SeriesEndpoints
             var exportedAt = clock.GetUtcNow();
             var windowRows = Math.Max(1, config.GetValue("TimeSeries:ExportWindowRows", ExportWindowRows));
 
+            // TR-05: một cửa sổ (mới → cũ). Cửa sổ chia theo giả định số liệu đều; đoạn đo dày bất thường chạm WindowSafetyRows → chia đôi tiếp
+            // (trước: cắt lặng lẽ ở 200 000 dòng).
+            async Task<List<SeriesRow>> ReadWindow(SeriesColumn c, DateTimeOffset a, DateTimeOffset b)
+            {
+                var rows = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, tzProject, a, b, b, WindowSafetyRows, ct, review: Overlay(reviews, c.MeasurementId));
+                if (rows.Count < WindowSafetyRows || (b - a).TotalMilliseconds < 2 || r != DataSeriesQueries.Raw) return rows;
+                var mid = new DateTimeOffset((a.UtcTicks + (b.UtcTicks - a.UtcTicks) / 2) / TimeSpan.TicksPerMillisecond * TimeSpan.TicksPerMillisecond, TimeSpan.Zero);
+                if (mid <= a) mid = a.AddMilliseconds(1);
+                var newer = await ReadWindow(c, mid, b);
+                newer.AddRange(await ReadWindow(c, a, mid));
+                return newer;
+            }
+
             // Các dòng (đã định dạng ô) của một cảm biến, cũ → mới, theo từng cửa sổ; trả từng lô để ghi ngay.
             async IAsyncEnumerable<List<object?[]>> Batches((SeriesColumn C, ExportStats S, bool Truncated, IReadOnlyCollection<Guid> Inputs) pl)
             {
@@ -149,7 +162,7 @@ public static class SeriesEndpoints
                     : [(from, to)]; // Giờ/Ngày/Tuần: ít dòng (≤ 87 600 giờ / 10 năm) – một truy vấn, không cắt ngang ô gộp
                 foreach (var (a, b) in windows)
                 {
-                    var rows = await q.PageAsync(projectId, c.MeasurementId, c.Engineering, r, tzProject, a, b, b, ExportMaxRows, ct, review: Overlay(reviews, c.MeasurementId));
+                    var rows = await ReadWindow(c, a, b);
                     rows.Reverse();
                     if (!withRejected) rows = rows.Where(x => x.Quality is not ("REJECTED" or "INVALID")).ToList();
                     if (rows.Count == 0) continue;
@@ -186,7 +199,7 @@ public static class SeriesEndpoints
                 {
                     $"AitoGSM – dự án {project.Code} · cảm biến {c.Label} ({c.Unit}) · {(c.Engineering ? "giá trị kỹ thuật" : "số đo gốc")}",
                     $"Khoảng: {TimeZoneInfo.ConvertTime(from, zone):yyyy-MM-dd HH:mm} – {TimeZoneInfo.ConvertTime(to, zone):yyyy-MM-dd HH:mm} · múi giờ {zoneId} · xem theo {r}",
-                    $"Xuất lúc {TimeZoneInfo.ConvertTime(exportedAt, zone):yyyy-MM-dd HH:mm} bởi tài khoản {scope.AccountId} · {count} dòng{(withRejected ? " (gồm số bị loại)" : "")}{(pl.Truncated ? " – BỊ CẮT, thu hẹp khoảng thời gian" : "")}",
+                    $"Xuất lúc {TimeZoneInfo.ConvertTime(exportedAt, zone):yyyy-MM-dd HH:mm} bởi tài khoản {scope.AccountId} · {count} dòng{(withRejected ? " (gồm số bị loại)" : "")}",
                 };
                 return (header, info);
             }
@@ -253,8 +266,8 @@ public static class SeriesEndpoints
         return app;
     }
 
-    /// <summary>Số dòng tối đa mỗi cảm biến trong một lần xuất (GD-5).</summary>
-    public const int ExportMaxRows = 200_000;
+    /// <summary>TR-05: số dòng tối đa đọc một lần trong MỘT cửa sổ xuất (bảo vệ bộ nhớ) – chạm mức này thì chia đôi cửa sổ; tổng số dòng xuất không giới hạn.</summary>
+    public const int WindowSafetyRows = 200_000;
     /// <summary>QM-12: số dòng mỗi cửa sổ khi xuất theo luồng (cấu hình TimeSeries:ExportWindowRows).</summary>
     public const int ExportWindowRows = 5_000;
     /// <summary>Số mốc tối đa mỗi trang chuỗi (GD-v3 3.1: 30 ngày × chu kỳ 5 phút = 8 640 mốc vẽ trọn).</summary>
@@ -302,10 +315,11 @@ public static class SeriesEndpoints
         if (scope is null || !scope.CanRead(projectId)) return (null, ApiProblem.NotFound(http));
         var list = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty).Distinct().ToList();
-        if (list.Count is 0 or > MaxSensors || list.Contains(Guid.Empty))
-            return (null, ApiProblem.Of(http, 422, "VALIDATION_ERROR", $"Chọn 1–{MaxSensors} cảm biến."));
-        if (from >= to || to - from > SeriesSchedule.MaxRange) // GD-v3 3.1 (mục 41): tối đa 10 năm
-            return (null, ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Khoảng thời gian không hợp lệ (tối đa 10 năm)."));
+        // TR-05 (23/12/2026): bỏ trần 12 cảm biến và 10 năm – số liệu đọc/ghi theo lô (xuất theo luồng, trang theo con trỏ)
+        if (list.Count == 0 || list.Contains(Guid.Empty))
+            return (null, ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Chọn ít nhất 1 cảm biến."));
+        if (from >= to)
+            return (null, ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Khoảng thời gian không hợp lệ."));
         var meas = await (from m in db.Measurements.AsNoTracking()
                           join qd in db.QuantityDefinitions.AsNoTracking() on m.QuantityId equals qd.QuantityId
                           join p in db.MonitoringPoints.AsNoTracking() on m.PointId equals p.PointId into pj
@@ -378,7 +392,7 @@ public static class SeriesEndpoints
                 .Select(s => Guid.TryParse(s, out var x) ? x : Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToList();
             var rows = await db.ReadingReviews.AsNoTracking()
                 .Where(v => v.ProjectId == projectId && list.Contains(v.MeasurementId) && v.MeasuredAt >= from && v.MeasuredAt < to)
-                .OrderByDescending(v => v.MeasuredAt).Take(5000)
+                .OrderByDescending(v => v.MeasuredAt) // TR-05: đủ mọi quyết định xem xét (trước 5 000 mới nhất, không báo)
                 .Select(v => new ReadingReviewDto(v.MeasurementId, v.MeasuredAt, v.Decision, v.Note, v.ReviewedBy, null, v.ReviewedAt)).ToListAsync(ct);
             return Results.Ok(rows);
         });

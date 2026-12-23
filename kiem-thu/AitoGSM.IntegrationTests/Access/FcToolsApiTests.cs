@@ -70,7 +70,7 @@ public sealed class FcToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         Assert.True((await pdf.Content.ReadAsByteArrayAsync()).Length > 5_000);
         var docx = await c.PostAsJsonAsync("/api/v1/tools/fc/model/report?format=docx", Dam("HST"));
-        Assert.Equal(HttpStatusCode.Forbidden, docx.StatusCode); // Word dành cho bậc có email
+        Assert.Equal(HttpStatusCode.OK, docx.StatusCode); // TR-02: Word / Excel mở cho mọi bậc
     }
 
     [PostgresFact]

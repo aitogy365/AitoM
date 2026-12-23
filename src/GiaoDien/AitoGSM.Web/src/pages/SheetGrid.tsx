@@ -1,7 +1,7 @@
 import { chepKhungKetQua } from '../chepketqua'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '../icons'
-import { cleanNum, fold, readTextFile, readXlsx, smartPaste, splitCells, toCsv, toNum, toTsv, type ColSpec, type PasteResult, type SheetData } from './sheet'
+import { cleanNum, fold, readTextFile, readXlsx, smartPaste, splitCells, tidyRows, toCsv, toNum, toTsv, type ColSpec, type PasteResult, type SheetData } from './sheet'
 
 /**
  * Bảng nhập kiểu Excel cho Tools (chủ dự án 28/11/2026): dán thông minh (nhận cột theo tiêu đề, bỏ STT/tiêu đề, chuẩn hóa số),
@@ -78,24 +78,23 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
   const n = Math.max(minRows, rows.length + 5) + extra
   const width = cols.length
 
-  const tidy = useCallback((r: string[][]) => {
-    const x = r.map(a => autoWidth ? a.map(v => v ?? '') : cols.map((_, j) => a[j] ?? ''))
-    while (x.length && x[x.length - 1].every(v => !v.trim())) x.pop()
-    return x
-  }, [cols, autoWidth])
+  const tidy = useCallback((r: string[][], wide?: boolean) =>
+    autoWidth ? tidyRows(r.map(a => a.map(v => v ?? '')), 0, true) : tidyRows(r, cols.length, !!wide), [cols, autoWidth])
   const parse = (text: string, cs: ColSpec[]): PasteResult => {
     if (autoWidth) return { rows: splitCells(text).cells, mapped: [], skipped: 0, delimiter: '' }
     if (onCells && cs.length === cols.length) {
       const sp = splitCells(text); const got = onCells(sp.cells)
-      if (got) return { rows: got.map(r => r.map((v, j) => cols[j] && cols[j].kind !== 'text' && cols[j].kind !== 'angle' && Number.isFinite(toNum(v)) ? cleanNum(v) : (v ?? '').trim())), mapped: [], skipped: sp.cells.length - got.length, delimiter: sp.delimiter }
+      // TR-04: trang có thể mở thêm cột (vd. kỳ đo) – cột vượt lưới hiện tại theo kiểu cột cuối, KHÔNG bị cắt (wide)
+      const kindAt = (j: number) => (cols[j] ?? cols[cols.length - 1])?.kind
+      if (got) return { rows: got.map(r => r.map((v, j) => kindAt(j) && kindAt(j) !== 'text' && kindAt(j) !== 'angle' && Number.isFinite(toNum(v)) ? cleanNum(v) : (v ?? '').trim())), mapped: [], skipped: sp.cells.length - got.length, delimiter: sp.delimiter, wide: true }
     }
     return smartPaste(text, cs)
   }
   /** Ghi thay đổi (lưu bản cũ để hoàn tác). coalesce: gõ liên tục trong cùng một ô = một bước hoàn tác. */
-  const commit = useCallback((next: string[][], coalesce?: string) => {
+  const commit = useCallback((next: string[][], coalesce?: string, wide?: boolean) => {
     if (!coalesce || coalesce !== lastCell.current) { past.current.push(rows); if (past.current.length > 100) past.current.shift(); future.current = [] }
     lastCell.current = coalesce ?? ''
-    setRows(tidy(next))
+    setRows(tidy(next, wide))
   }, [rows, setRows, tidy])
   const undo = () => { const p = past.current.pop(); if (!p) return; future.current.push(rows); lastCell.current = ''; setRows(p) }
   const redo = () => { const f = future.current.pop(); if (!f) return; past.current.push(rows); lastCell.current = ''; setRows(f) }
@@ -135,8 +134,8 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
     // dán cả bảng (nhiều dòng) vào ô đầu tiên → THAY toàn bộ bảng: không để sót dòng cũ ở dưới
     const whole = at.r === 0 && at.c === 0 && res.rows.length > 1
     const next = whole ? [] : copyRows()
-    res.rows.forEach((row, i) => row.forEach((v, j) => { if (autoWidth || at.c + j < width) put(next, at.r + i, at.c + j, v) }))
-    commit(next)
+    res.rows.forEach((row, i) => row.forEach((v, j) => { if (autoWidth || res.wide || at.c + j < width) put(next, at.r + i, at.c + j, v) }))
+    commit(next, undefined, res.wide)
     setInfo(L.pasted(res.rows.length, res.mapped.join(', '), res.skipped) + (whole && rows.length > res.rows.length ? ' ' + L.replaced : ''))
     setAnchor({ r: at.r, c: at.c }); setFocus({ r: at.r + Math.max(0, res.rows.length - 1), c: Math.min(width - 1, at.c + Math.max(0, (res.rows[0]?.length ?? 1) - 1)) })
     return true
@@ -144,7 +143,7 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
 
   const loadCells = (cells: string[][], label: string) => {
     const res = parse(toTsv(cells), cols)
-    commit(res.rows)
+    commit(res.rows, undefined, res.wide)
     setInfo((label ? label + ' · ' : '') + L.pasted(res.rows.length, res.mapped.join(', '), res.skipped))
   }
   const importFile = async (f: File) => {
@@ -158,7 +157,7 @@ export function SheetGrid({ id, cols, rows, setRows, lang, issues, suggest, minR
       } else {
         const text = await readTextFile(f)
         const res = parse(text, cols)
-        commit(res.rows)
+        commit(res.rows, undefined, res.wide)
         setInfo(L.pasted(res.rows.length, res.mapped.join(', '), res.skipped))
       }
     } catch { setInfo(L.fileErr) }

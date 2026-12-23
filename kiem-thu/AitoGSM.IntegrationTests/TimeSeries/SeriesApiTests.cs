@@ -128,8 +128,11 @@ public sealed class SeriesApiTests(PostgresFixture fx) : IClassFixture<PostgresF
         Assert.Equal(HttpStatusCode.OK, (await viewer.GetAsync(basis + "&res=DAY")).StatusCode);       // khách hàng được cấp dự án: xem được
         var outsider = await User(fx.Seed.Outsider);
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(basis + "&res=DAY")).StatusCode); // dự án khác: 404 đồng nhất
-        var five = string.Join(",", Enumerable.Range(0, 13).Select(_ => Guid.NewGuid()));   // vượt giới hạn 12 chuỗi (04/12/2026: 10 cảm biến cùng loại + đại lượng thêm + mực nước hồ)
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync($"/api/v1/projects/{p}/data/series?ids={five}&from={Q(from)}&to={Q(to)}")).StatusCode);
+        // TR-05 (23/12/2026): bỏ trần 12 cảm biến và 10 năm – 13 mã lạ không còn 422 vì «quá nhiều» mà 404 (không thuộc dự án); khoảng 15 năm đọc được
+        var many = string.Join(",", Enumerable.Range(0, 13).Select(_ => Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.NotFound, (await a.GetAsync($"/api/v1/projects/{p}/data/series?ids={many}&from={Q(from)}&to={Q(to)}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await a.GetAsync($"/api/v1/projects/{p}/data/series?ids={m}&from={Q(to.AddYears(-15))}&to={Q(to)}&res=DAY")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync($"/api/v1/projects/{p}/data/series?ids={m}&from={Q(to)}&to={Q(from)}")).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.GetAsync(basis + "&res=MONTH")).StatusCode);
     }
 

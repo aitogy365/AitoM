@@ -57,19 +57,22 @@ export function DataTable({ project, id, from, to, tz, admin, rangeErr, sensors,
   const [rv, setRv] = useState<string | null>(null) // mốc đang xem xét
   const qfBox = useRef<HTMLDivElement>(null)
 
-  const load = async () => {
+  // TR-05: tải từng đợt MAX_ROWS dòng; còn nữa → nút «Tải thêm» (trước dừng hẳn ở 20 000 dòng)
+  const [cursor, setCursor] = useState<string | null>(null)
+  const load = async (append = false) => {
     if (rangeErr) return
     setError(null)
     try {
-      const out: DongBang<SeriesCell>[] = []
-      let before: string | null = null, c: SeriesColumn | null = null, more = true
-      while (more && out.length < MAX_ROWS) {
+      const out: DongBang<SeriesCell>[] = append ? [...(rows ?? [])] : []
+      let before: string | null = append ? cursor : null, c: SeriesColumn | null = append ? col : null, more = true
+      const stop = out.length + MAX_ROWS
+      while (more && out.length < stop) {
         const p = await api.dataSeries(project, [id], from, to, 'RAW', before, FETCH)
         c = p.columns[0] ?? c
         for (const r of p.rows) out.push({ t: r.t, cell: r.cells[0] ?? null })
         before = p.nextBefore; more = !!p.nextBefore
       }
-      setCol(c); setRows(out); setTruncated(more)
+      setCol(c); setRows(out); setTruncated(more); setCursor(before)
     } catch (e) { setError(e) }
   }
   useEffect(() => { void load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -156,7 +159,8 @@ export function DataTable({ project, id, from, to, tz, admin, rangeErr, sensors,
       </div>
       <div className="dh3-pager">
         <span className="muted small grow">{dongDem(pg, PAGE_SIZE, filtered.length, cnt.thieu, cnt.nghiVan)}
-          {truncated ? ' · ' + tx('Đã tải {a} dòng mới nhất – thu hẹp khoảng để xem đủ.', { a: MAX_ROWS.toLocaleString('vi-VN') }) : ''}</span>
+          {truncated ? ' · ' + tx('Đã tải {a} dòng mới nhất.', { a: (rows?.length ?? 0).toLocaleString('vi-VN') }) : ''}</span>
+        {truncated && <button type="button" onClick={() => void load(true)}>{tx('Tải thêm')}</button>}
         <button type="button" disabled={pg === 0} onClick={() => setPage(pg - 1)}><Icon name="ChevronLeft" />{tx('Trang trước')}</button>
         <button type="button" disabled={pg >= pages - 1} onClick={() => setPage(pg + 1)}>{tx('Trang sau')}<Icon name="ChevronRight" /></button>
       </div>

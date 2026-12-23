@@ -9,6 +9,7 @@ import { tenKenh, tenMuc } from '../canhbao'
 import { ds } from '../damsafe'
 import { msg, tx, type MsgRef, txOr } from '../lang/tx'
 import { soDo } from '../so'
+import { taiToanBo } from '../dulieu'
 import { LevelTag, LV_CLS, useProject } from './Alarms'
 
 // ------------------------------------------------------------------ Cài ngưỡng (hồ sơ giao diện v3 – 4.2): soạn ngay trên trang; Lưu nháp · Gửi phê duyệt · người duyệt khác người lập
@@ -257,8 +258,9 @@ function PreviewPanel({ project, m, form, open }: { project: string; m: Measurem
   useEffect(() => {
     setHist(null)
     const to = new Date(); const fromD = new Date(to.getTime() - 30 * 86400000)
-    const pull = (id: string) => api.dataSeries(project, [id], fromD.toISOString(), to.toISOString(), 'RAW', null, 5000)
-      .then(pg => pg.rows.flatMap(r => { const c = r.cells[0]; return c?.avg != null && (c.quality == null || c.quality === 'VALID') ? [{ t: new Date(r.t).getTime(), v: c.avg }] : [] }))
+    // TR-05: đọc hết 30 ngày theo trang (trước chỉ 5 000 số mới nhất – chu kỳ 5 phút chỉ còn ~17 ngày)
+    const pull = (id: string) => taiToanBo(before => api.dataSeries(project, [id], fromD.toISOString(), to.toISOString(), 'RAW', before, 10000))
+      .then(rows => rows.flatMap(r => { const c = r.cells[0]; return c?.avg != null && (c.quality == null || c.quality === 'VALID') ? [{ t: new Date(r.t).getTime(), v: c.avg }] : [] }))
     pull(m.measurementId).then(setHist, () => setHist([]))
     if (resMid) pull(resMid).then(setRes, () => setRes([])); else setRes([])
   }, [project, m.measurementId, resMid])

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   chenDongThieu, chonCamBien, xemRieng, TOI_DA_CHUOI, chuThichBieuDo, demBang, docKhoang, docKhoangNav, dongCoVanDe, dongDem, duongNguong, giaTriMacDinh, isoSangONhap, khoangMat,
-  khopTim, kiemTraKhoang, luuKhoang, mauHopLe, ngayGio, nhomChatLuong, oNhapSangIso, sapKe, sapTrang, tenTep, tomTatXuat, type DongBang,
+  khopTim, kiemTraKhoang, luuKhoang, taiToanBo, mauHopLe, ngayGio, nhomChatLuong, oNhapSangIso, sapKe, sapTrang, tenTep, tomTatXuat, type DongBang,
 } from './dulieu'
 
 const TZ = 'Asia/Ho_Chi_Minh'
@@ -25,11 +25,18 @@ describe('3.1 – khoảng thời gian', () => {
     m.set('aito.du-lieu.khoang.u3', '{"preset":"bậy"}')
     expect(docKhoang('u3', store).preset).toBe('30d')
   })
-  it('chặn Đến ≤ Từ và > 10 năm', () => {
+  it('chặn Đến ≤ Từ; TR-05: không còn trần 10 năm', () => {
     const a = new Date('2016-01-01T00:00:00Z')
     expect(kiemTraKhoang(a, new Date('2025-12-31T00:00:00Z'))).toBeNull()
-    expect(kiemTraKhoang(a, new Date('2026-02-01T00:00:00Z'))).not.toBeNull()
+    expect(kiemTraKhoang(new Date('2001-01-01T00:00:00Z'), new Date('2026-02-01T00:00:00Z'))).toBeNull() // 25 năm
     expect(kiemTraKhoang(a, a)).not.toBeNull()
+  })
+  it('TR-05: taiToanBo đọc hết các trang theo con trỏ (không dừng ở trang đầu 5 000 dòng)', async () => {
+    const pages: Record<string, { rows: number[]; nextBefore: string | null }> = { '': { rows: [5, 4], nextBefore: 'b1' }, b1: { rows: [3, 2], nextBefore: 'b2' }, b2: { rows: [1], nextBefore: null } }
+    const seen: (string | null)[] = []
+    const all = await taiToanBo(async (before: string | null) => { seen.push(before); return pages[before ?? ''] })
+    expect(all).toEqual([5, 4, 3, 2, 1])
+    expect(seen).toEqual([null, 'b1', 'b2'])
   })
   it('Giá trị mặc định Từng lần đo; 1 năm → trung bình ngày', () => {
     expect(giaTriMacDinh('30d')).toBe('RAW'); expect(giaTriMacDinh('1y')).toBe('DAY')

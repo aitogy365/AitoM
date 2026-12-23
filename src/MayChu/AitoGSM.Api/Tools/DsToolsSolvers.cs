@@ -494,10 +494,13 @@ public static partial class ToolsEndpoints
         var area = Stability.Geometry(poly).Area;
         var h = r.MeshSize > 0 ? r.MeshSize : Math.Sqrt(area / 400);
         var estNodes = area / (h * h * 0.433) / 2 + poly.Count;
-        if (estNodes > maxNodes) h = Math.Sqrt(area / ((maxNodes - poly.Count) * 2 * 0.433)) * 1.05;
+        double? coarsened = null;
+        if (estNodes > maxNodes) { coarsened = h; h = Math.Sqrt(area / ((maxNodes - poly.Count) * 2 * 0.433)) * 1.05; }
         Mesh2D mesh;
         try { mesh = Mesh2D.Build(poly, h); } catch (ArgumentException ex) { throw new ToolException(ex.Message); }
-        if (mesh.Nodes > maxNodes) throw new ToolException(Lx.T($"Lưới {mesh.Nodes} nút vượt giới hạn bậc hiện tại ({maxNodes}) – tăng bước lưới.", $"Mesh of {mesh.Nodes} nodes exceeds the current tier limit ({maxNodes}) – increase the mesh size."));
+        if (coarsened is { } h0) notes.Add(Lx.T($"Bước lưới yêu cầu {Fm(h0, 3)} m cho khoảng {Fm(estNodes, 0)} nút – vượt mức kỹ thuật {maxNodes} nút nên đã nới thành {Fm(h, 3)} m ({mesh.Nodes} nút).",
+            $"Requested mesh size {Fm(h0, 3)} m gives about {Fm(estNodes, 0)} nodes – above the technical limit of {maxNodes} nodes, so it was enlarged to {Fm(h, 3)} m ({mesh.Nodes} nodes)."));
+        if (mesh.Nodes > maxNodes) throw new ToolException(Lx.T($"Lưới {mesh.Nodes} nút vượt mức kỹ thuật ({maxNodes} nút) – tăng bước lưới.", $"Mesh of {mesh.Nodes} nodes exceeds the technical limit ({maxNodes} nodes) – increase the mesh size."));
         double[]? dT = null; string thermal;
         var temps = (r.Temps ?? []).Where(t => double.IsFinite(t.T)).Select(t => (t.X, t.Y, t.T)).ToList();
         if (temps.Count > 0 && r.TRef is { } tref && r.AlphaPerC > 0)

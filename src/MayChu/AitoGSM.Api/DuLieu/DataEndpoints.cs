@@ -101,30 +101,42 @@ public static class DataEndpoints
             var scope = (await http.ScopeAsync())!;
             if (!scope.Has(projectId, Capabilities.DataDownload)) return ApiProblem.Forbidden(http);
             var m = await db.Measurements.AsNoTracking().SingleAsync(x => x.MeasurementId == measurementId, ct);
-            IReadOnlyList<RawReadingRow> rows; long total;
-            try { (rows, total) = await data.ReadingsAsync(projectId, measurementId, f, t, DataQueryService.MaxRows, ct); }
+            // TR-05: TOÀN BỘ số đo gốc của khoảng, ghi theo luồng từng lô (trước: chỉ 5 000 dòng mới nhất, «BI CAT»)
+            long total;
+            try { total = await data.CountAsync(projectId, measurementId, f, t, ct); }
             catch (ClickHouseException) { return Unavailable(http); }
             var tz = TimeZoneInfo.FindSystemTimeZoneById(project!.Timezone);
-            var sb = new StringBuilder();
-            // Đầu tệp nêu rõ phạm vi, múi giờ, lớp dữ liệu và giới hạn (REQ-DAT-012).
-            sb.AppendLine(CultureInfo.InvariantCulture, $"# AitoGSM – du lieu goc (RAW), phep do {m.Code}, du an {project.Code}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"# Khoang (UTC): {f:yyyy-MM-ddTHH:mm:ssZ} – {t:yyyy-MM-ddTHH:mm:ssZ}; mui gio hien thi: {project.Timezone}; so dong: {rows.Count}/{total}{(total > rows.Count ? " (BI CAT – thu hep khoang thoi gian)" : "")}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"# Xuat luc {clock.GetUtcNow():yyyy-MM-ddTHH:mm:ssZ}; gia tri chua qua tinh toan ky thuat (G3)");
-            sb.AppendLine("measured_at_utc,measured_at_local,value,text_value,unit,timestamp_quality,quality_note,server_received_at_utc,source_sample_id,mapping_revision");
-            foreach (var r in rows.OrderBy(r => r.MeasuredAt))
-            {
-                var local = TimeZoneInfo.ConvertTime(new DateTimeOffset(r.MeasuredAt, TimeSpan.Zero), tz);
-                sb.Append(CultureInfo.InvariantCulture, $"{r.MeasuredAt:yyyy-MM-ddTHH:mm:ss.fffZ},{local:yyyy-MM-ddTHH:mm:ss.fffzzz},")
-                  .Append(r.RawNumber?.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(Csv(r.RawText ?? r.RawBool?.ToString())).Append(',')
-                  .Append(Csv(r.SourceUnit)).Append(',').Append(r.SourceTimestampQuality).Append(',').Append(Csv(r.QualitySource)).Append(',')
-                  .Append(CultureInfo.InvariantCulture, $"{r.ServerReceivedAt:yyyy-MM-ddTHH:mm:ss.fffZ},").Append(Csv(r.SourceSampleId)).Append(',')
-                  .Append(r.MappingRevision?.ToString(CultureInfo.InvariantCulture)).Append('\n');
-            }
             // GD-5 (3.2 – 47): ghi nhật ký người xuất
-            svc.Audit(scope.AccountId.ToString(), "data.export", "measurement", measurementId, projectId, new { format = "csv-raw", from = f, to = t, rows = rows.Count, total }, http.TraceIdentifier);
+            svc.Audit(scope.AccountId.ToString(), "data.export", "measurement", measurementId, projectId, new { format = "csv-raw", from = f, to = t, rows = total, total }, http.TraceIdentifier);
             await db.SaveChangesAsync(ct);
             var name = $"{project.Code}_{m.Code}_{f:yyyyMMdd}-{t:yyyyMMdd}.csv".Replace(' ', '_');
-            return Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray(), "text/csv; charset=utf-8", name);
+            var exportedAt = clock.GetUtcNow();
+            return Results.Stream(async body =>
+            {
+                await body.WriteAsync(Encoding.UTF8.GetPreamble(), ct);
+                await using var w = new StreamWriter(body, new UTF8Encoding(false), 64 * 1024, leaveOpen: true);
+                // Đầu tệp nêu rõ phạm vi, múi giờ, lớp dữ liệu (REQ-DAT-012).
+                await w.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"# AitoGSM – du lieu goc (RAW), phep do {m.Code}, du an {project.Code}"));
+                await w.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"# Khoang (UTC): {f:yyyy-MM-ddTHH:mm:ssZ} – {t:yyyy-MM-ddTHH:mm:ssZ}; mui gio hien thi: {project.Timezone}; so dong: {total}"));
+                await w.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"# Xuat luc {exportedAt:yyyy-MM-ddTHH:mm:ssZ}; gia tri chua qua tinh toan ky thuat (G3)"));
+                await w.WriteLineAsync("measured_at_utc,measured_at_local,value,text_value,unit,timestamp_quality,quality_note,server_received_at_utc,source_sample_id,mapping_revision");
+                var sb = new StringBuilder();
+                await foreach (var rows in data.ReadingsAllAsync(projectId, measurementId, f, t, DataQueryService.MaxRows, ct))
+                {
+                    sb.Clear();
+                    foreach (var r in rows)
+                    {
+                        var local = TimeZoneInfo.ConvertTime(new DateTimeOffset(r.MeasuredAt, TimeSpan.Zero), tz);
+                        sb.Append(CultureInfo.InvariantCulture, $"{r.MeasuredAt:yyyy-MM-ddTHH:mm:ss.fffZ},{local:yyyy-MM-ddTHH:mm:ss.fffzzz},")
+                          .Append(r.RawNumber?.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(Csv(r.RawText ?? r.RawBool?.ToString())).Append(',')
+                          .Append(Csv(r.SourceUnit)).Append(',').Append(r.SourceTimestampQuality).Append(',').Append(Csv(r.QualitySource)).Append(',')
+                          .Append(CultureInfo.InvariantCulture, $"{r.ServerReceivedAt:yyyy-MM-ddTHH:mm:ss.fffZ},").Append(Csv(r.SourceSampleId)).Append(',')
+                          .Append(r.MappingRevision?.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                    }
+                    await w.WriteAsync(sb, ct);
+                    await w.FlushAsync(ct);
+                }
+            }, "text/csv; charset=utf-8", name);
         });
 
         g.MapGet("/projects/{projectId:guid}/data/log", async (HttpContext http, Guid projectId, DateTimeOffset? from, DateTimeOffset? to,
@@ -178,8 +190,8 @@ public static class DataEndpoints
         if (!await db.Measurements.AnyAsync(m => m.MeasurementId == measurementId && m.ProjectId == projectId, ct))
             return (ApiProblem.NotFound(http), null, default, default); // phép đo dự án khác → 404 đồng nhất
         var t = to ?? clock.GetUtcNow(); var f = from ?? t.AddDays(-7);
-        if (f >= t || t - f > TimeSpan.FromDays(400))
-            return (ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Khoảng thời gian không hợp lệ (tối đa 400 ngày)."), null, default, default);
+        if (f >= t) // TR-05: bỏ trần 400 ngày (trang xem có LIMIT + con trỏ; tải CSV ghi theo luồng)
+            return (ApiProblem.Of(http, 422, "VALIDATION_ERROR", "Khoảng thời gian không hợp lệ."), null, default, default);
         return (null, project, f, t);
     }
 

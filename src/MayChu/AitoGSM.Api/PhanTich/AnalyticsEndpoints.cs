@@ -74,8 +74,8 @@ public static class AnalyticsEndpoints
             var scope = await http.ScopeAsync();
             if (scope is null || !scope.CanRead(projectId)) return ApiProblem.NotFound(http);
             if (!await db.Measurements.AnyAsync(m => m.MeasurementId == measurementId && m.ProjectId == projectId, ct)) return ApiProblem.NotFound(http);
-            if (to <= from || to - from > TimeSpan.FromDays(400)) return ApiProblem.Of(http, 422, "RANGE_INVALID", "Khoảng thời gian không hợp lệ.");
-            var (pts, unit, source, expected, truncated) = await svc.SeriesAsync(projectId, measurementId, from.ToUniversalTime(), to.ToUniversalTime(), clock.GetUtcNow(), new AnalysisParams(), ct);
+            if (to <= from) return ApiProblem.Of(http, 422, "RANGE_INVALID", "Khoảng thời gian không hợp lệ."); // TR-01: bỏ trần 400 ngày
+            var (pts, unit, source, expected, truncated) = await svc.SeriesAsync(projectId, measurementId, from.ToUniversalTime(), to.ToUniversalTime(), clock.GetUtcNow(), new AnalysisParams(), ct, svc.ScreenMaxPoints);
             return Results.Ok(new
             {
                 unit, source, expectedSeconds = expected, truncated,

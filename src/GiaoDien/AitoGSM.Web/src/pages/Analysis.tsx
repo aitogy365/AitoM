@@ -71,7 +71,7 @@ function ChartTab({ project, a, b, setB, meas, from, to, tz }: { project: string
       .then(list => {
         setSeries(list.map(({ id, s }) => ({ label: meas.find(m => m.measurementId === id)?.code ?? id, unit: s.unit, points: s.points, gaps: s.gaps })))
         const s0 = list[0]?.s
-        if (s0) setInfo(tx('{a} số đo · {b} khoảng thiếu · {c} điểm không đưa vào phân tích (nghi vấn/không hợp lệ/trùng/xung đột){d}', { a: s0.points.length, b: s0.gaps.length, c: s0.points.filter(p => !p.inc).length, d: s0.truncated ? tx(' · đã cắt ở 20.000 điểm') : '' }))
+        if (s0) setInfo(tx('{a} số đo · {b} khoảng thiếu · {c} điểm không đưa vào phân tích (nghi vấn/không hợp lệ/trùng/xung đột){d}', { a: s0.points.length, b: s0.gaps.length, c: s0.points.filter(p => !p.inc).length, d: s0.truncated ? tx(' · chuỗi rất dài – đang dùng phần số liệu mới nhất (trần an toàn bộ nhớ, cấu hình được)') : '' }))
       }, setError)
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (

@@ -117,7 +117,6 @@ public sealed class ForecastService(AitoDbContext db, AnalyticsService analytics
         var val = Asaoka.Validate(s.Points, from, to, p, r.MaxH, seed);
         var (accStatus, reasons) = Asaoka.Accept(fit, val, r.Acceptance);
         var warnings = w.Concat(fit.Warnings).ToList();
-        if (s.Truncated) warnings.Add(new("TRUNCATED", $"Chuỗi vượt {AnalyticsService.MaxPoints} điểm – chỉ dùng phần đầu; thu hẹp cửa sổ."));
         var status = w.Any(x => x.Code == ForecastCodes.LoadStageChanged) ? ForecastStatus.DataInvalid : !fit.Identified ? fit.Status : accStatus;
         var result = new
         {

@@ -254,7 +254,7 @@ export const EN = {
   'Xu thế & Bất thường': 'Trends & Anomalies',
   'Dự án chưa có cảm biến.': 'This project has no sensors yet.',
   '{a} số đo · {b} khoảng thiếu · {c} điểm không đưa vào phân tích (nghi vấn/không hợp lệ/trùng/xung đột){d}': '{a} readings · {b} gaps · {c} points excluded from analysis (suspect/invalid/duplicate/conflict){d}',
-  ' · đã cắt ở 20.000 điểm': ' · truncated at 20,000 points',
+  ' · chuỗi rất dài – đang dùng phần số liệu mới nhất (trần an toàn bộ nhớ, cấu hình được)': ' · very long series – using the latest data (memory safety limit, configurable)',
   'So sánh với': 'Compare with',
   '— không —': '— none —',
   'Đang tải…': 'Loading…',

@@ -2,6 +2,7 @@ import { boYeuCau } from '../moinhat'
 import { soDo } from '../so'
 import { docToaDo, khoangCachM } from '../toado'
 import { NHAN_DIEM_LAYOUT } from '../bando-nhan'
+import { banVeGeoJson, type BanVeWgs } from './banvebando'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, LayerSpecification, Map as MlMap, MapLayerMouseEvent, StyleSpecification } from 'maplibre-gl'
@@ -81,7 +82,8 @@ interface PointCardData {
   freshness: { state: string; reason: string; ageSeconds: number | null }
 }
 interface Reservoir { pointId: string; code: string; measurementId: string; value: number | null; unit: string; measuredAt: string | null; coordinates: [number, number] | null }
-interface DrawingOverlay { drawingId: string; name: string; code: string | null; url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] }
+/** IMAGE: ảnh mặt bằng đã nắn (4 góc kinh/vĩ); VECTOR (GL-BD): mặt bằng CAD có hệ tọa độ – nét đã đổi kinh/vĩ lấy ở url. */
+interface DrawingOverlay { drawingId: string; name: string; code: string | null; type?: 'IMAGE' | 'VECTOR'; url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] | null }
 
 async function get<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => { throw new ApiError(0, 'NETWORK', 'network') })
@@ -117,7 +119,7 @@ const L = {
     level: 'Mức', noLatLon: 'dự án chưa có tọa độ', allHint: 'Bấm một dự án để xem cảnh báo của dự án đó.',
     // v3 Bản đồ 2.2 (hồ sơ giao diện v3 trang 21–23)
     layerGroup: 'Lớp hiển thị', lyPoints: 'Điểm đo', lyDevices: 'Thiết bị', lyCamera: 'Camera', lyDrawing: 'Bản vẽ', lyContour: 'Đường đồng mức lún',
-    opacity: 'Độ mờ', noOverlay: 'Chưa có bản vẽ mặt bằng dạng ảnh đã nắn và có hệ tọa độ (nắn ở Đồ họa).',
+    opacity: 'Độ mờ', noOverlay: 'Chưa có bản vẽ mặt bằng có hệ tọa độ (DWG/DXF khai hệ tọa độ, hoặc ảnh đã nắn ở Đồ họa).',
     contourLocked: 'Nội suy không gian đang khóa – cần kỹ sư duyệt điều kiện kỹ thuật (QĐ-GIS04-03).', contourNeed: 'Đường đồng mức lún cần ≥ 4 mốc lún có số mới.', interp: 'nội suy',
     searchPh: 'Tìm điểm, đi tới tọa độ…', zoomIn: 'Phóng to', zoomOut: 'Thu nhỏ', bmSat: 'Ảnh vệ tinh', bmSatNone: 'Máy chủ chưa có nguồn ảnh vệ tinh được phép dùng (cần tệp ảnh có giấy phép).',
     legendL: 'Chú giải', lgRed: 'Đỏ', lgOrange: 'Cam', lgYellow: 'Vàng', lgOk: 'Không vượt ngưỡng', lgLost: 'Mất dữ liệu', lgNone: 'Chưa cấu hình ngưỡng', lgCluster: 'Cụm điểm',
@@ -151,7 +153,7 @@ const L = {
     level: 'Level', noLatLon: 'projects without coordinates', allHint: 'Click a project to see its alarms.',
     // v3 Bản đồ 2.2
     layerGroup: 'Layers', lyPoints: 'Points', lyDevices: 'Devices', lyCamera: 'Camera', lyDrawing: 'Drawing', lyContour: 'Settlement contours',
-    opacity: 'Opacity', noOverlay: 'No georeferenced plan image with a coordinate system yet (georeference it in Drawings).',
+    opacity: 'Opacity', noOverlay: 'No plan drawing with a coordinate system yet (DWG/DXF with a declared CRS, or an image georeferenced in Drawings).',
     contourLocked: 'Spatial interpolation is locked – requires engineer-approved technical conditions (QĐ-GIS04-03).', contourNeed: 'Settlement contours need ≥ 4 settlement points with recent data.', interp: 'interpolated',
     searchPh: 'Find a point, go to coordinates…', zoomIn: 'Zoom in', zoomOut: 'Zoom out', bmSat: 'Satellite', bmSatNone: 'No licensed satellite imagery installed on the server.',
     legendL: 'Legend', lgRed: 'Red', lgOrange: 'Orange', lgYellow: 'Yellow', lgOk: 'Within thresholds', lgLost: 'Data lost', lgNone: 'No threshold configured', lgCluster: 'Cluster',
@@ -456,7 +458,11 @@ export function MapPage({ me }: { me: Me }) {
     get<{ layers: Layer[] }>(`/api/v1/projects/${project}/map/layers`).then(neu(r => setLayerList(r.layers)), neu(setError))
     get<{ items: Unlocated[] }>(`/api/v1/projects/${project}/map/unlocated`).then(neu(r => setUnlocated(r.items)), neu(setError))
     get<{ reservoir: Reservoir | null }>(`/api/v1/projects/${project}/map/reservoir`).then(neu(r => setReservoir(r.reservoir)), neu(() => setReservoir(null)))
-    get<{ items: DrawingOverlay[] }>(`/api/v1/projects/${project}/map/drawing-overlays`).then(neu(r => setOverlays(r.items)), neu(() => setOverlays([])))
+    get<{ items: DrawingOverlay[] }>(`/api/v1/projects/${project}/map/drawing-overlays`).then(neu(r => {
+      setOverlays(r.items)
+      // GL-BD: có mặt bằng CAD (thân đập, tràn, cống…) → bật sẵn lớp bản vẽ để bản đồ thấy ngay hình công trình
+      if (r.items.some(o => o.type === 'VECTOR')) setShow(s => ({ ...s, ve: true }))
+    }), neu(() => setOverlays([])))
     return () => { alive = false }
   }, [project])
 
@@ -630,22 +636,46 @@ export function MapPage({ me }: { me: Me }) {
     if (on && !quantity) { const c = daiLuongLun(quantities.map(x => x.code)); if (c) setQuantity(c) }
   }
 
-  // 2.2 – 20: lớp bản vẽ nền (ảnh mặt bằng đã nắn) + độ mờ
+  // 2.2 – 20: lớp bản vẽ nền (ảnh mặt bằng đã nắn; GL-BD: + mặt bằng CAD dạng nét) + độ mờ
+  const veCache = useRef(new Map<string, ReturnType<typeof banVeGeoJson>>())
   useEffect(() => {
     const map = mapRef.current; if (!map || !ready) return
-    const ids = (map.getStyle().layers ?? []).filter(l => l.id.startsWith('ban-ve-')).map(l => l.id)
-    for (const id of ids) { map.removeLayer(id); if (map.getSource(id)) map.removeSource(id) }
+    const go = () => {
+      const ids = (map.getStyle().layers ?? []).filter(l => l.id.startsWith('ban-ve-')).map(l => l.id)
+      for (const id of ids) map.removeLayer(id)
+      for (const id of Object.keys(map.getStyle().sources ?? {})) if (id.startsWith('ban-ve-')) map.removeSource(id)
+    }
+    go()
     if (!show.ve) return
+    let alive = true
     const before = map.getLayer('canh-bao-nhay') ? 'canh-bao-nhay' : undefined
     overlays.forEach((o, i) => {
       const id = `ban-ve-${i}`
+      if (o.type === 'VECTOR') {
+        const add = (g: ReturnType<typeof banVeGeoJson>) => {
+          if (!alive || map.getSource(id)) return
+          map.addSource(id, { type: 'geojson', data: g as unknown as SourceData })
+          map.addLayer({ id, type: 'line', source: id, filter: ['==', ['geometry-type'], 'LineString'],
+            paint: { 'line-color': ['get', 'color'], 'line-width': 1.4, 'line-opacity': veOpacity } }, before)
+          if (basemap?.glyphsUrl) map.addLayer({ id: `${id}-chu`, type: 'symbol', source: id, filter: ['==', ['geometry-type'], 'Point'], minzoom: 15,
+            layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Medium'], 'text-size': 11 },
+            paint: { 'text-color': ['get', 'color'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.2, 'text-opacity': veOpacity } }, before)
+        }
+        const c = veCache.current.get(o.url)
+        if (c) add(c)
+        else get<BanVeWgs>(o.url).then(v => { const g = banVeGeoJson(v); veCache.current.set(o.url, g); add(g) }, () => { /* bản vẽ lỗi: bỏ qua, lớp khác vẫn hiện */ })
+        return
+      }
+      if (!o.coordinates) return
       map.addSource(id, { type: 'image', url: window.location.origin + o.url, coordinates: o.coordinates })
       map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': veOpacity, 'raster-fade-duration': 0 } }, before)
     })
+    return () => { alive = false }
   }, [show.ve, overlays, ready]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const map = mapRef.current; if (!map || !ready) return
-    for (const l of map.getStyle().layers ?? []) if (l.id.startsWith('ban-ve-')) map.setPaintProperty(l.id, 'raster-opacity', veOpacity)
+    for (const l of map.getStyle().layers ?? []) if (l.id.startsWith('ban-ve-'))
+      map.setPaintProperty(l.id, l.type === 'raster' ? 'raster-opacity' : l.type === 'line' ? 'line-opacity' : 'text-opacity', veOpacity)
   }, [veOpacity, ready])
 
   // Nhãn hồ «Hồ chứa · mực nước 158,34 m (07:00)» – đặt tại điểm đo mực nước hồ nếu đã định vị (không cần phông bản đồ)

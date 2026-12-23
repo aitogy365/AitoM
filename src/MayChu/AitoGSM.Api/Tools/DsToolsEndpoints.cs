@@ -105,8 +105,9 @@ public static partial class ToolsEndpoints
 
     private static int SeepCount(DsSeepIn r) => (r.Piezos?.Count ?? 0) + (r.Flow?.Count ?? 0) + (r.Drain?.Count ?? 0) + (r.Uplift?.Points?.Count ?? 0);
     private static int ThermCount(DsThermIn r) => (r.Joint?.Count ?? 0) + (r.Strains?.Count ?? 0) + (r.Series?.Count ?? 0);
-    /// <summary>Số nút lưới FEM tối đa theo bậc (tính nặng – bảo vệ máy chủ).</summary>
-    private static int FemNodes(ToolLimits lim) => lim.Tier == Guest.Tier ? 1500 : lim.Tier == Email.Tier ? 6000 : 20000;
+    /// <summary>TR-02: số nút lưới FEM tối đa – một mức kỹ thuật CHUNG cho mọi bậc (giải hệ thưa; bảo vệ bộ nhớ máy chủ), không còn phân theo bậc.
+    /// Bước lưới quá nhỏ → tự nới bước và GHI CHÚ trong kết quả (không lặng lẽ đổi lưới).</summary>
+    private static int FemNodes(ToolLimits lim) => 20000;
 
     // ---------------------------------------------------------------- tiện ích định dạng
     private static string Fm(double v, int dp = 2) => double.IsFinite(v) ? v.ToString("N" + dp, CultureInfo.CurrentCulture) : "—";

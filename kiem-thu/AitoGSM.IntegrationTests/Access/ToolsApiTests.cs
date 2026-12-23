@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AitoGSM.IntegrationTests.Access;
 
 /// <summary>
-/// Menu Tools công khai (chủ dự án 27/11/2026): không đăng nhập vẫn tính được; giới hạn bậc vãng lai; PDF cho mọi bậc, Word/Excel sau khi để lại email;
+/// Menu Tools công khai (chủ dự án 27/11/2026): không đăng nhập vẫn tính được; TR-02 (23/12/2026): không trần số liệu, PDF / Word / Excel cho mọi bậc, chỉ giới hạn lượt/giờ;
 /// không lưu số liệu (chỉ đếm lượt + email tự nguyện); chống CSRF.
 /// </summary>
 public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFixture>
@@ -150,16 +150,24 @@ public sealed class ToolsApiTests(PostgresFixture fx) : IClassFixture<PostgresFi
         Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
         Assert.Contains("trùng nhau", await bad.Content.ReadAsStringAsync());
 
-        // vượt cỡ bậc vãng lai → 403 + gợi ý để lại email
+        // TR-02 (23/12/2026): bỏ trần số liệu theo bậc – khách vãng lai tính được chuỗi dài hơn trần cũ của bậc vãng lai (300) và bậc email (3 000)
         var big = await c.PostAsJsonAsync("/api/v1/tools/settlement", Settle(301));
-        Assert.Equal(HttpStatusCode.Forbidden, big.StatusCode);
-        Assert.Contains("Để lại email", await big.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, big.StatusCode);
+        var huge = await c.PostAsJsonAsync("/api/v1/tools/settlement", Settle(3_001));
+        Assert.Equal(HttpStatusCode.OK, huge.StatusCode);
+        Assert.DoesNotContain("TOOL_LIMIT", await huge.Content.ReadAsStringAsync());
 
         var pdf = await c.PostAsJsonAsync("/api/v1/tools/level-fixed/report?format=pdf", Level());
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
+        // TR-02: Word / Excel mở cho mọi bậc (không còn khóa sau email)
         var docxGuest = await c.PostAsJsonAsync("/api/v1/tools/level-fixed/report?format=docx", Level());
-        Assert.Equal(HttpStatusCode.Forbidden, docxGuest.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, docxGuest.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/v1/tools/settlement/report?format=xlsx", Settle(301))).StatusCode);
+        var catGuest = (await (await c.GetAsync("/api/v1/tools/catalog")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("tier");
+        Assert.True(catGuest.GetProperty("office").GetBoolean());
+        Assert.Equal(0, catGuest.GetProperty("hstRows").GetInt32());   // 0 = không giới hạn
+        Assert.Equal(0, catGuest.GetProperty("levelObs").GetInt32());
 
         // để lại email → mã → Word/Excel + cỡ lớn hơn
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.PostAsJsonAsync("/api/v1/tools/register", new { email = "khach@thu.vn", consent = false })).StatusCode);

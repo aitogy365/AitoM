@@ -60,5 +60,8 @@ describe('GD-v3 6.1 – danh mục Tools theo hồ sơ v3 trang 51–53', () => 
     expect(dongGioiHan({ hstRows: 500, perHour: 30 }, 'vi')).toBe('Miễn phí · tối đa 500 dòng · 30 lượt/giờ')
     expect(dongGioiHan({ hstRows: 5000, perHour: 200 }, 'en')).toBe('Free · up to 5 000 rows · 200 runs/hour')
     expect(dongGioiHan(null, 'vi')).toBe('Miễn phí')
+    // TR-02: 0 = không giới hạn số dòng (bỏ trần số liệu theo bậc 23/12/2026)
+    expect(dongGioiHan({ hstRows: 0, perHour: 120 }, 'vi')).toBe('Miễn phí · không giới hạn số dòng · 120 lượt/giờ')
+    expect(dongGioiHan({ hstRows: 0, perHour: 3000 }, 'en')).toBe('Free · no row limit · 3 000 runs/hour')
   })
 })

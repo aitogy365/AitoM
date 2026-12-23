@@ -15721,34 +15721,6 @@
    ]
   },
   {
-   "id": "ui-da-cat-o-20-000-diem-du-lieu-phan-tich",
-   "kind": "ui",
-   "route": "du-lieu/phan-tich",
-   "role": "all",
-   "title": {
-    "vi": "· đã cắt ở 20.000 điểm",
-    "en": "· đã cắt ở 20.000 điểm"
-   },
-   "keys": [
-    "· đã cắt ở 20.000 điểm"
-   ],
-   "answer": {
-    "vi": "«· đã cắt ở 20.000 điểm» nằm ở Dữ liệu › Phân tích.",
-    "en": "\"· đã cắt ở 20.000 điểm\" is on Data › Analysis."
-   },
-   "steps": [],
-   "tour": [
-    {
-     "route": "du-lieu/phan-tich",
-     "text": "· đã cắt ở 20.000 điểm",
-     "say": {
-      "vi": "Đây là «· đã cắt ở 20.000 điểm» (Dữ liệu › Phân tích).",
-      "en": "This is \"· đã cắt ở 20.000 điểm\" (Data › Analysis)."
-     }
-    }
-   ]
-  },
-  {
    "id": "ui-so-sanh-voi-du-lieu-phan-tich",
    "kind": "ui",
    "route": "du-lieu/phan-tich",
@@ -46042,6 +46014,10 @@
      "en": "… readings · … gaps · … points excluded from analysis (suspect/invalid/duplicate/conflict)…"
     },
     {
+     "vi": "· chuỗi rất dài – đang dùng phần số liệu mới nhất (trần an toàn bộ nhớ, cấu hình được)",
+     "en": "· chuỗi rất dài – đang dùng phần số liệu mới nhất (trần an toàn bộ nhớ, cấu hình được)"
+    },
+    {
      "vi": "Nền xám = khoảng thiếu số liệu (không vẽ thành 0). ◆ đỏ = điểm lệch/xung đột/không hợp lệ; ▲ vàng = nghi vấn. Kéo/cuộn để phóng to.",
      "en": "Grey band = missing data (never drawn as 0). Red ◆ = outlier/conflict/invalid; yellow ▲ = suspect. Drag/scroll to zoom."
     },
@@ -46930,8 +46906,8 @@
      "en": "No matching tool."
     },
     {
-     "vi": "Để lại email để xuất Word/Excel, tính số liệu lớn hơn và bỏ dòng giới thiệu trên báo cáo.",
-     "en": "Leave your email to export Word/Excel, process larger data and remove the promo line from reports."
+     "vi": "Để lại email để có thêm lượt tính mỗi giờ và bỏ dòng giới thiệu trên báo cáo.",
+     "en": "Leave your email for more runs per hour and to remove the promo line from reports."
     },
     {
      "vi": "Phân tích HST – kiểm định, bất thường",
@@ -47062,8 +47038,8 @@
      "en": "I agree that Aitogy Co.,Ltd may contact me with these details. Calculation data is not stored."
     },
     {
-     "vi": "Đã mở khóa – bạn có thể xuất Word/Excel và tính số liệu lớn hơn.",
-     "en": "Unlocked – you can export Word/Excel and process larger data."
+     "vi": "Đã ghi nhận email – bạn có thêm lượt tính mỗi giờ và báo cáo không còn dòng giới thiệu.",
+     "en": "Email saved – you get more runs per hour and reports without the promo line."
     },
     {
      "vi": "Công cụ tính toán quan trắc miễn phí",

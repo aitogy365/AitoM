@@ -105,11 +105,11 @@ public sealed class DsToolsApiTests(PostgresFixture fx) : IClassFixture<Postgres
         var ja = await Ok(await c.PostAsJsonAsync("/api/v1/tools/ds/fem", arch)); Shape(ja);
         Assert.Equal("VALID", ja.GetProperty("status").GetString());
 
-        // ---- báo cáo PDF (khách vãng lai) và Word bị khóa
+        // ---- báo cáo PDF và Word cho khách vãng lai (TR-02: Word / Excel mở cho mọi bậc)
         var pdf = await c.PostAsJsonAsync("/api/v1/tools/ds/stability/report?format=pdf", stab);
         Assert.Equal(HttpStatusCode.OK, pdf.StatusCode);
         Assert.True((await pdf.Content.ReadAsByteArrayAsync()).Length > 5_000);
-        Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsJsonAsync("/api/v1/tools/ds/hst/report?format=docx", hst)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/v1/tools/ds/hst/report?format=docx", hst)).StatusCode);
         // thiếu số liệu → 422
         Assert.Equal((HttpStatusCode)422, (await c.PostAsJsonAsync("/api/v1/tools/ds/seepage", new { name = "x" })).StatusCode);
     }
